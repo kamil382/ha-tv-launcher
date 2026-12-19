@@ -40,6 +40,8 @@ public class HaClient {
     public interface ResultCallback { void onResult(JSONObject result, String error); }
 
     private final ConcurrentHashMap<Integer, ResultCallback> pending = new ConcurrentHashMap<>();
+    private final java.util.Set<String> inFlight = java.util.Collections.newSetFromMap(new ConcurrentHashMap<>());
+    private volatile boolean statesPosted;
 
     public final ConcurrentHashMap<String, JSONObject> states = new ConcurrentHashMap<>();
     public volatile String status = "rozłączony";
@@ -283,17 +285,19 @@ public class HaClient {
         fetchImage(cfg.url() + "/api/camera_proxy/" + entityId, true, maxWidth, cb);
     }
 
-    public void fetchImage(String url, boolean auth, final int maxWidth, final BitmapCallback cb) {
+    public void fetchImage(final String url, boolean auth, final int maxWidth, final BitmapCallback cb) {
         if (url == null || (auth && !cfg.configured())) return;
+        if (!inFlight.add(url)) return; // poprzednie pobranie jeszcze trwa
         Request req;
         try {
             Request.Builder b = new Request.Builder().url(url);
             if (auth) b.header("Authorization", "Bearer " + cfg.token());
             req = b.build();
-        } catch (Exception e) { return; }
+        } catch (Exception e) { inFlight.remove(url); return; }
         http.newCall(req).enqueue(new Callback() {
-            @Override public void onFailure(Call call, IOException e) { }
+            @Override public void onFailure(Call call, IOException e) { inFlight.remove(url); }
             @Override public void onResponse(Call call, Response response) {
+                inFlight.remove(url);
                 try (ResponseBody body = response.body()) {
                     if (!response.isSuccessful() || body == null) return;
                     byte[] bytes = body.bytes();
@@ -359,8 +363,16 @@ public class HaClient {
         main.post(() -> { for (Listener l : listeners) l.onStatus(s, ok); });
     }
 
+    /** Najwyżej ~4 odświeżenia ekranu na sekundę, nawet przy lawinie zmian stanów. */
     private void fireStates() {
-        main.post(() -> { for (Listener l : listeners) l.onStates(); });
+        if (statesPosted) return;
+        statesPosted = true;
+        main.postDelayed(() -> {
+            statesPosted = false;
+            for (Listener l : listeners) {
+                try { l.onStates(); } catch (Exception ignored) { }
+            }
+        }, 250);
     }
 
     public void fireNotify(final String title, final String msg, final int sec) {

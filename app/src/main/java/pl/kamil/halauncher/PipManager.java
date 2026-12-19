@@ -39,7 +39,7 @@ public final class PipManager {
     private static class Win {
         CamSrc cam; View view; TextureView video; ImageView img; int slot;
         boolean snapshots, prepared, triedDirect, closed;
-        MediaPlayer mp; Surface surface; String pendingUrl;
+        MediaPlayer mp; Surface surface; String pendingUrl; int session;
         Runnable closeTimer, snapTick, timeout;
     }
 
@@ -134,6 +134,7 @@ public final class PipManager {
             return;
         }
         OPEN.put(cam.src, w);
+        Bg.activePlayers++;
 
         resolveLive(cam, url -> {
             if (OPEN.get(cam.src) != w) return;
@@ -154,8 +155,9 @@ public final class PipManager {
             w.mp.setSurface(w.surface);
             w.mp.setDataSource(w.view.getContext(), Uri.parse(url));
             w.mp.setVolume(0f, 0f);
-            w.mp.setOnPreparedListener(p -> { w.prepared = true; p.start(); });
-            w.mp.setOnErrorListener((p, a, b) -> { fail(w); return true; });
+            final int my = w.session;
+            w.mp.setOnPreparedListener(p -> { if (my != w.session || w.closed) return; w.prepared = true; p.start(); });
+            w.mp.setOnErrorListener((p, a, b) -> { if (my == w.session) fail(w); return true; });
             w.mp.prepareAsync();
         } catch (Exception e) {
             fail(w);
@@ -180,12 +182,10 @@ public final class PipManager {
     }
 
     private static void release(Win w) {
-        if (w.mp != null) {
-            try { w.mp.stop(); } catch (Exception ignored) { }
-            try { w.mp.release(); } catch (Exception ignored) { }
-            w.mp = null;
-        }
-        if (w.surface != null) { w.surface.release(); w.surface = null; }
+        w.session++;
+        Bg.release(w.mp, w.surface);
+        w.mp = null;
+        w.surface = null;
     }
 
     private static void snapshots(final Win w) {
@@ -231,6 +231,7 @@ public final class PipManager {
         if (w.snapTick != null) H.removeCallbacks(w.snapTick);
         if (w.timeout != null) H.removeCallbacks(w.timeout);
         w.closed = true;
+        Bg.activePlayers = Math.max(0, Bg.activePlayers - 1);
         release(w);
         try {
             ((WindowManager) w.view.getContext().getSystemService(Context.WINDOW_SERVICE)).removeView(w.view);

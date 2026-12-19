@@ -87,7 +87,10 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     private final Runnable hideNotify = () -> notifyBox.setVisibility(View.GONE);
 
     private final BroadcastReceiver pkgReceiver = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) { loadApps(); }
+        @Override public void onReceive(Context c, Intent i) {
+            AppList.clearIcons(i.getData() != null ? i.getData().getSchemeSpecificPart() : null);
+            loadApps();
+        }
     };
 
     // ======================================================================

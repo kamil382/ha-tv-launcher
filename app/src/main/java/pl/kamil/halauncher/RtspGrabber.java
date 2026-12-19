@@ -25,7 +25,7 @@ public class RtspGrabber implements TextureView.SurfaceTextureListener {
         }
     }
 
-    private static final long CYCLE_MS = 30_000, TIMEOUT_MS = 12_000;
+    private static final long CYCLE_MS = 60_000, TIMEOUT_MS = 12_000;
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private final List<Target> targets = new ArrayList<>();
@@ -34,7 +34,7 @@ public class RtspGrabber implements TextureView.SurfaceTextureListener {
     private MediaPlayer mp;
     private Surface surface;
     private Target cur;
-    private int frames;
+    private int frames, session;
 
     private final Runnable next = this::grabNext;
     private final Runnable timeout = this::finishCurrent;
@@ -62,6 +62,7 @@ public class RtspGrabber implements TextureView.SurfaceTextureListener {
 
     private void grabNext() {
         if (!running || targets.isEmpty()) return;
+        if (Bg.activePlayers > 0) { h.postDelayed(next, 5000); return; } // nie obciążaj odtwarzacza TV
         if (index >= targets.size()) { index = 0; h.postDelayed(next, CYCLE_MS); return; }
         cur = targets.get(index++);
         if (!cur.tv.isAvailable()) { h.postDelayed(next, 1000); return; }
@@ -72,8 +73,9 @@ public class RtspGrabber implements TextureView.SurfaceTextureListener {
             mp.setDataSource(cur.url);
             mp.setSurface(surface);
             mp.setVolume(0f, 0f);
-            mp.setOnPreparedListener(MediaPlayer::start);
-            mp.setOnErrorListener((p, w, e) -> { finishCurrent(); return true; });
+            final int my = session;
+            mp.setOnPreparedListener(p -> { if (my == session) p.start(); });
+            mp.setOnErrorListener((p, w, e) -> { if (my == session) finishCurrent(); return true; });
             mp.prepareAsync();
             h.postDelayed(timeout, TIMEOUT_MS);
         } catch (Exception e) {
@@ -88,19 +90,19 @@ public class RtspGrabber implements TextureView.SurfaceTextureListener {
     }
 
     private void release() {
-        if (mp != null) {
-            try { mp.stop(); } catch (Exception ignored) { }
-            try { mp.release(); } catch (Exception ignored) { }
-            mp = null;
-        }
-        if (surface != null) { surface.release(); surface = null; }
+        session++;
+        Bg.release(mp, surface);
+        mp = null;
+        surface = null;
     }
 
     @Override
     public void onSurfaceTextureUpdated(SurfaceTexture st) {
         if (cur == null || mp == null || cur.tv.getSurfaceTexture() != st) return;
         if (++frames < 3) return; // pierwsze klatki bywają czarne/szare
-        Bitmap b = cur.tv.getBitmap(cur.tv.getWidth(), cur.tv.getHeight());
+        Bitmap b = null;
+        try { b = cur.tv.getBitmap(Math.max(1, cur.tv.getWidth() / 2), Math.max(1, cur.tv.getHeight() / 2)); }
+        catch (Throwable ignored) { }
         if (b != null) {
             cur.iv.setImageBitmap(b);
             if (cur.placeholder != null) cur.placeholder.setVisibility(View.GONE);

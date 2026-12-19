@@ -24,9 +24,31 @@ public class App extends Application {
     public void onCreate() {
         super.onCreate();
         I = this;
+        final Thread.UncaughtExceptionHandler def = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            try {
+                java.io.StringWriter sw = new java.io.StringWriter();
+                e.printStackTrace(new java.io.PrintWriter(sw));
+                String txt = new java.util.Date() + "  wątek " + t.getName() + "\n" + sw;
+                java.io.FileOutputStream fo = openFileOutput("last-crash.txt", MODE_PRIVATE);
+                fo.write(txt.getBytes("UTF-8"));
+                fo.close();
+            } catch (Throwable ignored) { }
+            if (def != null) def.uncaughtException(t, e);
+        });
         cfg = new Config(this);
         ha = new HaClient(this, cfg);
         ha.connect();
+    }
+
+    public String lastCrash() {
+        try (java.io.FileInputStream in = openFileInput("last-crash.txt")) {
+            byte[] b = new byte[Math.min(in.available(), 8000)];
+            int n = in.read(b);
+            return new String(b, 0, Math.max(0, n), "UTF-8");
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     public static void startService(Context c) {

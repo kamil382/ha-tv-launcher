@@ -2,39 +2,46 @@ package pl.kamil.halauncher;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.SurfaceTexture;
+import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.media.MediaPlayer;
-import android.view.KeyEvent;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.Surface;
+import android.view.TextureView;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.VideoView;
 
 /**
- * Pełny ekran kamery: obraz na żywo (HLS z HA / go2rtc albo bezpośredni RTSP) dekodowany sprzętowo
- * przez wbudowany odtwarzacz Androida. Gdy strumień nie ruszy – zrzuty JPEG co sekundę.
+ * Pełny ekran kamery: HLS z HA / go2rtc → bezpośredni RTSP → zdjęcia co 1 s.
+ * Odtwarzacz w TextureView, zwalniany w tle (bez zawieszeń przy wyjściu).
  */
-public class CameraActivity extends Activity {
+public class CameraActivity extends Activity implements TextureView.SurfaceTextureListener {
     private final Handler h = new Handler(Looper.getMainLooper());
-    private VideoView video;
+    private TextureView video;
     private ImageView img;
-    private TextView info;
+    private TextView info, sound;
     private CamSrc cam;
-    private boolean prepared, snapshotMode, triedDirect;
-    private static boolean muted = false; // zapamiętane między otwarciami
-    private MediaPlayer player;
-    private TextView sound;
+    private MediaPlayer mp;
+    private Surface surface;
+    private String pendingUrl;
+    private boolean prepared, snapshotMode, triedDirect, active;
+    private int session; // unieważnia spóźnione wywołania zwrotne starego odtwarzacza
+    private static boolean muted = false;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
+            if (!active) return;
             String u = cam.thumbUrl(App.I.cfg);
             if (u != null) App.I.ha.fetchImage(u, cam.thumbNeedsAuth(),
-                    getResources().getDisplayMetrics().widthPixels, b -> { img.setImageBitmap(b); info.setVisibility(View.GONE); });
+                    getResources().getDisplayMetrics().widthPixels, b -> {
+                        if (active) { img.setImageBitmap(b); info.setVisibility(View.GONE); }
+                    });
             h.postDelayed(this, 1000);
         }
     };
@@ -50,15 +57,15 @@ public class CameraActivity extends Activity {
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
-        video = new VideoView(this);
+        video = new TextureView(this);
+        video.setSurfaceTextureListener(this);
         root.addView(video, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         img = new ImageView(this);
         img.setScaleType(ImageView.ScaleType.FIT_CENTER);
         img.setVisibility(View.GONE);
         root.addView(img, new FrameLayout.LayoutParams(-1, -1));
 
-        String name = cam.displayName();
-        TextView label = Ui.text(this, name, 18, Color.WHITE, true);
+        TextView label = Ui.text(this, cam.displayName(), 18, Color.WHITE, true);
         label.setShadowLayer(6, 0, 0, Color.BLACK);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
         lp.setMargins(Ui.dp(this, 24), Ui.dp(this, 16), 0, 0);
@@ -66,42 +73,109 @@ public class CameraActivity extends Activity {
 
         info = Ui.text(this, "Łączenie z obrazem na żywo…", 16, 0xFFB0BEC5, false);
         root.addView(info, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+
         sound = Ui.text(this, "", 16, Color.WHITE, false);
         sound.setShadowLayer(6, 0, 0, Color.BLACK);
         FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
         slp.setMargins(0, 0, Ui.dp(this, 24), Ui.dp(this, 16));
         root.addView(sound, slp);
         setContentView(root);
-
-        video.setOnPreparedListener(mp -> {
-            prepared = true;
-            player = mp;
-            applySound();
-            info.setVisibility(View.GONE);
-        });
-        video.setOnErrorListener((mp, what, extra) -> { fallback(); return true; });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        active = true;
+        Bg.activePlayers++;
         prepared = false;
         snapshotMode = false;
         triedDirect = false;
+        video.setVisibility(View.VISIBLE);
+        img.setVisibility(View.GONE);
+        info.setVisibility(View.VISIBLE);
+        info.setText("Łączenie z obrazem na żywo…");
         start();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        active = false;
+        Bg.activePlayers = Math.max(0, Bg.activePlayers - 1);
         h.removeCallbacksAndMessages(null);
-        player = null;
-        video.stopPlayback();
+        releasePlayer();
+    }
+
+    private void releasePlayer() {
+        session++;
+        Bg.release(mp, surface);
+        mp = null;
+        surface = null;
+    }
+
+    private void start() {
+        PipManager.resolveLive(cam, url -> {
+            if (!active) return;
+            if (url == null) fallback(); else play(url);
+        });
+    }
+
+    private void play(String url) {
+        if (!active) return;
+        releasePlayer();
+        prepared = false;
+        if (!video.isAvailable()) { pendingUrl = url; return; }
+        final int my = session;
+        try {
+            surface = new Surface(video.getSurfaceTexture());
+            mp = new MediaPlayer();
+            mp.setSurface(surface);
+            mp.setDataSource(this, Uri.parse(url));
+            mp.setOnPreparedListener(p -> {
+                if (my != session || !active) return;
+                prepared = true;
+                info.setVisibility(View.GONE);
+                applySound();
+                p.start();
+            });
+            mp.setOnErrorListener((p, what, extra) -> {
+                if (my == session) fallback();
+                return true;
+            });
+            mp.prepareAsync();
+        } catch (Exception e) {
+            fallback();
+            return;
+        }
+        h.removeCallbacks(timeout);
+        h.postDelayed(timeout, 15000);
+    }
+
+    private void fallback() {
+        if (snapshotMode || !active) return;
+        h.removeCallbacks(timeout);
+        releasePlayer();
+        if (cam.type == CamSrc.RTSP && !triedDirect && !App.I.cfg.go2rtc().isEmpty()) {
+            triedDirect = true;
+            info.setText("go2rtc nie odpowiada – łączę bezpośrednio z kamerą…");
+            play(cam.src);
+            return;
+        }
+        snapshotMode = true;
+        sound.setVisibility(View.GONE);
+        video.setVisibility(View.GONE);
+        img.setVisibility(View.VISIBLE);
+        if (cam.thumbUrl(App.I.cfg) != null) {
+            info.setText("Brak obrazu na żywo – pokazuję zdjęcia co 1 s");
+            h.post(tick);
+        } else {
+            info.setText("Nie udało się otworzyć strumienia");
+        }
     }
 
     private void applySound() {
-        if (player != null) {
-            try { float v = muted ? 0f : 1f; player.setVolume(v, v); } catch (Exception ignored) { }
+        if (mp != null) {
+            try { float v = muted ? 0f : 1f; mp.setVolume(v, v); } catch (Exception ignored) { }
         }
         sound.setText((muted ? "\uD83D\uDD07 OK – włącz dźwięk" : "\uD83D\uDD0A OK – wycisz") + "   \u2193 okno w rogu");
         sound.setVisibility(snapshotMode ? View.GONE : View.VISIBLE);
@@ -115,57 +189,18 @@ public class CameraActivity extends Activity {
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-            PipManager.open(this, cam, 0);
             finish();
+            PipManager.open(this, cam, 0);
             return true;
         }
         return super.onKeyDown(keyCode, event);
     }
 
-    private void start() {
-        if (cam.type == CamSrc.HA) {
-            App.I.ha.requestStream(cam.src, (res, err) -> {
-                String path = res != null ? res.optString("url", "") : "";
-                if (path.isEmpty()) fallback();
-                else play(path.startsWith("http") ? path : App.I.cfg.url() + path);
-            });
-        } else {
-            String u = cam.liveUrl(App.I.cfg);
-            if (u == null) fallback(); else play(u);
-        }
+    // ---- TextureView ----
+    @Override public void onSurfaceTextureAvailable(SurfaceTexture st, int w, int hgt) {
+        if (pendingUrl != null) { String u = pendingUrl; pendingUrl = null; play(u); }
     }
-
-    private void play(String url) {
-        if (isFinishing()) return;
-        prepared = false;
-        player = null;
-        video.setVisibility(View.VISIBLE);
-        video.setVideoURI(Uri.parse(url));
-        video.start();
-        h.removeCallbacks(timeout);
-        h.postDelayed(timeout, 15000);
-    }
-
-    private void fallback() {
-        if (snapshotMode || isFinishing()) return;
-        h.removeCallbacks(timeout);
-        video.stopPlayback();
-        // RTSP przez go2rtc nie ruszył – spróbuj bezpośrednio
-        if (cam.type == CamSrc.RTSP && !triedDirect && !App.I.cfg.go2rtc().isEmpty()) {
-            triedDirect = true;
-            play(cam.src);
-            return;
-        }
-        snapshotMode = true;
-        player = null;
-        sound.setVisibility(View.GONE);
-        video.setVisibility(View.GONE);
-        img.setVisibility(View.VISIBLE);
-        if (cam.thumbUrl(App.I.cfg) != null) {
-            info.setText("Brak obrazu na żywo – pokazuję zdjęcia co 1 s");
-            h.post(tick);
-        } else {
-            info.setText("Nie udało się otworzyć strumienia");
-        }
-    }
+    @Override public void onSurfaceTextureSizeChanged(SurfaceTexture st, int w, int hgt) { }
+    @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) { releasePlayer(); return true; }
+    @Override public void onSurfaceTextureUpdated(SurfaceTexture st) { }
 }

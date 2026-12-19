@@ -23,6 +23,13 @@ public final class AppList {
         public Drawable banner, icon;
     }
 
+    private static final Map<String, Drawable[]> ICONS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Czyści pamięć ikon (po instalacji / aktualizacji aplikacji). */
+    public static void clearIcons(String pkg) {
+        if (pkg == null) ICONS.clear(); else ICONS.remove(pkg);
+    }
+
     public static List<Item> load(Context c, boolean withIcons) {
         PackageManager pm = c.getPackageManager();
         Map<String, Item> map = new LinkedHashMap<>();
@@ -54,11 +61,18 @@ public final class AppList {
             it.leanback = leanback;
             it.label = String.valueOf(ri.loadLabel(pm));
             if (withIcons) {
-                try {
-                    it.banner = ai.loadBanner(pm);
-                    if (it.banner == null) it.banner = ai.applicationInfo.loadBanner(pm);
-                    if (it.banner == null) it.icon = ri.loadIcon(pm);
-                } catch (Exception ignored) { }
+                Drawable[] cached = ICONS.get(it.pkg);
+                if (cached == null) {
+                    cached = new Drawable[2];
+                    try {
+                        cached[0] = ai.loadBanner(pm);
+                        if (cached[0] == null) cached[0] = ai.applicationInfo.loadBanner(pm);
+                        if (cached[0] == null) cached[1] = ri.loadIcon(pm);
+                    } catch (Throwable ignored) { }
+                    ICONS.put(it.pkg, cached);
+                }
+                it.banner = cached[0];
+                it.icon = cached[1];
             }
             map.put(it.pkg, it);
         }
