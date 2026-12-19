@@ -12,7 +12,7 @@ import java.util.Map;
 
 public class Config {
     public static final String URL = "url", TOKEN = "token", TILES = "tiles", SENSORS = "sensors",
-            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps";
+            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order";
 
     private final SharedPreferences p;
 
@@ -74,6 +74,17 @@ public class Config {
     public void setHiddenApps(Set<String> pkgs) {
         appsVersion++;
         p.edit().putString(HIDDEN_APPS, android.text.TextUtils.join(",", pkgs)).apply();
+    }
+
+    public List<String> appOrder() {
+        List<String> out = new ArrayList<>();
+        for (String x : p.getString(APP_ORDER, "").split(",")) if (!x.trim().isEmpty()) out.add(x.trim());
+        return out;
+    }
+
+    public void setAppOrder(List<String> pkgs) {
+        appsVersion++;
+        p.edit().putString(APP_ORDER, android.text.TextUtils.join(",", pkgs)).apply();
     }
 
     public void save(Map<String, String> values) {

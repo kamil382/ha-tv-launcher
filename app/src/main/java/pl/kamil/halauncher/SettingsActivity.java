@@ -6,6 +6,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.content.Intent;
+import android.net.Uri;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -15,6 +17,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -28,7 +31,8 @@ public class SettingsActivity extends Activity {
     private boolean busy;
     private final List<Row> rows = new ArrayList<>();
 
-    private static class Row { AppList.Item item; TextView check; TextView name; }
+    private static class Row { AppList.Item item; TextView check; TextView name; View container; }
+    private TextView permOverlay, permInstall;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,13 +50,20 @@ public class SettingsActivity extends Activity {
         // --- informacje
         Config c = App.I.cfg;
         String ip = Ui.localIp();
-        boolean overlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this);
         col.addView(section("Połączenie"));
         col.addView(info("Home Assistant", c.url() + "   ·   " + App.I.ha.status));
         col.addView(info("go2rtc", c.go2rtc().isEmpty() ? "nie używany" : c.go2rtc()));
         col.addView(info("Strona konfiguracji", "http://" + ip + ":" + ConfigServer.PORT + "   (token, kafelki, kamery)"));
-        col.addView(info("Okienka i powiadomienia nad aplikacjami", overlay ? "włączone" : "brak zgody – nadaj przez adb lub Ustawienia Androida"));
         col.addView(info("Wersja", versionName()));
+
+        // --- uprawnienia
+        col.addView(section("Uprawnienia"));
+        permOverlay = Ui.text(this, "", 15, Color.WHITE, false);
+        col.addView(permRow("Wyświetlanie nad innymi aplikacjami", "okienka kamer i powiadomienia z HA", permOverlay,
+                button("Nadaj uprawnienie", v -> openPermission(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))));
+        permInstall = Ui.text(this, "", 15, Color.WHITE, false);
+        col.addView(permRow("Instalowanie aplikacji", "potrzebne do aktualizacji z GitHuba", permInstall,
+                button("Nadaj uprawnienie", v -> openPermission("android.settings.MANAGE_UNKNOWN_APP_SOURCES"))));
 
         // --- aktualizacja
         col.addView(section("Aktualizacja"));
@@ -75,6 +86,10 @@ public class SettingsActivity extends Activity {
         actions.setClipChildren(false);
         actions.addView(button("Pokaż wszystkie", v -> setAll(true)), btnLp());
         actions.addView(button("Ukryj wszystkie", v -> setAll(false)), btnLp());
+        actions.addView(button("Kolejność alfabetyczna", v -> {
+            App.I.cfg.setAppOrder(new ArrayList<>());
+            loadApps();
+        }), btnLp());
         col.addView(actions);
 
         appsBox = new LinearLayout(this);
@@ -188,13 +203,100 @@ public class SettingsActivity extends Activity {
             row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
 
             row.setOnClickListener(v -> toggle(r));
+
+            LinearLayout line = new LinearLayout(this);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setClipChildren(false);
+            line.addView(row, new LinearLayout.LayoutParams(0, -2, 1f));
+            final TextView up = arrow("\u25B2");
+            final TextView down = arrow("\u25BC");
+            up.setOnClickListener(v -> move(r, -1, up));
+            down.setOnClickListener(v -> move(r, 1, down));
+            line.addView(up, arrowLp());
+            line.addView(down, arrowLp());
+            r.container = line;
+
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
             lp.setMargins(0, 0, 0, dp(8));
-            appsBox.addView(row, lp);
+            appsBox.addView(line, lp);
             rows.add(r);
         }
         refresh();
         if (!rows.isEmpty()) appsBox.getChildAt(0).requestFocus();
+    }
+
+    private void move(Row r, int dir, View keepFocus) {
+        int i = rows.indexOf(r), j = i + dir;
+        if (i < 0 || j < 0 || j >= rows.size()) return;
+        Collections.swap(rows, i, j);
+        appsBox.removeView(r.container);
+        appsBox.addView(r.container, j);
+        keepFocus.requestFocus();
+        List<String> order = new ArrayList<>();
+        for (Row x : rows) order.add(x.item.pkg);
+        App.I.cfg.setAppOrder(order);
+    }
+
+    private TextView arrow(String s) {
+        TextView t = Ui.text(this, s, 18, Color.WHITE, true);
+        t.setGravity(Gravity.CENTER);
+        Ui.focusable(t, Ui.rounded(this, 0xFF2A4A63, 10));
+        return t;
+    }
+
+    private LinearLayout.LayoutParams arrowLp() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(52), dp(52));
+        lp.setMargins(dp(10), 0, 0, 0);
+        return lp;
+    }
+
+    // ---------- uprawnienia ----------
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshPerms();
+    }
+
+    private void refreshPerms() {
+        boolean overlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this);
+        boolean install = Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls();
+        permOverlay.setText(overlay ? "\u2714 nadane" : "\u2716 brak");
+        permOverlay.setTextColor(overlay ? ON : 0xFFE0A050);
+        permInstall.setText(install ? "\u2714 nadane" : "\u2716 brak");
+        permInstall.setTextColor(install ? ON : 0xFFE0A050);
+    }
+
+    /** Otwiera ekran uprawnienia; jeśli telewizor go nie ma – szczegóły aplikacji albo ustawienia ogólne. */
+    private void openPermission(String action) {
+        Uri pkg = Uri.parse("package:" + getPackageName());
+        Intent[] tries = {
+                new Intent(action, pkg),
+                new Intent(action),
+                new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg),
+                new Intent(Settings.ACTION_SETTINGS)
+        };
+        for (Intent i : tries) {
+            try { startActivity(i); return; } catch (Exception ignored) { } // brak ekranu → następna próba
+        }
+        android.widget.Toast.makeText(this, "Ten telewizor nie ma ekranu tego uprawnienia – nadaj je przez adb.",
+                android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    private View permRow(String title, String desc, TextView status, View btn) {
+        LinearLayout l = new LinearLayout(this);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        l.setClipChildren(false);
+        l.setPadding(0, dp(6), 0, dp(6));
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.addView(Ui.text(this, title, 16, Color.WHITE, false));
+        t.addView(Ui.text(this, desc, 13, GREY, false));
+        l.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        status.setMinWidth(dp(120));
+        l.addView(status);
+        l.addView(btn);
+        return l;
     }
 
     private void toggle(Row r) {
@@ -222,7 +324,7 @@ public class SettingsActivity extends Activity {
             r.check.setTextColor(vis ? ON : GREY);
             r.name.setTextColor(vis ? Color.WHITE : GREY);
         }
-        counter.setText("Widoczne: " + shown + " z " + rows.size() + "   ·   OK – pokaż / ukryj");
+        counter.setText("Widoczne: " + shown + " z " + rows.size() + "   ·   OK – pokaż / ukryj   ·   \u25B2 \u25BC – zmień kolejność");
     }
 
     // ---------- pomocnicze widoki ----------

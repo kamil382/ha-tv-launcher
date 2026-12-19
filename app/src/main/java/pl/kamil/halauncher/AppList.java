@@ -30,7 +30,16 @@ public final class AppList {
         add(c, pm, map, Intent.CATEGORY_LAUNCHER, false, withIcons);
         List<Item> list = new ArrayList<>(map.values());
         Collections.sort(list, (x, y) -> x.label.compareToIgnoreCase(y.label));
+        final List<String> order = App.I.cfg.appOrder();
+        if (!order.isEmpty()) {
+            Collections.sort(list, (x, y) -> Integer.compare(rank(order, x.pkg), rank(order, y.pkg))); // stabilne
+        }
         return list;
+    }
+
+    private static int rank(List<String> order, String pkg) {
+        int i = order.indexOf(pkg);
+        return i < 0 ? Integer.MAX_VALUE : i;
     }
 
     private static void add(Context c, PackageManager pm, Map<String, Item> map, String category,
