@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_desc">Gdy po naciśnięciu Home otworzy się fabryczny ekran startowy telewizora, HA Launcher od razu go zastępuje. Usługa nie czyta treści ekranu – sprawdza tylko nazwę aplikacji na pierwszym planie.</string>
+    <string name="a11y_label">HA Launcher – przycisk Home</string>
+</resources>

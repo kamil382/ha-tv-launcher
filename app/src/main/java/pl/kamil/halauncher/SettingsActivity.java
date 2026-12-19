@@ -32,7 +32,7 @@ public class SettingsActivity extends Activity {
     private final List<Row> rows = new ArrayList<>();
 
     private static class Row { AppList.Item item; TextView check; TextView name; View container; }
-    private TextView permOverlay, permInstall, homeStatus;
+    private TextView permOverlay, permInstall, homeStatus, watcherStatus;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,6 +64,13 @@ public class SettingsActivity extends Activity {
         hb.addView(button("Ustaw jako launcher", v -> setAsHome()), btnLp());
         hb.addView(button("Ustawienia aplikacji domyślnych", v -> openHomeSettings()), btnLp());
         col.addView(permRow("Domyślny launcher", "otwierany przyciskiem Home na pilocie", homeStatus, hb));
+        watcherStatus = Ui.text(this, "", 15, Color.WHITE, false);
+        col.addView(permRow("Zastępuj fabryczny launcher",
+                "gdy Android TV nie pozwala zmienić domyślnego (Google TV, Xiaomi) – włącz „HA Launcher – przycisk Home” w Ułatwieniach dostępu",
+                watcherStatus, button("Otwórz Ułatwienia dostępu", v -> {
+                    try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+                    catch (Exception e) { openHomeSettings(); }
+                })));
 
         // --- uprawnienia
         col.addView(section("Uprawnienia"));
@@ -332,8 +339,11 @@ public class SettingsActivity extends Activity {
 
     private void refreshPerms() {
         boolean home = isDefaultHome();
-        homeStatus.setText(home ? "\u2714 tak" : "\u2716 nie");
-        homeStatus.setTextColor(home ? ON : 0xFFE0A050);
+        boolean watcher = HomeWatcher.isEnabled(this);
+        homeStatus.setText(home ? "\u2714 tak" : watcher ? "\u2714 przez usługę" : "\u2716 nie");
+        homeStatus.setTextColor(home || watcher ? ON : 0xFFE0A050);
+        watcherStatus.setText(watcher ? "\u2714 włączone" : "\u2716 wyłączone");
+        watcherStatus.setTextColor(watcher ? ON : GREY);
         boolean overlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this);
         boolean install = Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls();
         permOverlay.setText(overlay ? "\u2714 nadane" : "\u2716 brak");
@@ -366,7 +376,9 @@ public class SettingsActivity extends Activity {
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
         t.addView(Ui.text(this, title, 16, Color.WHITE, false));
-        t.addView(Ui.text(this, desc, 13, GREY, false));
+        TextView dsc = Ui.text(this, desc, 13, GREY, false);
+        dsc.setMaxWidth(dp(560));
+        t.addView(dsc);
         l.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         status.setMinWidth(dp(120));
         l.addView(status);
