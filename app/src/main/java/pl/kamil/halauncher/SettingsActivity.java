@@ -23,7 +23,9 @@ public class SettingsActivity extends Activity {
     private static final int BG = 0xFF0F151B, CARD = 0xFF1E2934, GREY = 0xFF8B98A5, ON = 0xFF5BD18B;
 
     private LinearLayout appsBox;
-    private TextView counter;
+    private TextView counter, updStatus, updBtn;
+    private Updater.Release latest;
+    private boolean busy;
     private final List<Row> rows = new ArrayList<>();
 
     private static class Row { AppList.Item item; TextView check; TextView name; }
@@ -52,6 +54,17 @@ public class SettingsActivity extends Activity {
         col.addView(info("Okienka i powiadomienia nad aplikacjami", overlay ? "włączone" : "brak zgody – nadaj przez adb lub Ustawienia Androida"));
         col.addView(info("Wersja", versionName()));
 
+        // --- aktualizacja
+        col.addView(section("Aktualizacja"));
+        updStatus = Ui.text(this, "", 15, Color.WHITE, false);
+        updStatus.setPadding(0, 0, 0, dp(10));
+        col.addView(updStatus);
+        LinearLayout ub = new LinearLayout(this);
+        ub.setClipChildren(false);
+        updBtn = button("Sprawdź aktualizacje", v -> onUpdateClick());
+        ub.addView(updBtn, btnLp());
+        col.addView(ub);
+
         // --- aplikacje
         col.addView(section("Aplikacje na ekranie głównym"));
         counter = Ui.text(this, "", 14, GREY, false);
@@ -72,6 +85,62 @@ public class SettingsActivity extends Activity {
 
         setContentView(sv);
         loadApps();
+        checkUpdate();
+    }
+
+    // ---------- aktualizacja ----------
+
+    private void checkUpdate() {
+        busy = true;
+        latest = null;
+        updStatus.setText("Zainstalowana wersja " + versionName() + " · sprawdzam GitHub…");
+        Updater.check((r, err) -> {
+            busy = false;
+            int cur = Updater.currentCode(this);
+            if (r == null) {
+                updStatus.setText("Nie udało się sprawdzić aktualizacji: " + err);
+                updBtn.setText("Sprawdź ponownie");
+            } else if (r.code > cur) {
+                latest = r;
+                updStatus.setText("Dostępna nowa wersja " + r.tag + "  (masz " + versionName() + ")");
+                updStatus.setTextColor(ON);
+                updBtn.setText("Zaktualizuj do " + r.tag);
+            } else {
+                updStatus.setText("Masz najnowszą wersję (" + versionName() + ")");
+                updStatus.setTextColor(Color.WHITE);
+                updBtn.setText("Sprawdź ponownie");
+            }
+        });
+    }
+
+    private void onUpdateClick() {
+        if (busy) return;
+        if (latest == null) { checkUpdate(); return; }
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            updStatus.setText("Zezwól HA Launcher na instalowanie aplikacji (nieznane źródła), potem wróć i kliknij ponownie.");
+            try {
+                startActivity(new android.content.Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        android.net.Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) {
+                updStatus.setText("Brak zgody na instalowanie aplikacji. Włącz „nieznane źródła” dla HA Launcher w ustawieniach Androida.");
+            }
+            return;
+        }
+        busy = true;
+        updBtn.setText("Pobieranie…");
+        Updater.install(this, latest, new Updater.ProgressCallback() {
+            @Override public void onProgress(int percent) { updStatus.setText("Pobieranie " + latest.tag + ": " + percent + "%"); }
+            @Override public void onDone(String error) {
+                busy = false;
+                if (error != null) {
+                    updStatus.setText("Błąd aktualizacji: " + error);
+                    updBtn.setText("Spróbuj ponownie");
+                } else {
+                    updStatus.setText("Pobrano – potwierdź instalację w oknie Androida. Launcher uruchomi się ponownie.");
+                    updBtn.setText("Zaktualizuj do " + latest.tag);
+                }
+            }
+        });
     }
 
     private void loadApps() {
@@ -174,7 +243,7 @@ public class SettingsActivity extends Activity {
         return l;
     }
 
-    private View button(String text, View.OnClickListener cl) {
+    private TextView button(String text, View.OnClickListener cl) {
         TextView b = Ui.text(this, text, 16, Color.WHITE, true);
         b.setPadding(dp(20), dp(10), dp(20), dp(10));
         Ui.focusable(b, Ui.rounded(this, 0xFF2A4A63, 10));

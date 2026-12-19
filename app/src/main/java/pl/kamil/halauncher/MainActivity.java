@@ -104,6 +104,8 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         f.addDataScheme("package");
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(pkgReceiver, f, Context.RECEIVER_EXPORTED);
         else registerReceiver(pkgReceiver, f);
+        // ciche sprawdzenie aktualizacji – oznaczenie na kafelku Ustawień
+        Updater.check((r, err) -> { if (r != null && r.code > Updater.currentCode(this)) loadApps(); });
     }
 
     @Override
@@ -473,6 +475,8 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         Ui.focusable(ll, Ui.rounded(this, 0xFF2A3A4A, 10));
         ll.addView(Ui.text(this, "\u2699", 30, Color.WHITE, false));
         ll.addView(Ui.text(this, "Ustawienia", 14, Color.WHITE, true));
+        if (Updater.latestCode > Updater.currentCode(this))
+            ll.addView(Ui.text(this, "nowa wersja!", 12, 0xFF5BD18B, true));
         ll.setOnClickListener(x -> openSettings());
         return ll;
     }
