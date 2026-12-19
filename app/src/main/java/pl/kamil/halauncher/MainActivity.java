@@ -59,7 +59,6 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     private final RtspGrabber grabber = new RtspGrabber();
 
     private static class Tile { GradientDrawable bg; TextView name, state; }
-    private static class AppItem { String label, pkg, cls; boolean leanback; Drawable banner, icon; }
 
     private final Runnable clockTick = new Runnable() {
         @Override public void run() {
@@ -347,7 +346,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     }
 
     @Override
-    public void onConfigChanged() { rebuildHa(); }
+    public void onConfigChanged() { rebuildHa(); loadApps(); }
 
     @Override
     public void onStates() {
@@ -391,41 +390,20 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     // Aplikacje
 
     private void loadApps() {
-        final PackageManager pm = getPackageManager();
         new Thread(() -> {
-            Map<String, AppItem> map = new HashMap<>();
-            addApps(pm, map, Intent.CATEGORY_LEANBACK_LAUNCHER, true);
-            addApps(pm, map, Intent.CATEGORY_LAUNCHER, false);
-            final List<AppItem> list = new ArrayList<>(map.values());
-            Collections.sort(list, (x, y) -> x.label.compareToIgnoreCase(y.label));
+            final List<AppList.Item> all = AppList.load(this, true);
+            final java.util.Set<String> hidden = App.I.cfg.hiddenApps();
+            final List<AppList.Item> list = new ArrayList<>();
+            for (AppList.Item it : all) if (!hidden.contains(it.pkg)) list.add(it);
             h.post(() -> showApps(list));
         }, "apps").start();
     }
 
-    private void addApps(PackageManager pm, Map<String, AppItem> map, String category, boolean leanback) {
-        Intent i = new Intent(Intent.ACTION_MAIN).addCategory(category);
-        for (ResolveInfo ri : pm.queryIntentActivities(i, 0)) {
-            ActivityInfo ai = ri.activityInfo;
-            if (ai.packageName.equals(getPackageName()) || map.containsKey(ai.packageName)) continue;
-            AppItem it = new AppItem();
-            it.pkg = ai.packageName;
-            it.cls = ai.name;
-            it.leanback = leanback;
-            it.label = String.valueOf(ri.loadLabel(pm));
-            try {
-                it.banner = ai.loadBanner(pm);
-                if (it.banner == null) it.banner = ai.applicationInfo.loadBanner(pm);
-                if (it.banner == null) it.icon = ri.loadIcon(pm);
-            } catch (Exception ignored) { }
-            map.put(it.pkg, it);
-        }
-    }
-
-    private void showApps(List<AppItem> list) {
+    private void showApps(List<AppList.Item> list) {
         boolean hadFocus = appsGrid.hasFocus();
         appsGrid.removeAllViews();
         Set<String> seen = new HashSet<>();
-        for (final AppItem it : list) {
+        for (final AppList.Item it : list) {
             if (!seen.add(it.pkg)) continue;
             FrameLayout f = new FrameLayout(this);
             GradientDrawable bg = Ui.rounded(this, CARD, 10);
@@ -454,6 +432,15 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             }
             f.setContentDescription(it.label);
             f.setOnClickListener(x -> launch(it));
+            f.setOnLongClickListener(x -> {
+                java.util.Set<String> hidden = App.I.cfg.hiddenApps();
+                hidden.add(it.pkg);
+                App.I.cfg.setHiddenApps(hidden);
+                android.widget.Toast.makeText(this, "Ukryto „" + it.label + "” · przywrócisz na http://"
+                        + Ui.localIp() + ":" + ConfigServer.PORT, android.widget.Toast.LENGTH_LONG).show();
+                loadApps();
+                return true;
+            });
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             lp.width = dp(176);
             lp.height = dp(99);
@@ -468,7 +455,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         }
     }
 
-    private void launch(AppItem it) {
+    private void launch(AppList.Item it) {
         Intent i = new Intent(Intent.ACTION_MAIN);
         i.addCategory(it.leanback ? Intent.CATEGORY_LEANBACK_LAUNCHER : Intent.CATEGORY_LAUNCHER);
         i.setComponent(new ComponentName(it.pkg, it.cls));

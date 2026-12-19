@@ -87,7 +87,14 @@ public class ConfigServer extends Thread {
         OutputStream out = s.getOutputStream();
 
         if ("POST".equals(method) && path.startsWith("/save")) {
-            Map<String, String> form = parseForm(new String(body, 0, off, StandardCharsets.UTF_8));
+            String bodyStr = new String(body, 0, off, StandardCharsets.UTF_8);
+            Map<String, String> form = parseForm(bodyStr);
+            if (form.containsKey("apps_form")) {
+                java.util.Set<String> shown = new java.util.HashSet<>(parseMulti(bodyStr, "app"));
+                java.util.Set<String> hidden = new java.util.HashSet<>();
+                for (AppList.Item it : AppList.load(app, false)) if (!shown.contains(it.pkg)) hidden.add(it.pkg);
+                app.cfg.setHiddenApps(hidden);
+            }
             Map<String, String> v = new HashMap<>();
             for (String k : new String[]{Config.URL, Config.TOKEN, Config.TILES, Config.SENSORS, Config.CAMERAS, Config.EVENT, Config.GO2RTC})
                 if (form.containsKey(k)) v.put(k, form.get(k));
@@ -114,6 +121,19 @@ public class ConfigServer extends Thread {
             } catch (Exception ignored) { }
         }
         return m;
+    }
+
+    private static List<String> parseMulti(String b, String key) {
+        List<String> out = new ArrayList<>();
+        for (String pair : b.split("&")) {
+            int i = pair.indexOf('=');
+            if (i <= 0) continue;
+            try {
+                if (URLDecoder.decode(pair.substring(0, i), "UTF-8").equals(key))
+                    out.add(URLDecoder.decode(pair.substring(i + 1), "UTF-8"));
+            } catch (Exception ignored) { }
+        }
+        return out;
     }
 
     private static void redirect(OutputStream out, String loc) throws IOException {
@@ -146,6 +166,8 @@ public class ConfigServer extends Thread {
          .append(".s{color:#8b98a5;font-size:13px}.ok{background:#1f4d3a;padding:10px;border-radius:8px}")
          .append("details{margin:6px 0}summary{cursor:pointer;font-weight:600}.e{display:flex;gap:6px;align-items:center;padding:3px 0;font-size:13px}")
          .append(".e span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.e a{background:#26384a;color:#9fd8f7;border-radius:6px;padding:3px 8px;font-size:12px;text-decoration:none}")
+         .append(".apps{columns:2;column-gap:24px}.app{display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0;break-inside:avoid}.app input{width:auto}")
+         .append("@media(max-width:600px){.apps{columns:1}}")
          .append("</style></head><body><h1>HA TV Launcher</h1>");
         h.append("<p class=s>Status połączenia: <b>").append(esc(app.ha.status)).append("</b></p>");
         if (saved) h.append("<p class=ok>Zapisano – launcher łączy się ponownie.</p>");
@@ -162,7 +184,18 @@ public class ConfigServer extends Thread {
          .append("<textarea id=cameras name=cameras>").append(esc(c.raw(Config.CAMERAS))).append("</textarea>")
          .append("<label>Adres go2rtc (WebRTC Camera / go2rtc, port 1984) – zostaw puste, jeśli nie używasz</label><input name=go2rtc value=\"").append(esc(c.go2rtc())).append("\">")
          .append("<label>Nazwa zdarzenia powiadomień</label><input name=event value=\"").append(esc(c.event())).append("\">")
-         .append("<button type=submit>Zapisz</button> <a class=b href=/test>Testowe powiadomienie</a></form>");
+         ;
+        // aplikacje na ekranie głównym
+        java.util.Set<String> hidden = c.hiddenApps();
+        h.append("<label>Aplikacje na ekranie głównym</label><p class=s>Zaznaczone są widoczne. Na TV możesz też ukryć aplikację, przytrzymując OK na jej kafelku.</p>")
+         .append("<p class=s><a href=# onclick=\"return all(true)\">zaznacz wszystkie</a> · <a href=# onclick=\"return all(false)\">odznacz wszystkie</a></p>")
+         .append("<input type=hidden name=apps_form value=1><div class=apps>");
+        for (AppList.Item it : AppList.load(app, false)) {
+            h.append("<label class=app><input type=checkbox name=app value=\"").append(esc(it.pkg)).append("\"")
+             .append(hidden.contains(it.pkg) ? "" : " checked").append("> ").append(esc(it.label))
+             .append(" <i class=s>").append(esc(it.pkg)).append("</i></label>");
+        }
+        h.append("</div><button type=submit>Zapisz</button> <a class=b href=/test>Testowe powiadomienie</a></form>");
 
         JSONArray all = app.ha.fetchAllStates();
         if (all != null) {
@@ -196,7 +229,8 @@ public class ConfigServer extends Thread {
         } else if (c.configured()) {
             h.append("<p class=s>Nie udało się pobrać listy encji – sprawdź adres i token.</p>");
         }
-        h.append("<script>function add(t,id){var e=document.getElementById(t);var v=e.value.trim();")
+        h.append("<script>function all(v){document.querySelectorAll('input[name=app]').forEach(function(e){e.checked=v});return false;}")
+         .append("function add(t,id){var e=document.getElementById(t);var v=e.value.trim();")
          .append("if((v+'\\n').indexOf(id+'\\n')<0)e.value=(v?v+'\\n':'')+id;e.scrollIntoView({block:'center'});return false;}</script>")
          .append("</body></html>");
         return h.toString();

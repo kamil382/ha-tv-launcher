@@ -4,13 +4,15 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
 public class Config {
     public static final String URL = "url", TOKEN = "token", TILES = "tiles", SENSORS = "sensors",
-            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc";
+            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps";
 
     private final SharedPreferences p;
 
@@ -58,6 +60,16 @@ public class Config {
         List<String> out = new ArrayList<>();
         for (String e : s) if (e.matches("[a-z0-9_]+\\.[a-z0-9_]+")) out.add(e); // tylko poprawne entity_id
         return out;
+    }
+
+    public Set<String> hiddenApps() {
+        Set<String> out = new HashSet<>();
+        for (String x : p.getString(HIDDEN_APPS, "").split(",")) if (!x.trim().isEmpty()) out.add(x.trim());
+        return out;
+    }
+
+    public void setHiddenApps(Set<String> pkgs) {
+        p.edit().putString(HIDDEN_APPS, android.text.TextUtils.join(",", pkgs)).apply();
     }
 
     public void save(Map<String, String> values) {
