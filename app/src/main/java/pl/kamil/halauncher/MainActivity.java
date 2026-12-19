@@ -466,7 +466,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
                 java.util.Set<String> hidden = App.I.cfg.hiddenApps();
                 hidden.add(it.pkg);
                 App.I.cfg.setHiddenApps(hidden);
-                android.widget.Toast.makeText(this, "Ukryto „" + it.label + "” · przywrócisz w Ustawieniach (kafelek \u2699 lub Menu)", android.widget.Toast.LENGTH_LONG).show();
+                android.widget.Toast.makeText(this, "Ukryto „" + it.label + "” · przywrócisz w Ustawieniach aplikacji (kafelek \u2699 lub Menu)", android.widget.Toast.LENGTH_LONG).show();
                 loadApps();
                 return true;
             });
@@ -498,10 +498,20 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         ll.setOrientation(LinearLayout.VERTICAL);
         ll.setGravity(Gravity.CENTER);
         Ui.focusable(ll, Ui.rounded(this, 0xFF2A3A4A, 10));
-        ll.addView(Ui.text(this, "\u2699", 30, Color.WHITE, false));
-        ll.addView(Ui.text(this, "Ustawienia", 14, Color.WHITE, true));
+        LinearLayout.LayoutParams c = new LinearLayout.LayoutParams(-2, -2);
+        c.gravity = Gravity.CENTER_HORIZONTAL;
+        TextView gear = Ui.text(this, "\u2699", 34, Color.WHITE, false);
+        gear.setGravity(Gravity.CENTER);
+        ll.addView(gear, c);
+        TextView lbl = Ui.text(this, "Ustawienia aplikacji", 14, Color.WHITE, true);
+        lbl.setGravity(Gravity.CENTER);
+        ll.addView(lbl, new LinearLayout.LayoutParams(c));
         if (Updater.latestCode > Updater.currentCode(this))
-            ll.addView(Ui.text(this, "nowa wersja!", 12, 0xFF5BD18B, true));
+        {
+            TextView nw = Ui.text(this, "nowa wersja!", 12, 0xFF5BD18B, true);
+            nw.setGravity(Gravity.CENTER);
+            ll.addView(nw, new LinearLayout.LayoutParams(c));
+        }
         ll.setOnClickListener(x -> openSettings());
         return ll;
     }

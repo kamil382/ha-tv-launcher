@@ -46,7 +46,7 @@ public class SettingsActivity extends Activity {
         col.setClipChildren(false);
         sv.addView(col);
 
-        col.addView(Ui.text(this, "Ustawienia", 32, Color.WHITE, true));
+        col.addView(Ui.text(this, "Ustawienia aplikacji", 32, Color.WHITE, true));
 
         // --- informacje
         Config c = App.I.cfg;
@@ -55,7 +55,7 @@ public class SettingsActivity extends Activity {
         col.addView(info("Home Assistant", c.url() + "   ·   " + App.I.ha.status));
         col.addView(info("go2rtc", c.go2rtc().isEmpty() ? "nie używany" : c.go2rtc()));
         col.addView(info("Strona konfiguracji", "http://" + ip + ":" + ConfigServer.PORT + "   (token, kafelki, kamery)"));
-        col.addView(info("Wersja", versionName()));
+        col.addView(info("Wersja", versionName() + "   ·   by iHomeTech"));
 
         // --- układ ekranu głównego
         col.addView(section("Układ ekranu głównego"));

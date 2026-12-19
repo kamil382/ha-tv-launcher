@@ -175,6 +175,7 @@ public class ConfigServer extends Thread {
          .append(".apps{columns:2;column-gap:24px}.app{display:flex;gap:8px;align-items:center;font-weight:400;margin:4px 0;break-inside:avoid}.app input{width:auto}")
          .append("@media(max-width:600px){.apps{columns:1}}")
          .append("</style></head><body><h1>HA TV Launcher</h1>");
+        h.append("<p class=s>Wersja ").append(esc(Updater.currentName(app))).append(" · by iHomeTech</p>");
         h.append("<p class=s>Status połączenia: <b>").append(esc(app.ha.status)).append("</b></p>");
         if (saved) h.append("<p class=ok>Zapisano – launcher łączy się ponownie.</p>");
         h.append("<form method=post action=/save>")
