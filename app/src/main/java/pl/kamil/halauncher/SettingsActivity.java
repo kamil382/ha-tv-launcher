@@ -32,7 +32,7 @@ public class SettingsActivity extends Activity {
     private final List<Row> rows = new ArrayList<>();
 
     private static class Row { AppList.Item item; TextView check; TextView name; View container; }
-    private TextView permOverlay, permInstall;
+    private TextView permOverlay, permInstall, homeStatus;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,6 +55,15 @@ public class SettingsActivity extends Activity {
         col.addView(info("go2rtc", c.go2rtc().isEmpty() ? "nie używany" : c.go2rtc()));
         col.addView(info("Strona konfiguracji", "http://" + ip + ":" + ConfigServer.PORT + "   (token, kafelki, kamery)"));
         col.addView(info("Wersja", versionName()));
+
+        // --- ekran startowy
+        col.addView(section("Ekran startowy"));
+        homeStatus = Ui.text(this, "", 15, Color.WHITE, false);
+        LinearLayout hb = new LinearLayout(this);
+        hb.setClipChildren(false);
+        hb.addView(button("Ustaw jako launcher", v -> setAsHome()), btnLp());
+        hb.addView(button("Ustawienia aplikacji domyślnych", v -> openHomeSettings()), btnLp());
+        col.addView(permRow("Domyślny launcher", "otwierany przyciskiem Home na pilocie", homeStatus, hb));
 
         // --- uprawnienia
         col.addView(section("Uprawnienia"));
@@ -258,7 +267,73 @@ public class SettingsActivity extends Activity {
         refreshPerms();
     }
 
+    private boolean isDefaultHome() {
+        try {
+            android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(
+                    new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                    android.content.pm.PackageManager.MATCH_DEFAULT_ONLY);
+            return ri != null && ri.activityInfo != null && getPackageName().equals(ri.activityInfo.packageName);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void setAsHome() {
+        if (isDefaultHome()) {
+            android.widget.Toast.makeText(this, "HA Launcher już jest domyślny", android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            try {
+                android.app.role.RoleManager rm = getSystemService(android.app.role.RoleManager.class);
+                if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)) {
+                    startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME), 42);
+                    return;
+                }
+            } catch (Exception ignored) { }
+        }
+        // Android 9 i starsze: chwilowo włącz FakeHome → Android zapomina domyślny launcher i pokazuje wybór
+        android.content.pm.PackageManager pm = getPackageManager();
+        android.content.ComponentName fake = new android.content.ComponentName(this, FakeHome.class);
+        try {
+            pm.setComponentEnabledSetting(fake, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP);
+            startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            android.widget.Toast.makeText(this, "Wybierz „HA Launcher” i „Zawsze”", android.widget.Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            openHomeSettings();
+        } finally {
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                try {
+                    pm.setComponentEnabledSetting(fake, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                            android.content.pm.PackageManager.DONT_KILL_APP);
+                } catch (Exception ignored) { }
+            }, 1500);
+        }
+    }
+
+    private void openHomeSettings() {
+        Intent[] tries = {
+                new Intent(Settings.ACTION_HOME_SETTINGS),
+                new Intent("android.settings.MANAGE_DEFAULT_APPS_SETTINGS"),
+                new Intent(Settings.ACTION_SETTINGS)
+        };
+        for (Intent i : tries) {
+            try { startActivity(i); return; } catch (Exception ignored) { }
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        refreshPerms();
+    }
+
     private void refreshPerms() {
+        boolean home = isDefaultHome();
+        homeStatus.setText(home ? "\u2714 tak" : "\u2716 nie");
+        homeStatus.setTextColor(home ? ON : 0xFFE0A050);
         boolean overlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this);
         boolean install = Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls();
         permOverlay.setText(overlay ? "\u2714 nadane" : "\u2716 brak");
