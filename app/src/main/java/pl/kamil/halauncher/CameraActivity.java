@@ -6,6 +6,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.media.MediaPlayer;
+import android.view.KeyEvent;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -24,6 +26,9 @@ public class CameraActivity extends Activity {
     private TextView info;
     private CamSrc cam;
     private boolean prepared, snapshotMode, triedDirect;
+    private static boolean muted = false; // zapamiętane między otwarciami
+    private MediaPlayer player;
+    private TextView sound;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -61,11 +66,17 @@ public class CameraActivity extends Activity {
 
         info = Ui.text(this, "Łączenie z obrazem na żywo…", 16, 0xFFB0BEC5, false);
         root.addView(info, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        sound = Ui.text(this, "", 16, Color.WHITE, false);
+        sound.setShadowLayer(6, 0, 0, Color.BLACK);
+        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
+        slp.setMargins(0, 0, Ui.dp(this, 24), Ui.dp(this, 16));
+        root.addView(sound, slp);
         setContentView(root);
 
         video.setOnPreparedListener(mp -> {
             prepared = true;
-            mp.setVolume(0f, 0f);
+            player = mp;
+            applySound();
             info.setVisibility(View.GONE);
         });
         video.setOnErrorListener((mp, what, extra) -> { fallback(); return true; });
@@ -84,7 +95,26 @@ public class CameraActivity extends Activity {
     protected void onPause() {
         super.onPause();
         h.removeCallbacksAndMessages(null);
+        player = null;
         video.stopPlayback();
+    }
+
+    private void applySound() {
+        if (player != null) {
+            try { float v = muted ? 0f : 1f; player.setVolume(v, v); } catch (Exception ignored) { }
+        }
+        sound.setText(muted ? "\uD83D\uDD07 dźwięk wył. (OK – włącz)" : "\uD83D\uDD0A dźwięk wł. (OK – wycisz)");
+        sound.setVisibility(snapshotMode ? View.GONE : View.VISIBLE);
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
+            muted = !muted;
+            applySound();
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
     }
 
     private void start() {
@@ -103,6 +133,7 @@ public class CameraActivity extends Activity {
     private void play(String url) {
         if (isFinishing()) return;
         prepared = false;
+        player = null;
         video.setVisibility(View.VISIBLE);
         video.setVideoURI(Uri.parse(url));
         video.start();
@@ -121,6 +152,8 @@ public class CameraActivity extends Activity {
             return;
         }
         snapshotMode = true;
+        player = null;
+        sound.setVisibility(View.GONE);
         video.setVisibility(View.GONE);
         img.setVisibility(View.VISIBLE);
         if (cam.thumbUrl(App.I.cfg) != null) {
