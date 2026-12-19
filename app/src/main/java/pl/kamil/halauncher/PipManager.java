@@ -16,7 +16,10 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.VideoView;
+import android.graphics.SurfaceTexture;
+import android.media.MediaPlayer;
+import android.view.Surface;
+import android.view.TextureView;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -34,9 +37,10 @@ public final class PipManager {
     private static final Map<String, Win> OPEN = new LinkedHashMap<>();
 
     private static class Win {
-        CamSrc cam; View view; VideoView video; ImageView img; int slot;
-        boolean snapshots;
-        Runnable closeTimer, snapTick;
+        CamSrc cam; View view; TextureView video; ImageView img; int slot;
+        boolean snapshots, prepared, triedDirect, closed;
+        MediaPlayer mp; Surface surface; String pendingUrl;
+        Runnable closeTimer, snapTick, timeout;
     }
 
     /** Adres strumienia na żywo (dla encji HA pytamy HA o HLS). url == null → brak. */
@@ -92,8 +96,16 @@ public final class PipManager {
         int pad = Ui.dp(c, 3);
         box.setPadding(pad, pad, pad, pad);
 
-        w.video = new VideoView(c);
+        w.video = new TextureView(c);
         box.addView(w.video, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        w.video.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+            @Override public void onSurfaceTextureAvailable(SurfaceTexture st, int a, int b) {
+                if (w.pendingUrl != null) { String u = w.pendingUrl; w.pendingUrl = null; play(w, u); }
+            }
+            @Override public void onSurfaceTextureSizeChanged(SurfaceTexture st, int a, int b) { }
+            @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) { release(w); return true; }
+            @Override public void onSurfaceTextureUpdated(SurfaceTexture st) { }
+        });
         w.img = new ImageView(c);
         w.img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         w.img.setVisibility(View.GONE);
@@ -110,7 +122,8 @@ public final class PipManager {
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 Ui.dp(c, 384), Ui.dp(c, 216), type,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                 PixelFormat.TRANSLUCENT);
         // sloty: 0 prawy dół, 1 prawa góra, 2 lewy dół, 3 lewa góra
         lp.gravity = (w.slot % 2 == 0 ? Gravity.BOTTOM : Gravity.TOP) | (w.slot < 2 ? Gravity.END : Gravity.START);
@@ -123,21 +136,63 @@ public final class PipManager {
         }
         OPEN.put(cam.src, w);
 
-        w.video.setOnPreparedListener(mp -> { try { mp.setVolume(0f, 0f); } catch (Exception ignored) { } });
-        w.video.setOnErrorListener((mp, a, b) -> { snapshots(w); return true; });
         resolveLive(cam, url -> {
             if (OPEN.get(cam.src) != w) return;
-            if (url == null) { snapshots(w); return; }
-            w.video.setVideoURI(Uri.parse(url));
-            w.video.start();
+            if (url == null) fail(w); else play(w, url);
         });
         schedule(w, seconds);
+    }
+
+    /** Odtwarza strumień w okienku (wyciszony); 15 s bez obrazu = następna metoda. */
+    private static void play(final Win w, String url) {
+        if (w.closed) return;
+        release(w);
+        w.prepared = false;
+        if (!w.video.isAvailable()) { w.pendingUrl = url; return; }
+        try {
+            w.surface = new Surface(w.video.getSurfaceTexture());
+            w.mp = new MediaPlayer();
+            w.mp.setSurface(w.surface);
+            w.mp.setDataSource(w.view.getContext(), Uri.parse(url));
+            w.mp.setVolume(0f, 0f);
+            w.mp.setOnPreparedListener(p -> { w.prepared = true; p.start(); });
+            w.mp.setOnErrorListener((p, a, b) -> { fail(w); return true; });
+            w.mp.prepareAsync();
+        } catch (Exception e) {
+            fail(w);
+            return;
+        }
+        if (w.timeout != null) H.removeCallbacks(w.timeout);
+        w.timeout = () -> { if (!w.prepared) fail(w); };
+        H.postDelayed(w.timeout, 15000);
+    }
+
+    /** go2rtc nie odpowiada → bezpośredni RTSP → zdjęcia. */
+    private static void fail(Win w) {
+        if (w.closed || w.snapshots) return;
+        if (w.timeout != null) H.removeCallbacks(w.timeout);
+        release(w);
+        if (w.cam.type == CamSrc.RTSP && !w.triedDirect && !App.I.cfg.go2rtc().isEmpty()) {
+            w.triedDirect = true;
+            play(w, w.cam.src);
+            return;
+        }
+        snapshots(w);
+    }
+
+    private static void release(Win w) {
+        if (w.mp != null) {
+            try { w.mp.stop(); } catch (Exception ignored) { }
+            try { w.mp.release(); } catch (Exception ignored) { }
+            w.mp = null;
+        }
+        if (w.surface != null) { w.surface.release(); w.surface = null; }
     }
 
     private static void snapshots(final Win w) {
         if (w.snapshots) return;
         w.snapshots = true;
-        try { w.video.stopPlayback(); } catch (Exception ignored) { }
+        release(w);
         w.video.setVisibility(View.GONE);
         w.img.setVisibility(View.VISIBLE);
         final String u = w.cam.thumbUrl(App.I.cfg);
@@ -175,7 +230,9 @@ public final class PipManager {
         if (w == null) return;
         if (w.closeTimer != null) H.removeCallbacks(w.closeTimer);
         if (w.snapTick != null) H.removeCallbacks(w.snapTick);
-        try { w.video.stopPlayback(); } catch (Exception ignored) { }
+        if (w.timeout != null) H.removeCallbacks(w.timeout);
+        w.closed = true;
+        release(w);
         try {
             ((WindowManager) w.view.getContext().getSystemService(Context.WINDOW_SERVICE)).removeView(w.view);
         } catch (Exception ignored) { }
