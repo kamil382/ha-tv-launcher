@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'pl.kamil.halauncher'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'pl.kamil.halauncher'
+        minSdk 23
+        targetSdk 34
+        versionCode((project.findProperty('vc') ?: '1').toString().toInteger())
+        versionName "1.0.${versionCode}"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('release.keystore')
+            storePassword 'halauncher'
+            keyAlias 'halauncher'
+            keyPassword 'halauncher'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // OkHttp 3.x jest w czystej Javie (bez Kotlina) – mały APK
+    implementation 'com.squareup.okhttp3:okhttp:3.14.9'
+}

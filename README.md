@@ -1,0 +1,78 @@
+# HA TV Launcher
+
+Prosty, lekki launcher dla Android TV / Google TV połączony z Home Assistant.
+
+- zegar i data, pasek stanu (temperatury, pogoda, PV, bateria…)
+- kafelki sterowania (światła, rolety, sceny, skrypty, przełączniki) – OK na pilocie przełącza
+- podgląd kamer (zrzut co 5 s, po kliknięciu pełny ekran co 1 s)
+- powiadomienia z HA wyświetlane nad dowolną aplikacją (też podczas oglądania)
+- lista aplikacji (banery Android TV)
+- konfiguracja przez przeglądarkę: `http://IP-TV:8765`
+
+Bez AndroidX i bez Kotlina, jedna zależność (OkHttp 3), APK ok. 1 MB.
+Stan encji przychodzi na żywo przez WebSocket (`subscribe_entities`) – tylko wybrane encje.
+
+## Instalacja (z komputera z `adb`)
+
+APK: zakładka **Releases** tego repo → `ha-tv-launcher.apk`.
+
+Na TV: Ustawienia → System → Informacje → 7× „Kompilacja systemu” (tryb dewelopera),
+potem Opcje programisty → **Debugowanie sieciowe / USB** włączone.
+
+```bash
+adb connect 192.168.100.238:5555        # zaakceptuj na TV
+adb install -r ha-tv-launcher.apk
+
+# powiadomienia nad innymi aplikacjami
+adb shell appops set pl.kamil.halauncher SYSTEM_ALERT_WINDOW allow
+
+# uruchom
+adb shell am start -n pl.kamil.halauncher/.MainActivity
+```
+
+### Ustawienie jako domyślny launcher
+
+Android TV pozwala wybrać launcher po naciśnięciu Home (pojawi się wybór) albo:
+
+```bash
+adb shell cmd package set-home-activity pl.kamil.halauncher/.MainActivity
+```
+
+Google TV ignoruje inne launchery – trzeba wyłączyć fabryczny (cofnięcie: `pm enable`):
+
+```bash
+# Google TV
+adb shell pm disable-user --user 0 com.google.android.apps.tvlauncher
+# Android TV (starszy)
+adb shell pm disable-user --user 0 com.google.android.tvlauncher
+```
+
+> Uwaga: na Google TV wyłączenie fabrycznego launchera wyłącza też jego rekomendacje
+> i ekran „Dla Ciebie”. Przywrócenie: `adb shell pm enable com.google.android.apps.tvlauncher`.
+
+## Konfiguracja
+
+1. W HA: Profil → Bezpieczeństwo → **Tokeny długoterminowe** → Utwórz token.
+2. Na telefonie/komputerze otwórz `http://192.168.100.238:8765`.
+3. Wklej token, kliknij encje z listy (+ kafel / + stan / + kamera) → **Zapisz**.
+
+## Powiadomienia z Home Assistant
+
+Launcher nasłuchuje zdarzenia `tv_launcher_notify`. Przykładowa automatyzacja:
+
+```yaml
+alias: TV – pralka skończyła
+triggers:
+  - trigger: state
+    entity_id: sensor.pralka_status   # podmień na swoją encję
+    to: "finished"
+actions:
+  - event: tv_launcher_notify
+    event_data:
+      title: "Pralka"
+      message: "Pranie gotowe 🧺"
+      duration: 15
+```
+
+Szybki test z Narzędzi deweloperskich → Zdarzenia: typ `tv_launcher_notify`,
+dane `{"title": "Test", "message": "Działa!"}`.

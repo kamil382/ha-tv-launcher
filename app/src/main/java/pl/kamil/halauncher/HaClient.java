@@ -1,0 +1,327 @@
+package pl.kamil.halauncher;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.os.Handler;
+import android.os.Looper;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.util.Iterator;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
+
+/** Lekki klient WebSocket API Home Assistant: stany wybranych encji, wywołania usług, powiadomienia. */
+public class HaClient {
+
+    public interface Listener {
+        void onStates();
+        void onStatus(String status, boolean connected);
+        void onNotify(String title, String message, int seconds);
+    }
+
+    public interface BitmapCallback { void onBitmap(Bitmap b); }
+
+    public final ConcurrentHashMap<String, JSONObject> states = new ConcurrentHashMap<>();
+    public volatile String status = "rozłączony";
+    public volatile boolean connected;
+
+    private final Config cfg;
+    private final OkHttpClient http;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
+    private final AtomicInteger ids = new AtomicInteger(1);
+
+    private WebSocket ws;
+    private volatile int gen;
+    private volatile int subEntitiesId = -1, subNotifyId = -1;
+    private long backoff = 2000;
+
+    public HaClient(Context c, Config cfg) {
+        this.cfg = cfg;
+        http = new OkHttpClient.Builder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(0, TimeUnit.SECONDS)
+                .pingInterval(30, TimeUnit.SECONDS)
+                .build();
+    }
+
+    public void addListener(Listener l) { if (!listeners.contains(l)) listeners.add(l); }
+    public void removeListener(Listener l) { listeners.remove(l); }
+
+    // ---------------- połączenie ----------------
+
+    public synchronized void connect() {
+        final int g = ++gen;
+        if (ws != null) { ws.cancel(); ws = null; }
+        connected = false;
+        states.clear();
+        fireStates();
+        if (!cfg.configured()) { setStatus("brak konfiguracji", false); return; }
+        String wsUrl = cfg.url().replaceFirst("^http", "ws") + "/api/websocket";
+        setStatus("łączenie…", false);
+        try {
+            Request req = new Request.Builder().url(wsUrl).build();
+            ws = http.newWebSocket(req, new WsListener(g));
+        } catch (Exception e) {
+            setStatus("zły adres HA", false);
+        }
+    }
+
+    public void ensureConnected() {
+        if (!connected && cfg.configured()) connect();
+    }
+
+    private void scheduleReconnect(final int g, long delay) {
+        main.postDelayed(() -> { if (g == gen) connect(); }, delay);
+    }
+
+    private class WsListener extends WebSocketListener {
+        final int g;
+        WsListener(int g) { this.g = g; }
+
+        @Override public void onMessage(WebSocket w, String text) {
+            if (g != gen) return;
+            try { handle(w, text); } catch (JSONException ignored) { }
+        }
+
+        @Override public void onFailure(WebSocket w, Throwable t, Response r) {
+            if (g != gen) return;
+            connected = false;
+            setStatus("brak połączenia, ponawiam…", false);
+            scheduleReconnect(g, backoff);
+            backoff = Math.min(backoff * 2, 30000);
+        }
+
+        @Override public void onClosing(WebSocket w, int code, String reason) {
+            w.close(1000, null);
+            onFailure(w, null, null);
+        }
+    }
+
+    private void handle(WebSocket w, String text) throws JSONException {
+        JSONObject m = new JSONObject(text);
+        switch (m.optString("type")) {
+            case "auth_required":
+                w.send(new JSONObject().put("type", "auth").put("access_token", cfg.token()).toString());
+                break;
+            case "auth_ok":
+                backoff = 2000;
+                connected = true;
+                setStatus("połączono", true);
+                subscribe(w);
+                break;
+            case "auth_invalid":
+                connected = false;
+                setStatus("nieprawidłowy token", false);
+                scheduleReconnect(gen, 60000);
+                break;
+            case "event": {
+                int id = m.optInt("id");
+                JSONObject ev = m.optJSONObject("event");
+                if (ev == null) break;
+                if (id == subEntitiesId) {
+                    applyCompressed(ev);
+                    fireStates();
+                } else if (id == subNotifyId) {
+                    JSONObject d = ev.optJSONObject("data");
+                    if (d == null) d = new JSONObject();
+                    fireNotify(d.optString("title", "Home Assistant"), d.optString("message", ""),
+                            d.optInt("duration", 10));
+                }
+                break;
+            }
+            case "result":
+                if (!m.optBoolean("success", true)) {
+                    JSONObject err = m.optJSONObject("error");
+                    if (err != null) setStatus("błąd HA: " + err.optString("message"), true);
+                }
+                break;
+        }
+    }
+
+    private void subscribe(WebSocket w) throws JSONException {
+        List<String> ents = cfg.allEntities();
+        if (!ents.isEmpty()) {
+            subEntitiesId = ids.getAndIncrement();
+            JSONArray arr = new JSONArray();
+            for (String e : ents) arr.put(e);
+            w.send(new JSONObject().put("id", subEntitiesId).put("type", "subscribe_entities")
+                    .put("entity_ids", arr).toString());
+        }
+        subNotifyId = ids.getAndIncrement();
+        w.send(new JSONObject().put("id", subNotifyId).put("type", "subscribe_events")
+                .put("event_type", cfg.event()).toString());
+    }
+
+    /** Format "compressed state" z subscribe_entities: a = dodane, c = zmiany (+/-), r = usunięte. */
+    private void applyCompressed(JSONObject ev) throws JSONException {
+        JSONObject add = ev.optJSONObject("a");
+        if (add != null) {
+            Iterator<String> it = add.keys();
+            while (it.hasNext()) {
+                String id = it.next();
+                JSONObject e = add.getJSONObject(id);
+                JSONObject st = new JSONObject();
+                st.put("s", e.optString("s"));
+                JSONObject a = e.optJSONObject("a");
+                st.put("a", a != null ? a : new JSONObject());
+                states.put(id, st);
+            }
+        }
+        JSONObject ch = ev.optJSONObject("c");
+        if (ch != null) {
+            Iterator<String> it = ch.keys();
+            while (it.hasNext()) {
+                String id = it.next();
+                JSONObject cur = states.get(id);
+                if (cur == null) continue;
+                JSONObject n = new JSONObject(cur.toString());
+                JSONObject attrs = n.optJSONObject("a");
+                if (attrs == null) { attrs = new JSONObject(); n.put("a", attrs); }
+                JSONObject diff = ch.getJSONObject(id);
+                JSONObject plus = diff.optJSONObject("+");
+                if (plus != null) {
+                    if (plus.has("s")) n.put("s", plus.optString("s"));
+                    JSONObject pa = plus.optJSONObject("a");
+                    if (pa != null) {
+                        Iterator<String> ki = pa.keys();
+                        while (ki.hasNext()) { String k = ki.next(); attrs.put(k, pa.get(k)); }
+                    }
+                }
+                JSONObject minus = diff.optJSONObject("-");
+                if (minus != null) {
+                    JSONArray ma = minus.optJSONArray("a");
+                    if (ma != null) for (int i = 0; i < ma.length(); i++) attrs.remove(ma.optString(i));
+                }
+                states.put(id, n);
+            }
+        }
+        JSONArray rem = ev.optJSONArray("r");
+        if (rem != null) for (int i = 0; i < rem.length(); i++) states.remove(rem.optString(i));
+    }
+
+    // ---------------- akcje ----------------
+
+    public void toggle(String entityId) {
+        String domain = entityId.substring(0, entityId.indexOf('.'));
+        String d = domain, s;
+        switch (domain) {
+            case "light": case "switch": case "fan": case "input_boolean": case "automation":
+            case "cover": case "media_player": case "climate": case "humidifier": case "siren": case "valve":
+                s = "toggle"; break;
+            case "scene": case "script":
+                s = "turn_on"; break;
+            case "button": case "input_button":
+                s = "press"; break;
+            case "lock":
+                s = "locked".equals(state(entityId)) ? "unlock" : "lock"; break;
+            default:
+                d = "homeassistant"; s = "toggle";
+        }
+        try {
+            JSONObject msg = new JSONObject()
+                    .put("id", ids.getAndIncrement())
+                    .put("type", "call_service")
+                    .put("domain", d)
+                    .put("service", s)
+                    .put("target", new JSONObject().put("entity_id", entityId));
+            WebSocket w = ws;
+            if (w != null && connected) w.send(msg.toString());
+        } catch (JSONException ignored) { }
+    }
+
+    public void fetchCamera(String entityId, final int maxWidth, final BitmapCallback cb) {
+        if (!cfg.configured()) return;
+        Request req;
+        try {
+            req = new Request.Builder()
+                    .url(cfg.url() + "/api/camera_proxy/" + entityId)
+                    .header("Authorization", "Bearer " + cfg.token())
+                    .build();
+        } catch (Exception e) { return; }
+        http.newCall(req).enqueue(new Callback() {
+            @Override public void onFailure(Call call, IOException e) { }
+            @Override public void onResponse(Call call, Response response) {
+                try (ResponseBody body = response.body()) {
+                    if (!response.isSuccessful() || body == null) return;
+                    byte[] bytes = body.bytes();
+                    BitmapFactory.Options o = new BitmapFactory.Options();
+                    o.inJustDecodeBounds = true;
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
+                    int sample = 1;
+                    while (o.outWidth / (sample * 2) >= maxWidth) sample *= 2;
+                    BitmapFactory.Options o2 = new BitmapFactory.Options();
+                    o2.inSampleSize = sample;
+                    o2.inPreferredConfig = Bitmap.Config.RGB_565;
+                    final Bitmap b = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o2);
+                    if (b != null) main.post(() -> cb.onBitmap(b));
+                } catch (Exception ignored) { }
+            }
+        });
+    }
+
+    /** Synchronicznie – tylko z wątku tła (strona konfiguracji). */
+    public JSONArray fetchAllStates() {
+        if (!cfg.configured()) return null;
+        try {
+            Request req = new Request.Builder().url(cfg.url() + "/api/states")
+                    .header("Authorization", "Bearer " + cfg.token()).build();
+            try (Response r = http.newCall(req).execute()) {
+                if (!r.isSuccessful() || r.body() == null) return null;
+                return new JSONArray(r.body().string());
+            }
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    // ---------------- odczyt stanów ----------------
+
+    public String state(String id) {
+        JSONObject st = states.get(id);
+        return st == null ? null : st.optString("s");
+    }
+
+    public JSONObject attrs(String id) {
+        JSONObject st = states.get(id);
+        JSONObject a = st == null ? null : st.optJSONObject("a");
+        return a == null ? new JSONObject() : a;
+    }
+
+    public String name(String id) {
+        String n = attrs(id).optString("friendly_name", "");
+        return n.isEmpty() ? id.substring(id.indexOf('.') + 1).replace('_', ' ') : n;
+    }
+
+    // ---------------- zdarzenia ----------------
+
+    private void setStatus(final String s, final boolean ok) {
+        status = s;
+        main.post(() -> { for (Listener l : listeners) l.onStatus(s, ok); });
+    }
+
+    private void fireStates() {
+        main.post(() -> { for (Listener l : listeners) l.onStates(); });
+    }
+
+    public void fireNotify(final String title, final String msg, final int sec) {
+        main.post(() -> { for (Listener l : listeners) l.onNotify(title, msg, Math.max(3, sec)); });
+    }
+}

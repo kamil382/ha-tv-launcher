@@ -1,0 +1,450 @@
+package pl.kamil.halauncher;
+
+import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.GridLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import org.json.JSONObject;
+
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+public class MainActivity extends Activity implements HaClient.Listener, App.ConfigListener {
+
+    private static final int BG = 0xFF0F151B, CARD = 0xFF1E2934, GREY = 0xFF8B98A5;
+
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private HaClient ha;
+
+    private TextView clock, date, status, hint;
+    private LinearLayout sensorsRow, tilesRow, camsRow, notifyBox;
+    private View tilesSection, camsSection;
+    private GridLayout appsGrid;
+
+    private final Map<String, Tile> tiles = new HashMap<>();
+    private final Map<String, TextView> sensors = new HashMap<>();
+    private final Map<String, ImageView> cams = new HashMap<>();
+
+    private static class Tile { GradientDrawable bg; TextView name, state; }
+    private static class AppItem { String label, pkg, cls; boolean leanback; Drawable banner, icon; }
+
+    private final Runnable clockTick = new Runnable() {
+        @Override public void run() {
+            Date d = new Date();
+            clock.setText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(d));
+            date.setText(new SimpleDateFormat("EEEE, d MMMM", new Locale("pl", "PL")).format(d));
+            h.postDelayed(this, 10_000);
+        }
+    };
+
+    private final Runnable camTick = new Runnable() {
+        @Override public void run() {
+            for (Map.Entry<String, ImageView> e : cams.entrySet()) {
+                final ImageView iv = e.getValue();
+                ha.fetchCamera(e.getKey(), Ui.dp(MainActivity.this, 320), iv::setImageBitmap);
+            }
+            if (!cams.isEmpty()) h.postDelayed(this, 5000);
+        }
+    };
+
+    private final Runnable hideNotify = () -> notifyBox.setVisibility(View.GONE);
+
+    private final BroadcastReceiver pkgReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { loadApps(); }
+    };
+
+    // ======================================================================
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ha = App.I.ha;
+        App.startService(this);
+        setContentView(buildUi());
+        rebuildHa();
+        loadApps();
+        IntentFilter f = new IntentFilter();
+        f.addAction(Intent.ACTION_PACKAGE_ADDED);
+        f.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        f.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        f.addDataScheme("package");
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(pkgReceiver, f, Context.RECEIVER_EXPORTED);
+        else registerReceiver(pkgReceiver, f);
+    }
+
+    @Override
+    protected void onDestroy() {
+        try { unregisterReceiver(pkgReceiver); } catch (Exception ignored) { }
+        super.onDestroy();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        App.uiVisible = true;
+        ha.addListener(this);
+        App.I.addCfgListener(this);
+        ha.ensureConnected();
+        onStatus(ha.status, ha.connected);
+        onStates();
+        h.post(clockTick);
+        h.post(camTick);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        App.uiVisible = false;
+        ha.removeListener(this);
+        App.I.removeCfgListener(this);
+        h.removeCallbacks(clockTick);
+        h.removeCallbacks(camTick);
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        // launcher – Wstecz nic nie robi
+    }
+
+    // ======================================================================
+    // Budowa interfejsu (bez XML, bez bibliotek)
+
+    private View buildUi() {
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(BG);
+
+        ScrollView sv = new ScrollView(this);
+        sv.setFillViewport(true);
+        sv.setVerticalScrollBarEnabled(false);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(48), dp(28), dp(48), dp(28));
+        col.setClipChildren(false);
+        col.setClipToPadding(false);
+        sv.addView(col);
+        root.addView(sv, new FrameLayout.LayoutParams(-1, -1));
+
+        // nagłówek
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        clock = Ui.text(this, "", 44, Color.WHITE, true);
+        date = Ui.text(this, "", 18, GREY, false);
+        date.setPadding(dp(18), 0, 0, 0);
+        status = Ui.text(this, "", 14, GREY, false);
+        header.addView(clock);
+        header.addView(date);
+        header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        header.addView(status);
+        col.addView(header);
+
+        sensorsRow = new LinearLayout(this);
+        sensorsRow.setPadding(0, dp(10), 0, dp(4));
+        HorizontalScrollView sh = new HorizontalScrollView(this);
+        sh.setHorizontalScrollBarEnabled(false);
+        sh.setFocusable(false);
+        sh.addView(sensorsRow);
+        col.addView(sh);
+
+        hint = Ui.text(this, "", 16, 0xFFFFC857, false);
+        hint.setPadding(0, dp(12), 0, 0);
+        col.addView(hint);
+
+        tilesRow = new LinearLayout(this);
+        tilesSection = section(col, "Dom", tilesRow);
+        camsRow = new LinearLayout(this);
+        camsSection = section(col, "Kamery", camsRow);
+
+        col.addView(title("Aplikacje"));
+        appsGrid = new GridLayout(this);
+        appsGrid.setClipChildren(false);
+        int widthDp = (int) (getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
+        appsGrid.setColumnCount(Math.max(3, (widthDp - 96) / 196));
+        col.addView(appsGrid);
+
+        TextView foot = Ui.text(this, "Konfiguracja: http://" + Ui.localIp() + ":" + ConfigServer.PORT, 13, 0xFF56626E, false);
+        foot.setPadding(0, dp(24), 0, 0);
+        col.addView(foot);
+
+        // dymek powiadomień wewnątrz launchera
+        notifyBox = new LinearLayout(this);
+        notifyBox.setVisibility(View.GONE);
+        FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+        nlp.setMargins(0, dp(32), dp(32), 0);
+        root.addView(notifyBox, nlp);
+        return root;
+    }
+
+    private TextView title(String s) {
+        TextView t = Ui.text(this, s, 20, 0xFFCFD8E0, true);
+        t.setPadding(0, dp(22), 0, dp(10));
+        return t;
+    }
+
+    private View section(LinearLayout parent, String name, LinearLayout row) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setClipChildren(false);
+        box.addView(title(name));
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setClipChildren(false);
+        hs.setClipToPadding(false);
+        hs.setPadding(dp(6), dp(6), dp(6), dp(6));
+        row.setClipChildren(false);
+        hs.addView(row);
+        box.addView(hs);
+        parent.addView(box);
+        return box;
+    }
+
+    private int dp(float v) { return Ui.dp(this, v); }
+
+    private LinearLayout.LayoutParams rowLp(int w, int hgt) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(w), dp(hgt));
+        lp.setMargins(0, 0, dp(16), 0);
+        return lp;
+    }
+
+    // ======================================================================
+    // Home Assistant
+
+    private void rebuildHa() {
+        Config c = App.I.cfg;
+        tiles.clear(); sensors.clear(); cams.clear();
+        tilesRow.removeAllViews(); sensorsRow.removeAllViews(); camsRow.removeAllViews();
+
+        for (final String id : c.list(Config.TILES)) {
+            LinearLayout v = new LinearLayout(this);
+            v.setOrientation(LinearLayout.VERTICAL);
+            v.setPadding(dp(14), dp(12), dp(14), dp(12));
+            Tile t = new Tile();
+            t.bg = Ui.rounded(this, CARD, 14);
+            Ui.focusable(v, t.bg);
+            t.name = Ui.text(this, id, 16, Color.WHITE, true);
+            t.name.setMaxLines(2);
+            t.name.setEllipsize(TextUtils.TruncateAt.END);
+            t.state = Ui.text(this, "…", 14, 0xFFDDE6EE, false);
+            t.state.setSingleLine(true);
+            t.state.setEllipsize(TextUtils.TruncateAt.END);
+            v.addView(t.name, new LinearLayout.LayoutParams(-1, 0, 1f));
+            v.addView(t.state);
+            v.setOnClickListener(x -> ha.toggle(id));
+            tilesRow.addView(v, rowLp(176, 100));
+            tiles.put(id, t);
+        }
+
+        for (String id : c.list(Config.SENSORS)) {
+            TextView t = Ui.text(this, "", 15, 0xFFE6EDF3, false);
+            t.setBackground(Ui.rounded(this, 0xFF18212A, 18));
+            t.setPadding(dp(14), dp(7), dp(14), dp(7));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.setMargins(0, 0, dp(10), 0);
+            sensorsRow.addView(t, lp);
+            sensors.put(id, t);
+        }
+
+        for (final String id : c.list(Config.CAMERAS)) {
+            FrameLayout f = new FrameLayout(this);
+            GradientDrawable bg = Ui.rounded(this, Color.BLACK, 12);
+            Ui.focusable(f, bg);
+            f.setPadding(dp(3), dp(3), dp(3), dp(3));
+            ImageView iv = new ImageView(this);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setClipToOutline(true);
+            iv.setBackground(Ui.rounded(this, 0xFF101010, 10));
+            f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+            TextView lbl = Ui.text(this, ha.name(id), 13, Color.WHITE, true);
+            lbl.setShadowLayer(5, 0, 0, Color.BLACK);
+            lbl.setPadding(dp(10), 0, 0, dp(6));
+            f.addView(lbl, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START));
+            f.setTag(lbl);
+            f.setOnClickListener(x -> startActivity(new Intent(this, CameraActivity.class).putExtra("id", id)));
+            camsRow.addView(f, rowLp(320, 180));
+            cams.put(id, iv);
+        }
+
+        tilesSection.setVisibility(tiles.isEmpty() ? View.GONE : View.VISIBLE);
+        camsSection.setVisibility(cams.isEmpty() ? View.GONE : View.VISIBLE);
+        updateHint();
+        onStates();
+        h.removeCallbacks(camTick);
+        h.post(camTick);
+    }
+
+    private void updateHint() {
+        Config c = App.I.cfg;
+        String url = "http://" + Ui.localIp() + ":" + ConfigServer.PORT;
+        if (!c.configured())
+            hint.setText("Połącz z Home Assistant: otwórz " + url + " na telefonie lub komputerze i wklej token.");
+        else if (c.allEntities().isEmpty())
+            hint.setText("Połączono. Wybierz kafelki, czujniki i kamery na stronie " + url);
+        else
+            hint.setText("");
+        hint.setVisibility(hint.getText().length() == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    @Override
+    public void onConfigChanged() { rebuildHa(); }
+
+    @Override
+    public void onStates() {
+        for (Map.Entry<String, Tile> e : tiles.entrySet()) {
+            String id = e.getKey();
+            Tile t = e.getValue();
+            String s = ha.state(id);
+            JSONObject a = ha.attrs(id);
+            t.name.setText(ha.name(id));
+            t.state.setText(Ui.stateText(id, s, a));
+            int color = CARD;
+            if ("unavailable".equals(s)) color = 0xFF3A2A2E;
+            else if (Ui.isOn(s)) color = id.startsWith("light.") ? 0xFFB57E1C : 0xFF2C6E5A;
+            t.bg.setColor(color);
+        }
+        for (Map.Entry<String, TextView> e : sensors.entrySet()) {
+            String id = e.getKey();
+            e.getValue().setText(ha.name(id) + "  " + Ui.stateText(id, ha.state(id), ha.attrs(id)));
+        }
+        for (ImageView iv : cams.values()) {
+            Object lbl = ((View) iv.getParent()).getTag();
+            String id = null;
+            for (Map.Entry<String, ImageView> e : cams.entrySet()) if (e.getValue() == iv) id = e.getKey();
+            if (lbl instanceof TextView && id != null) ((TextView) lbl).setText(ha.name(id));
+        }
+    }
+
+    @Override
+    public void onStatus(String s, boolean ok) {
+        status.setText("● HA: " + s);
+        status.setTextColor(ok ? 0xFF5BD18B : 0xFFE0A050);
+        updateHint();
+    }
+
+    @Override
+    public void onNotify(String title, String message, int seconds) {
+        notifyBox.removeAllViews();
+        notifyBox.addView(Ui.notifyView(this, title, message));
+        notifyBox.setVisibility(View.VISIBLE);
+        h.removeCallbacks(hideNotify);
+        h.postDelayed(hideNotify, seconds * 1000L);
+    }
+
+    // ======================================================================
+    // Aplikacje
+
+    private void loadApps() {
+        final PackageManager pm = getPackageManager();
+        new Thread(() -> {
+            Map<String, AppItem> map = new HashMap<>();
+            addApps(pm, map, Intent.CATEGORY_LEANBACK_LAUNCHER, true);
+            addApps(pm, map, Intent.CATEGORY_LAUNCHER, false);
+            final List<AppItem> list = new ArrayList<>(map.values());
+            Collections.sort(list, (x, y) -> x.label.compareToIgnoreCase(y.label));
+            h.post(() -> showApps(list));
+        }, "apps").start();
+    }
+
+    private void addApps(PackageManager pm, Map<String, AppItem> map, String category, boolean leanback) {
+        Intent i = new Intent(Intent.ACTION_MAIN).addCategory(category);
+        for (ResolveInfo ri : pm.queryIntentActivities(i, 0)) {
+            ActivityInfo ai = ri.activityInfo;
+            if (ai.packageName.equals(getPackageName()) || map.containsKey(ai.packageName)) continue;
+            AppItem it = new AppItem();
+            it.pkg = ai.packageName;
+            it.cls = ai.name;
+            it.leanback = leanback;
+            it.label = String.valueOf(ri.loadLabel(pm));
+            try {
+                it.banner = ai.loadBanner(pm);
+                if (it.banner == null) it.banner = ai.applicationInfo.loadBanner(pm);
+                if (it.banner == null) it.icon = ri.loadIcon(pm);
+            } catch (Exception ignored) { }
+            map.put(it.pkg, it);
+        }
+    }
+
+    private void showApps(List<AppItem> list) {
+        boolean hadFocus = appsGrid.hasFocus();
+        appsGrid.removeAllViews();
+        Set<String> seen = new HashSet<>();
+        for (final AppItem it : list) {
+            if (!seen.add(it.pkg)) continue;
+            FrameLayout f = new FrameLayout(this);
+            GradientDrawable bg = Ui.rounded(this, CARD, 10);
+            Ui.focusable(f, bg);
+            f.setPadding(dp(3), dp(3), dp(3), dp(3));
+            if (it.banner != null) {
+                ImageView iv = new ImageView(this);
+                iv.setImageDrawable(it.banner);
+                iv.setScaleType(ImageView.ScaleType.FIT_XY);
+                iv.setClipToOutline(true);
+                iv.setBackground(Ui.rounded(this, CARD, 8));
+                f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+            } else {
+                LinearLayout ll = new LinearLayout(this);
+                ll.setOrientation(LinearLayout.VERTICAL);
+                ll.setGravity(Gravity.CENTER);
+                ImageView iv = new ImageView(this);
+                if (it.icon != null) iv.setImageDrawable(it.icon);
+                ll.addView(iv, new LinearLayout.LayoutParams(dp(48), dp(48)));
+                TextView t = Ui.text(this, it.label, 13, Color.WHITE, false);
+                t.setSingleLine(true);
+                t.setEllipsize(TextUtils.TruncateAt.END);
+                t.setPadding(dp(8), dp(4), dp(8), 0);
+                ll.addView(t);
+                f.addView(ll, new FrameLayout.LayoutParams(-1, -1));
+            }
+            f.setContentDescription(it.label);
+            f.setOnClickListener(x -> launch(it));
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+            lp.width = dp(176);
+            lp.height = dp(99);
+            lp.setMargins(0, 0, dp(18), dp(18));
+            appsGrid.addView(f, lp);
+        }
+        if (hadFocus && appsGrid.getChildCount() > 0) appsGrid.getChildAt(0).requestFocus();
+        else if (getCurrentFocus() == null) {
+            View first = tilesRow.getChildCount() > 0 ? tilesRow.getChildAt(0)
+                    : appsGrid.getChildCount() > 0 ? appsGrid.getChildAt(0) : null;
+            if (first != null) first.requestFocus();
+        }
+    }
+
+    private void launch(AppItem it) {
+        Intent i = new Intent(Intent.ACTION_MAIN);
+        i.addCategory(it.leanback ? Intent.CATEGORY_LEANBACK_LAUNCHER : Intent.CATEGORY_LAUNCHER);
+        i.setComponent(new ComponentName(it.pkg, it.cls));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        try { startActivity(i); } catch (Exception ignored) { }
+    }
+}

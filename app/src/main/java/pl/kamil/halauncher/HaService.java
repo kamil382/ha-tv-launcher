@@ -1,0 +1,99 @@
+package pl.kamil.halauncher;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.PixelFormat;
+import android.os.Build;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.Toast;
+
+/** Trzyma połączenie z HA w tle, serwer konfiguracji i pokazuje powiadomienia nad innymi aplikacjami. */
+public class HaService extends Service implements HaClient.Listener {
+    private static final String CH = "ha";
+    private ConfigServer server;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        Notification.Builder b;
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            nm.createNotificationChannel(new NotificationChannel(CH, "Home Assistant", NotificationManager.IMPORTANCE_MIN));
+            b = new Notification.Builder(this, CH);
+        } else {
+            b = new Notification.Builder(this);
+        }
+        Notification n = b.setSmallIcon(R.drawable.ic_launcher)
+                .setContentTitle("HA Launcher")
+                .setContentText("Połączenie z Home Assistant")
+                .setOngoing(true)
+                .build();
+        try { startForeground(1, n); } catch (Exception ignored) { }
+
+        App.I.ha.addListener(this);
+        App.I.ha.ensureConnected();
+        server = new ConfigServer(App.I);
+        server.start();
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        return START_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        App.I.ha.removeListener(this);
+        if (server != null) server.shutdown();
+        super.onDestroy();
+    }
+
+    @Override public IBinder onBind(Intent intent) { return null; }
+
+    @Override public void onStates() { }
+    @Override public void onStatus(String status, boolean connected) { }
+
+    @Override
+    public void onNotify(String title, String message, int seconds) {
+        if (!App.uiVisible) showOverlay(this, title, message, seconds);
+    }
+
+    public static void showOverlay(Context c, String title, String msg, int sec) {
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(c)) {
+            Toast.makeText(c, title + (msg.isEmpty() ? "" : ": " + msg), Toast.LENGTH_LONG).show();
+            return;
+        }
+        final WindowManager wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
+        final View v = Ui.notifyView(c, title, msg);
+        int type = Build.VERSION.SDK_INT >= 26
+                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                : WindowManager.LayoutParams.TYPE_PHONE;
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, type,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.END;
+        lp.x = Ui.dp(c, 32);
+        lp.y = Ui.dp(c, 32);
+        try {
+            wm.addView(v, lp);
+        } catch (Exception e) {
+            Toast.makeText(c, title + ": " + msg, Toast.LENGTH_LONG).show();
+            return;
+        }
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            try { wm.removeView(v); } catch (Exception ignored) { }
+        }, sec * 1000L);
+    }
+}

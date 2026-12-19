@@ -1,0 +1,200 @@
+package pl.kamil.halauncher;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+/** Mini serwer HTTP na porcie 8765 – konfiguracja z telefonu/komputera zamiast pisania pilotem. */
+public class ConfigServer extends Thread {
+    public static final int PORT = 8765;
+    private final App app;
+    private volatile ServerSocket ss;
+    private volatile boolean running = true;
+
+    public ConfigServer(App app) {
+        super("ConfigServer");
+        this.app = app;
+        setDaemon(true);
+    }
+
+    public void shutdown() {
+        running = false;
+        try { if (ss != null) ss.close(); } catch (IOException ignored) { }
+    }
+
+    @Override
+    public void run() {
+        while (running) {
+            try {
+                ss = new ServerSocket();
+                ss.setReuseAddress(true);
+                ss.bind(new InetSocketAddress(PORT));
+                while (running) {
+                    Socket s = ss.accept();
+                    try { handle(s); } catch (Exception ignored) { } finally { try { s.close(); } catch (IOException ignored) { } }
+                }
+            } catch (IOException e) {
+                try { if (ss != null) ss.close(); } catch (IOException ignored) { }
+                if (running) try { Thread.sleep(5000); } catch (InterruptedException ie) { return; }
+            }
+        }
+    }
+
+    private static String readLine(InputStream in) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        int c;
+        while ((c = in.read()) != -1 && c != '\n') if (c != '\r') b.write(c);
+        if (c == -1 && b.size() == 0) return null;
+        return b.toString("ISO-8859-1");
+    }
+
+    private void handle(Socket s) throws IOException {
+        s.setSoTimeout(8000);
+        InputStream in = s.getInputStream();
+        String first = readLine(in);
+        if (first == null) return;
+        String[] parts = first.split(" ");
+        if (parts.length < 2) return;
+        String method = parts[0], path = parts[1];
+        int len = 0;
+        String line;
+        while ((line = readLine(in)) != null && !line.isEmpty()) {
+            int i = line.indexOf(':');
+            if (i > 0 && line.substring(0, i).trim().equalsIgnoreCase("content-length"))
+                len = Integer.parseInt(line.substring(i + 1).trim());
+        }
+        byte[] body = new byte[Math.min(len, 200_000)];
+        int off = 0;
+        while (off < body.length) {
+            int r = in.read(body, off, body.length - off);
+            if (r < 0) break;
+            off += r;
+        }
+        OutputStream out = s.getOutputStream();
+
+        if ("POST".equals(method) && path.startsWith("/save")) {
+            Map<String, String> form = parseForm(new String(body, 0, off, StandardCharsets.UTF_8));
+            Map<String, String> v = new HashMap<>();
+            for (String k : new String[]{Config.URL, Config.TOKEN, Config.TILES, Config.SENSORS, Config.CAMERAS, Config.EVENT})
+                if (form.containsKey(k)) v.put(k, form.get(k));
+            app.cfg.save(v);
+            app.configChanged();
+            redirect(out, "/?saved=1");
+        } else if (path.startsWith("/test")) {
+            app.ha.fireNotify("Test powiadomienia", "Tak będą wyglądać powiadomienia z Home Assistant.", 8);
+            redirect(out, "/?test=1");
+        } else if (path.equals("/") || path.startsWith("/?")) {
+            respond(out, "200 OK", page(path.contains("saved=1")));
+        } else {
+            respond(out, "404 Not Found", "Nie znaleziono");
+        }
+    }
+
+    private static Map<String, String> parseForm(String b) {
+        Map<String, String> m = new HashMap<>();
+        for (String pair : b.split("&")) {
+            int i = pair.indexOf('=');
+            if (i <= 0) continue;
+            try {
+                m.put(URLDecoder.decode(pair.substring(0, i), "UTF-8"), URLDecoder.decode(pair.substring(i + 1), "UTF-8"));
+            } catch (Exception ignored) { }
+        }
+        return m;
+    }
+
+    private static void redirect(OutputStream out, String loc) throws IOException {
+        out.write(("HTTP/1.1 303 See Other\r\nLocation: " + loc + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                .getBytes(StandardCharsets.UTF_8));
+        out.flush();
+    }
+
+    private static void respond(OutputStream out, String status, String html) throws IOException {
+        byte[] b = html.getBytes(StandardCharsets.UTF_8);
+        out.write(("HTTP/1.1 " + status + "\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + b.length
+                + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        out.write(b);
+        out.flush();
+    }
+
+    private static String esc(String s) {
+        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+
+    private String page(boolean saved) {
+        Config c = app.cfg;
+        StringBuilder h = new StringBuilder();
+        h.append("<!doctype html><html lang=pl><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>")
+         .append("<title>HA TV Launcher</title><style>")
+         .append("body{font-family:system-ui,sans-serif;background:#111820;color:#e6edf3;margin:0;padding:20px;max-width:900px}")
+         .append("h1{font-size:22px}label{display:block;margin:16px 0 4px;font-weight:600}")
+         .append("input,textarea{width:100%;box-sizing:border-box;background:#1b2733;color:#fff;border:1px solid #33475b;border-radius:8px;padding:10px;font:14px monospace}")
+         .append("textarea{height:110px}button,.b{background:#41bdf5;color:#000;border:0;border-radius:8px;padding:10px 18px;font-weight:700;margin-top:16px;cursor:pointer;text-decoration:none;display:inline-block}")
+         .append(".s{color:#8b98a5;font-size:13px}.ok{background:#1f4d3a;padding:10px;border-radius:8px}")
+         .append("details{margin:6px 0}summary{cursor:pointer;font-weight:600}.e{display:flex;gap:6px;align-items:center;padding:3px 0;font-size:13px}")
+         .append(".e span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.e a{background:#26384a;color:#9fd8f7;border-radius:6px;padding:3px 8px;font-size:12px;text-decoration:none}")
+         .append("</style></head><body><h1>HA TV Launcher</h1>");
+        h.append("<p class=s>Status połączenia: <b>").append(esc(app.ha.status)).append("</b></p>");
+        if (saved) h.append("<p class=ok>Zapisano – launcher łączy się ponownie.</p>");
+        h.append("<form method=post action=/save>")
+         .append("<label>Adres Home Assistant</label><input name=url value=\"").append(esc(c.url())).append("\">")
+         .append("<label>Long-lived access token</label><input name=token type=password placeholder=\"")
+         .append(c.token().isEmpty() ? "wklej token (Profil → Bezpieczeństwo → Tokeny)" : "••• zapisany – zostaw puste, żeby nie zmieniać")
+         .append("\">")
+         .append("<label>Kafelki sterowania (światła, rolety, sceny, skrypty…) – jeden na linię</label><textarea id=tiles name=tiles>").append(esc(c.raw(Config.TILES))).append("</textarea>")
+         .append("<label>Pasek stanu (temperatury, pogoda, PV, bateria…)</label><textarea id=sensors name=sensors>").append(esc(c.raw(Config.SENSORS))).append("</textarea>")
+         .append("<label>Kamery</label><textarea id=cameras name=cameras>").append(esc(c.raw(Config.CAMERAS))).append("</textarea>")
+         .append("<label>Nazwa zdarzenia powiadomień</label><input name=event value=\"").append(esc(c.event())).append("\">")
+         .append("<button type=submit>Zapisz</button> <a class=b href=/test>Testowe powiadomienie</a></form>");
+
+        JSONArray all = app.ha.fetchAllStates();
+        if (all != null) {
+            TreeMap<String, List<String[]>> byDomain = new TreeMap<>();
+            for (int i = 0; i < all.length(); i++) {
+                JSONObject o = all.optJSONObject(i);
+                if (o == null) continue;
+                String id = o.optString("entity_id");
+                JSONObject a = o.optJSONObject("attributes");
+                String name = a != null ? a.optString("friendly_name", id) : id;
+                String d = id.substring(0, Math.max(0, id.indexOf('.')));
+                List<String[]> l = byDomain.get(d);
+                if (l == null) { l = new ArrayList<>(); byDomain.put(d, l); }
+                l.add(new String[]{id, name});
+            }
+            h.append("<h1 style='margin-top:32px'>Encje w Home Assistant</h1><p class=s>Kliknij, żeby dodać do listy powyżej, potem Zapisz.</p>");
+            for (Map.Entry<String, List<String[]>> e : byDomain.entrySet()) {
+                h.append("<details><summary>").append(esc(e.getKey())).append(" (").append(e.getValue().size()).append(")</summary>");
+                for (String[] en : e.getValue()) {
+                    String id = esc(en[0]);
+                    h.append("<div class=e><span title=\"").append(id).append("\">").append(esc(en[1]))
+                     .append(" <i class=s>").append(id).append("</i></span>")
+                     .append("<a href=# onclick=\"return add('tiles','").append(id).append("')\">+ kafel</a>")
+                     .append("<a href=# onclick=\"return add('sensors','").append(id).append("')\">+ stan</a>");
+                    if (en[0].startsWith("camera."))
+                        h.append("<a href=# onclick=\"return add('cameras','").append(id).append("')\">+ kamera</a>");
+                    h.append("</div>");
+                }
+                h.append("</details>");
+            }
+        } else if (c.configured()) {
+            h.append("<p class=s>Nie udało się pobrać listy encji – sprawdź adres i token.</p>");
+        }
+        h.append("<script>function add(t,id){var e=document.getElementById(t);var v=e.value.trim();")
+         .append("if((v+'\\n').indexOf(id+'\\n')<0)e.value=(v?v+'\\n':'')+id;e.scrollIntoView({block:'center'});return false;}</script>")
+         .append("</body></html>");
+        return h.toString();
+    }
+}
