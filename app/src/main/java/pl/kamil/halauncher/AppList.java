@@ -44,6 +44,13 @@ public final class AppList {
         return list;
     }
 
+    /** Osobna kopia dla każdego widoku – jedna ikona nie może być naraz w kilku miejscach (zły rozmiar). */
+    private static Drawable copy(Drawable d) {
+        if (d == null) return null;
+        Drawable.ConstantState cs = d.getConstantState();
+        return cs != null ? cs.newDrawable().mutate() : d;
+    }
+
     private static int rank(List<String> order, String pkg) {
         int i = order.indexOf(pkg);
         return i < 0 ? Integer.MAX_VALUE : i;
@@ -71,8 +78,8 @@ public final class AppList {
                     } catch (Throwable ignored) { }
                     ICONS.put(it.pkg, cached);
                 }
-                it.banner = cached[0];
-                it.icon = cached[1];
+                it.banner = copy(cached[0]);
+                it.icon = copy(cached[1]);
             }
             map.put(it.pkg, it);
         }
