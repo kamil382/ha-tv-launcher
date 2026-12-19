@@ -341,6 +341,13 @@ public class HaClient {
     }
 
     public String name(String id) {
+        String custom = cfg.customName(id);
+        return custom != null ? custom : haName(id);
+    }
+
+    /** Nazwa z Home Assistant (bez własnej nazwy z launchera). */
+    public String haName(String id) {
+        if (!id.contains(".") || id.contains("://")) return id;
         String n = attrs(id).optString("friendly_name", "");
         return n.isEmpty() ? id.substring(id.indexOf('.') + 1).replace('_', ' ') : n;
     }

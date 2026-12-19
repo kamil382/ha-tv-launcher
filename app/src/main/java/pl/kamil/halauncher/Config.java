@@ -12,7 +12,7 @@ import java.util.Map;
 
 public class Config {
     public static final String URL = "url", TOKEN = "token", TILES = "tiles", SENSORS = "sensors",
-            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order";
+            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order", NAMES = "names";
 
     private final SharedPreferences p;
 
@@ -74,6 +74,39 @@ public class Config {
     public void setHiddenApps(Set<String> pkgs) {
         appsVersion++;
         p.edit().putString(HIDDEN_APPS, android.text.TextUtils.join(",", pkgs)).apply();
+    }
+
+    // ---------- własne nazwy (klucz = entity_id albo źródło kamery) ----------
+    private org.json.JSONObject namesCache;
+
+    private org.json.JSONObject names() {
+        if (namesCache == null) {
+            try { namesCache = new org.json.JSONObject(p.getString(NAMES, "{}")); }
+            catch (Exception e) { namesCache = new org.json.JSONObject(); }
+        }
+        return namesCache;
+    }
+
+    public String customName(String key) {
+        String n = names().optString(key, "").trim();
+        return n.isEmpty() ? null : n;
+    }
+
+    public void setCustomName(String key, String name) {
+        org.json.JSONObject o = names();
+        try {
+            if (name == null || name.trim().isEmpty()) o.remove(key); else o.put(key, name.trim());
+        } catch (Exception ignored) { }
+        p.edit().putString(NAMES, o.toString()).apply();
+    }
+
+    /** Wszystko, czemu można nadać nazwę: kafelki, pasek stanu, kamery. */
+    public List<String> nameableKeys() {
+        List<String> out = new ArrayList<>();
+        for (String k : list(TILES)) if (!out.contains(k)) out.add(k);
+        for (String k : list(SENSORS)) if (!out.contains(k)) out.add(k);
+        for (CamSrc c : cameras()) if (!out.contains(c.src)) out.add(c.src);
+        return out;
     }
 
     public static final String[] SECTION_KEYS = {"dom", "kamery", "aplikacje"};

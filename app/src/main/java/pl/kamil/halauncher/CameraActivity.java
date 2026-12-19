@@ -57,7 +57,7 @@ public class CameraActivity extends Activity {
         img.setVisibility(View.GONE);
         root.addView(img, new FrameLayout.LayoutParams(-1, -1));
 
-        String name = cam.label != null ? cam.label : App.I.ha.name(cam.src);
+        String name = cam.displayName();
         TextView label = Ui.text(this, name, 18, Color.WHITE, true);
         label.setShadowLayer(6, 0, 0, Color.BLACK);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);

@@ -75,5 +75,18 @@ public class CamSrc {
 
     public boolean thumbNeedsAuth() { return type == HA; }
 
+    /** Nazwa do wyświetlenia: własna z launchera → z konfiguracji („Nazwa | …”) → z HA. */
+    public String displayName() {
+        String c = App.I.cfg.customName(src);
+        if (c != null) return c;
+        if (label != null) return label;
+        return App.I.ha.haName(src);
+    }
+
+    /** Nazwa „fabryczna”, bez własnej nazwy z launchera. */
+    public String defaultName() {
+        return label != null ? label : App.I.ha.haName(src);
+    }
+
     public String key() { return (label == null ? "" : label) + "|" + src; }
 }

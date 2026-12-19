@@ -330,7 +330,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             iv.setClipToOutline(true);
             iv.setBackground(Ui.rounded(this, 0x22FFFFFF, 10));
             f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
-            TextView lbl = Ui.text(this, cam.label != null ? cam.label : ha.name(cam.src), 13, Color.WHITE, true);
+            TextView lbl = Ui.text(this, cam.displayName(), 13, Color.WHITE, true);
             lbl.setShadowLayer(5, 0, 0, Color.BLACK);
             lbl.setPadding(dp(10), 0, 0, dp(6));
             f.addView(lbl, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START));
@@ -396,7 +396,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             e.getValue().setText(ha.name(id) + "  " + Ui.stateText(id, ha.state(id), ha.attrs(id)));
         }
         for (Map.Entry<CamSrc, TextView> e : camLabels.entrySet())
-            if (e.getKey().label == null) e.getValue().setText(ha.name(e.getKey().src));
+            e.getValue().setText(e.getKey().displayName());
     }
 
     @Override

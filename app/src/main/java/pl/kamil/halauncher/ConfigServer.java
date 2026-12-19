@@ -89,6 +89,12 @@ public class ConfigServer extends Thread {
         if ("POST".equals(method) && path.startsWith("/save")) {
             String bodyStr = new String(body, 0, off, StandardCharsets.UTF_8);
             Map<String, String> form = parseForm(bodyStr);
+            if (form.containsKey("names_form")) {
+                for (String k : app.cfg.nameableKeys()) {
+                    String v = form.get("n|" + k);
+                    if (v != null) app.cfg.setCustomName(k, v);
+                }
+            }
             if (form.containsKey("apps_form")) {
                 java.util.Set<String> shown = new java.util.HashSet<>(parseMulti(bodyStr, "app"));
                 java.util.Set<String> hidden = new java.util.HashSet<>();
@@ -185,6 +191,22 @@ public class ConfigServer extends Thread {
          .append("<label>Adres go2rtc (WebRTC Camera / go2rtc, port 1984) – zostaw puste, jeśli nie używasz</label><input name=go2rtc value=\"").append(esc(c.go2rtc())).append("\">")
          .append("<label>Nazwa zdarzenia powiadomień</label><input name=event value=\"").append(esc(c.event())).append("\">")
          ;
+        // własne nazwy
+        java.util.List<String> keys = c.nameableKeys();
+        if (!keys.isEmpty()) {
+            h.append("<label>Nazwy wyświetlane na TV</label><p class=s>Puste pole = nazwa z Home Assistant / z listy kamer.</p>")
+             .append("<input type=hidden name=names_form value=1><div>");
+            for (String k : keys) {
+                String def = k.contains("://") || k.startsWith("go2rtc:") ? null : app.ha.haName(k);
+                for (CamSrc cs : c.cameras()) if (cs.src.equals(k)) def = cs.defaultName();
+                String cur = c.customName(k);
+                h.append("<div class=e style='gap:12px'><span title=\"").append(esc(k)).append("\"><i class=s>")
+                 .append(esc(k.length() > 60 ? k.substring(0, 57) + "…" : k)).append("</i></span>")
+                 .append("<input style='flex:1' name=\"n|").append(esc(k)).append("\" value=\"").append(esc(cur == null ? "" : cur))
+                 .append("\" placeholder=\"").append(esc(def == null ? "" : def)).append("\"></div>");
+            }
+            h.append("</div>");
+        }
         // aplikacje na ekranie głównym
         java.util.Set<String> hidden = c.hiddenApps();
         h.append("<label>Aplikacje na ekranie głównym</label><p class=s>Zaznaczone są widoczne. Na TV możesz też ukryć aplikację, przytrzymując OK na jej kafelku.</p>")

@@ -33,7 +33,7 @@ public class SettingsActivity extends Activity {
 
     private static class Row { AppList.Item item; TextView check; TextView name; View container; }
     private TextView permOverlay, permInstall, homeStatus, watcherStatus;
-    private LinearLayout sectionsBox;
+    private LinearLayout sectionsBox, namesBox;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,6 +66,16 @@ public class SettingsActivity extends Activity {
         sectionsBox.setPadding(0, dp(10), 0, 0);
         col.addView(sectionsBox);
         buildSections();
+
+        // --- nazwy
+        col.addView(section("Nazwy wyświetlane"));
+        col.addView(Ui.text(this, "OK – zmień nazwę kafelka, czujnika lub kamery", 14, GREY, false));
+        namesBox = new LinearLayout(this);
+        namesBox.setOrientation(LinearLayout.VERTICAL);
+        namesBox.setClipChildren(false);
+        namesBox.setPadding(0, dp(10), 0, 0);
+        col.addView(namesBox);
+        buildNames();
 
         // --- ekran startowy
         col.addView(section("Ekran startowy"));
@@ -250,6 +260,76 @@ public class SettingsActivity extends Activity {
         }
         refresh();
         if (!rows.isEmpty()) appsBox.getChildAt(0).requestFocus();
+    }
+
+    private String defaultNameFor(String key) {
+        for (CamSrc cs : App.I.cfg.cameras()) if (cs.src.equals(key)) return cs.defaultName();
+        return App.I.ha.haName(key);
+    }
+
+    private void buildNames() {
+        namesBox.removeAllViews();
+        List<String> keys = App.I.cfg.nameableKeys();
+        if (keys.isEmpty()) {
+            namesBox.addView(Ui.text(this, "Brak – najpierw dodaj kafelki, czujniki lub kamery na stronie konfiguracji.", 15, GREY, false));
+            return;
+        }
+        for (final String key : keys) {
+            String custom = App.I.cfg.customName(key);
+            final String def = defaultNameFor(key);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(dp(16), dp(10), dp(16), dp(10));
+            Ui.focusable(row, Ui.rounded(this, CARD, 10));
+            row.setOnFocusChangeListener((v, has) ->
+                    ((GradientDrawable) v.getBackground()).setStroke(has ? dp(3) : 0, Color.WHITE));
+            TextView n = Ui.text(this, custom != null ? custom : def, 17, Color.WHITE, false);
+            n.setSingleLine(true);
+            n.setEllipsize(TextUtils.TruncateAt.END);
+            row.addView(n);
+            String k = key.length() > 70 ? key.substring(0, 67) + "…" : key;
+            TextView sub = Ui.text(this, k + (custom != null ? "   ·   oryginalnie: " + def : ""), 12, GREY, false);
+            sub.setSingleLine(true);
+            sub.setEllipsize(TextUtils.TruncateAt.END);
+            row.addView(sub);
+            row.setTag("name:" + key);
+            row.setOnClickListener(v -> editName(key, def));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.setMargins(0, 0, 0, dp(8));
+            namesBox.addView(row, lp);
+        }
+    }
+
+    private void editName(final String key, String def) {
+        final android.widget.EditText et = new android.widget.EditText(this);
+        String cur = App.I.cfg.customName(key);
+        et.setText(cur != null ? cur : def);
+        et.setSelectAllOnFocus(true);
+        et.setSingleLine(true);
+        android.widget.FrameLayout wrap = new android.widget.FrameLayout(this);
+        wrap.setPadding(dp(24), dp(8), dp(24), 0);
+        wrap.addView(et);
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Nazwa: " + def)
+                .setView(wrap)
+                .setPositiveButton("Zapisz", (d, w) -> {
+                    String v = et.getText().toString().trim();
+                    App.I.cfg.setCustomName(key, v.equals(def) ? "" : v);
+                    afterNameChange(key);
+                })
+                .setNeutralButton("Przywróć oryginalną", (d, w) -> {
+                    App.I.cfg.setCustomName(key, "");
+                    afterNameChange(key);
+                })
+                .setNegativeButton("Anuluj", null)
+                .show();
+        et.requestFocus();
+    }
+
+    private void afterNameChange(String key) {
+        buildNames();
+        View again = namesBox.findViewWithTag("name:" + key);
+        if (again != null) again.requestFocus();
     }
 
     private void buildSections() {

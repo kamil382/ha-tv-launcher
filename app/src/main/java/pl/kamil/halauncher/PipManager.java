@@ -60,8 +60,7 @@ public final class PipManager {
     public static CamSrc find(String nameOrSrc) {
         for (CamSrc c : App.I.cfg.cameras()) {
             if (c.src.equals(nameOrSrc)) return c;
-            String n = c.label != null ? c.label : App.I.ha.name(c.src);
-            if (n.equalsIgnoreCase(nameOrSrc)) return c;
+            if (c.displayName().equalsIgnoreCase(nameOrSrc) || c.defaultName().equalsIgnoreCase(nameOrSrc)) return c;
         }
         return new CamSrc(null, nameOrSrc);
     }
@@ -110,7 +109,7 @@ public final class PipManager {
         w.img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         w.img.setVisibility(View.GONE);
         box.addView(w.img, new FrameLayout.LayoutParams(-1, -1));
-        TextView label = Ui.text(c, cam.label != null ? cam.label : App.I.ha.name(cam.src), 13, Color.WHITE, true);
+        TextView label = Ui.text(c, cam.displayName(), 13, Color.WHITE, true);
         label.setShadowLayer(5, 0, 0, Color.BLACK);
         label.setPadding(Ui.dp(c, 8), Ui.dp(c, 4), 0, 0);
         box.addView(label, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START));
