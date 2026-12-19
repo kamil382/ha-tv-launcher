@@ -68,7 +68,11 @@ public class Config {
         return out;
     }
 
+    /** Rośnie przy każdej zmianie widoczności aplikacji – launcher wie, kiedy odświeżyć listę. */
+    public static volatile int appsVersion;
+
     public void setHiddenApps(Set<String> pkgs) {
+        appsVersion++;
         p.edit().putString(HIDDEN_APPS, android.text.TextUtils.join(",", pkgs)).apply();
     }
 

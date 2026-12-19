@@ -57,6 +57,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     private final Map<CamSrc, ImageView> cams = new HashMap<>();
     private final Map<CamSrc, TextView> camLabels = new HashMap<>();
     private final RtspGrabber grabber = new RtspGrabber();
+    private int appsVersionShown = -1;
 
     private static class Tile { GradientDrawable bg; TextView name, state; }
 
@@ -123,6 +124,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         h.post(clockTick);
         h.post(camTick);
         grabber.start();
+        if (appsVersionShown != Config.appsVersion) loadApps();
     }
 
     @Override
@@ -390,6 +392,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     // Aplikacje
 
     private void loadApps() {
+        appsVersionShown = Config.appsVersion;
         new Thread(() -> {
             final List<AppList.Item> all = AppList.load(this, true);
             final java.util.Set<String> hidden = App.I.cfg.hiddenApps();
@@ -436,8 +439,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
                 java.util.Set<String> hidden = App.I.cfg.hiddenApps();
                 hidden.add(it.pkg);
                 App.I.cfg.setHiddenApps(hidden);
-                android.widget.Toast.makeText(this, "Ukryto „" + it.label + "” · przywrócisz na http://"
-                        + Ui.localIp() + ":" + ConfigServer.PORT, android.widget.Toast.LENGTH_LONG).show();
+                android.widget.Toast.makeText(this, "Ukryto „" + it.label + "” · przywrócisz w Ustawieniach (kafelek \u2699 lub Menu)", android.widget.Toast.LENGTH_LONG).show();
                 loadApps();
                 return true;
             });
@@ -447,12 +449,45 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             lp.setMargins(0, 0, dp(18), dp(18));
             appsGrid.addView(f, lp);
         }
+        appsGrid.addView(settingsTile(), gridLp());
         if (hadFocus && appsGrid.getChildCount() > 0) appsGrid.getChildAt(0).requestFocus();
         else if (getCurrentFocus() == null) {
             View first = tilesRow.getChildCount() > 0 ? tilesRow.getChildAt(0)
                     : appsGrid.getChildCount() > 0 ? appsGrid.getChildAt(0) : null;
             if (first != null) first.requestFocus();
         }
+    }
+
+    private GridLayout.LayoutParams gridLp() {
+        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
+        lp.width = dp(176);
+        lp.height = dp(99);
+        lp.setMargins(0, 0, dp(18), dp(18));
+        return lp;
+    }
+
+    private View settingsTile() {
+        LinearLayout ll = new LinearLayout(this);
+        ll.setOrientation(LinearLayout.VERTICAL);
+        ll.setGravity(Gravity.CENTER);
+        Ui.focusable(ll, Ui.rounded(this, 0xFF2A3A4A, 10));
+        ll.addView(Ui.text(this, "\u2699", 30, Color.WHITE, false));
+        ll.addView(Ui.text(this, "Ustawienia", 14, Color.WHITE, true));
+        ll.setOnClickListener(x -> openSettings());
+        return ll;
+    }
+
+    private void openSettings() {
+        startActivity(new Intent(this, SettingsActivity.class));
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+        if (keyCode == android.view.KeyEvent.KEYCODE_MENU || keyCode == android.view.KeyEvent.KEYCODE_SETTINGS) {
+            openSettings();
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
     }
 
     private void launch(AppList.Item it) {
