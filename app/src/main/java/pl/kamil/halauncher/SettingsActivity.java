@@ -33,6 +33,7 @@ public class SettingsActivity extends Activity {
 
     private static class Row { AppList.Item item; TextView check; TextView name; View container; }
     private TextView permOverlay, permInstall, homeStatus, watcherStatus;
+    private LinearLayout sectionsBox;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,6 +56,16 @@ public class SettingsActivity extends Activity {
         col.addView(info("go2rtc", c.go2rtc().isEmpty() ? "nie używany" : c.go2rtc()));
         col.addView(info("Strona konfiguracji", "http://" + ip + ":" + ConfigServer.PORT + "   (token, kafelki, kamery)"));
         col.addView(info("Wersja", versionName()));
+
+        // --- układ ekranu głównego
+        col.addView(section("Układ ekranu głównego"));
+        col.addView(Ui.text(this, "Kolejność sekcji od góry · \u25B2 \u25BC – przesuń", 14, GREY, false));
+        sectionsBox = new LinearLayout(this);
+        sectionsBox.setOrientation(LinearLayout.VERTICAL);
+        sectionsBox.setClipChildren(false);
+        sectionsBox.setPadding(0, dp(10), 0, 0);
+        col.addView(sectionsBox);
+        buildSections();
 
         // --- ekran startowy
         col.addView(section("Ekran startowy"));
@@ -239,6 +250,43 @@ public class SettingsActivity extends Activity {
         }
         refresh();
         if (!rows.isEmpty()) appsBox.getChildAt(0).requestFocus();
+    }
+
+    private void buildSections() {
+        sectionsBox.removeAllViews();
+        List<String> order = App.I.cfg.sections();
+        for (int i = 0; i < order.size(); i++) {
+            final String key = order.get(i);
+            LinearLayout line = new LinearLayout(this);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setClipChildren(false);
+            TextView name = Ui.text(this, (i + 1) + ".  " + Config.sectionName(key), 17, Color.WHITE, false);
+            name.setPadding(dp(16), dp(12), dp(16), dp(12));
+            name.setBackground(Ui.rounded(this, CARD, 10));
+            line.addView(name, new LinearLayout.LayoutParams(dp(420), -2));
+            final TextView up = arrow("\u25B2");
+            final TextView down = arrow("\u25BC");
+            up.setTag("up:" + key);
+            down.setTag("down:" + key);
+            up.setOnClickListener(v -> moveSection(key, -1, true));
+            down.setOnClickListener(v -> moveSection(key, 1, false));
+            line.addView(up, arrowLp());
+            line.addView(down, arrowLp());
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.setMargins(0, 0, 0, dp(8));
+            sectionsBox.addView(line, lp);
+        }
+    }
+
+    private void moveSection(String key, int dir, boolean upBtn) {
+        List<String> order = App.I.cfg.sections();
+        int i = order.indexOf(key), j = i + dir;
+        if (i < 0 || j < 0 || j >= order.size()) return;
+        Collections.swap(order, i, j);
+        App.I.cfg.setSections(order);
+        buildSections();
+        View again = sectionsBox.findViewWithTag((upBtn ? "up:" : "down:") + key);
+        if (again != null) again.requestFocus();
     }
 
     private void move(Row r, int dir, View keepFocus) {

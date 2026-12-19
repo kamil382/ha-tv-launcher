@@ -49,7 +49,10 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
 
     private TextView clock, date, status, hint;
     private LinearLayout sensorsRow, tilesRow, camsRow, notifyBox;
-    private View tilesSection, camsSection;
+    private View tilesSection, camsSection, appsSection;
+    private LinearLayout mainCol;
+    private View hintAnchor;
+    private int layoutShown = -1;
     private GridLayout appsGrid;
 
     private final Map<String, Tile> tiles = new HashMap<>();
@@ -127,6 +130,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         h.post(camTick);
         grabber.start();
         if (appsVersionShown != Config.appsVersion) loadApps();
+        if (layoutShown != Config.layoutVersion) applySectionOrder();
     }
 
     @Override
@@ -195,12 +199,20 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         camsRow = new LinearLayout(this);
         camsSection = section(col, "Kamery", camsRow);
 
-        col.addView(title("Aplikacje"));
+        LinearLayout appsBox = new LinearLayout(this);
+        appsBox.setOrientation(LinearLayout.VERTICAL);
+        appsBox.setClipChildren(false);
+        appsBox.addView(title("Aplikacje"));
+        appsSection = appsBox;
         appsGrid = new GridLayout(this);
         appsGrid.setClipChildren(false);
         int widthDp = (int) (getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
         appsGrid.setColumnCount(Math.max(3, (widthDp - 96) / 196));
-        col.addView(appsGrid);
+        appsBox.addView(appsGrid);
+        col.addView(appsBox);
+        mainCol = col;
+        hintAnchor = hint;
+        applySectionOrder();
 
         TextView foot = Ui.text(this, "Konfiguracja: http://" + Ui.localIp() + ":" + ConfigServer.PORT, 13, 0xFF56626E, false);
         foot.setPadding(0, dp(24), 0, 0);
@@ -213,6 +225,19 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         nlp.setMargins(0, dp(32), dp(32), 0);
         root.addView(notifyBox, nlp);
         return root;
+    }
+
+    /** Ustawia sekcje Dom / Kamery / Aplikacje w kolejności z Ustawień (zaraz pod paskiem stanu). */
+    private void applySectionOrder() {
+        layoutShown = Config.layoutVersion;
+        java.util.Map<String, View> map = new java.util.HashMap<>();
+        map.put("dom", tilesSection);
+        map.put("kamery", camsSection);
+        map.put("aplikacje", appsSection);
+        for (View v : map.values()) mainCol.removeView(v);
+        int base = mainCol.indexOfChild(hintAnchor) + 1;
+        int i = 0;
+        for (String k : App.I.cfg.sections()) mainCol.addView(map.get(k), base + i++);
     }
 
     private TextView title(String s) {

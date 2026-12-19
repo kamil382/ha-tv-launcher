@@ -12,7 +12,7 @@ import java.util.Map;
 
 public class Config {
     public static final String URL = "url", TOKEN = "token", TILES = "tiles", SENSORS = "sensors",
-            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order";
+            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order";
 
     private final SharedPreferences p;
 
@@ -74,6 +74,31 @@ public class Config {
     public void setHiddenApps(Set<String> pkgs) {
         appsVersion++;
         p.edit().putString(HIDDEN_APPS, android.text.TextUtils.join(",", pkgs)).apply();
+    }
+
+    public static final String[] SECTION_KEYS = {"dom", "kamery", "aplikacje"};
+    /** Rośnie przy zmianie kolejności sekcji ekranu głównego. */
+    public static volatile int layoutVersion;
+
+    public List<String> sections() {
+        List<String> out = new ArrayList<>();
+        for (String x : p.getString(SECTIONS, "").split(","))
+            for (String k : SECTION_KEYS) if (k.equals(x.trim()) && !out.contains(k)) out.add(k);
+        for (String k : SECTION_KEYS) if (!out.contains(k)) out.add(k);
+        return out;
+    }
+
+    public void setSections(List<String> order) {
+        layoutVersion++;
+        p.edit().putString(SECTIONS, android.text.TextUtils.join(",", order)).apply();
+    }
+
+    public static String sectionName(String key) {
+        switch (key) {
+            case "dom": return "Dom (kafelki sterowania)";
+            case "kamery": return "Kamery";
+            default: return "Aplikacje";
+        }
     }
 
     public List<String> appOrder() {
