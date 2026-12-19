@@ -53,7 +53,8 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
 
     private final Map<String, Tile> tiles = new HashMap<>();
     private final Map<String, TextView> sensors = new HashMap<>();
-    private final Map<String, ImageView> cams = new HashMap<>();
+    private final Map<CamSrc, ImageView> cams = new HashMap<>();
+    private final Map<CamSrc, TextView> camLabels = new HashMap<>();
 
     private static class Tile { GradientDrawable bg; TextView name, state; }
     private static class AppItem { String label, pkg, cls; boolean leanback; Drawable banner, icon; }
@@ -69,9 +70,10 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
 
     private final Runnable camTick = new Runnable() {
         @Override public void run() {
-            for (Map.Entry<String, ImageView> e : cams.entrySet()) {
+            for (Map.Entry<CamSrc, ImageView> e : cams.entrySet()) {
                 final ImageView iv = e.getValue();
-                ha.fetchCamera(e.getKey(), Ui.dp(MainActivity.this, 320), iv::setImageBitmap);
+                CamSrc c = e.getKey();
+                ha.fetchImage(c.thumbUrl(App.I.cfg), c.thumbNeedsAuth(), Ui.dp(MainActivity.this, 320), iv::setImageBitmap);
             }
             if (!cams.isEmpty()) h.postDelayed(this, 5000);
         }
@@ -241,7 +243,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
 
     private void rebuildHa() {
         Config c = App.I.cfg;
-        tiles.clear(); sensors.clear(); cams.clear();
+        tiles.clear(); sensors.clear(); cams.clear(); camLabels.clear();
         tilesRow.removeAllViews(); sensorsRow.removeAllViews(); camsRow.removeAllViews();
 
         for (final String id : c.list(Config.TILES)) {
@@ -274,24 +276,29 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             sensors.put(id, t);
         }
 
-        for (final String id : c.list(Config.CAMERAS)) {
+        for (final CamSrc cam : c.cameras()) {
             FrameLayout f = new FrameLayout(this);
             GradientDrawable bg = Ui.rounded(this, Color.BLACK, 12);
             Ui.focusable(f, bg);
             f.setPadding(dp(3), dp(3), dp(3), dp(3));
+            if (cam.thumbUrl(c) == null) {
+                TextView live = Ui.text(this, "\u25B6  na żywo", 18, 0xFF9FD8F7, true);
+                f.addView(live, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+            }
             ImageView iv = new ImageView(this);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
             iv.setClipToOutline(true);
-            iv.setBackground(Ui.rounded(this, 0xFF101010, 10));
+            iv.setBackground(Ui.rounded(this, 0x22FFFFFF, 10));
             f.addView(iv, new FrameLayout.LayoutParams(-1, -1));
-            TextView lbl = Ui.text(this, ha.name(id), 13, Color.WHITE, true);
+            TextView lbl = Ui.text(this, cam.label != null ? cam.label : ha.name(cam.src), 13, Color.WHITE, true);
             lbl.setShadowLayer(5, 0, 0, Color.BLACK);
             lbl.setPadding(dp(10), 0, 0, dp(6));
             f.addView(lbl, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START));
-            f.setTag(lbl);
-            f.setOnClickListener(x -> startActivity(new Intent(this, CameraActivity.class).putExtra("id", id)));
+            f.setOnClickListener(x -> startActivity(new Intent(this, CameraActivity.class)
+                    .putExtra("src", cam.src).putExtra("label", cam.label)));
             camsRow.addView(f, rowLp(320, 180));
-            cams.put(id, iv);
+            cams.put(cam, iv);
+            camLabels.put(cam, lbl);
         }
 
         tilesSection.setVisibility(tiles.isEmpty() ? View.GONE : View.VISIBLE);
@@ -307,7 +314,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         String url = "http://" + Ui.localIp() + ":" + ConfigServer.PORT;
         if (!c.configured())
             hint.setText("Połącz z Home Assistant: otwórz " + url + " na telefonie lub komputerze i wklej token.");
-        else if (c.allEntities().isEmpty())
+        else if (c.allEntities().isEmpty() && c.cameras().isEmpty())
             hint.setText("Połączono. Wybierz kafelki, czujniki i kamery na stronie " + url);
         else
             hint.setText("");
@@ -335,12 +342,8 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             String id = e.getKey();
             e.getValue().setText(ha.name(id) + "  " + Ui.stateText(id, ha.state(id), ha.attrs(id)));
         }
-        for (ImageView iv : cams.values()) {
-            Object lbl = ((View) iv.getParent()).getTag();
-            String id = null;
-            for (Map.Entry<String, ImageView> e : cams.entrySet()) if (e.getValue() == iv) id = e.getKey();
-            if (lbl instanceof TextView && id != null) ((TextView) lbl).setText(ha.name(id));
-        }
+        for (Map.Entry<CamSrc, TextView> e : camLabels.entrySet())
+            if (e.getKey().label == null) e.getValue().setText(ha.name(e.getKey().src));
     }
 
     @Override

@@ -10,7 +10,7 @@ import java.util.Map;
 
 public class Config {
     public static final String URL = "url", TOKEN = "token", TILES = "tiles", SENSORS = "sensors",
-            CAMERAS = "cameras", EVENT = "event";
+            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc";
 
     private final SharedPreferences p;
 
@@ -23,6 +23,14 @@ public class Config {
         while (u.endsWith("/")) u = u.substring(0, u.length() - 1);
         return u;
     }
+
+    public String go2rtc() {
+        String u = p.getString(GO2RTC, "http://192.168.100.180:1984").trim();
+        while (u.endsWith("/")) u = u.substring(0, u.length() - 1);
+        return u;
+    }
+
+    public List<CamSrc> cameras() { return CamSrc.parse(raw(CAMERAS)); }
 
     public String token() { return p.getString(TOKEN, "").trim(); }
     public String raw(String key) { return p.getString(key, ""); }
@@ -46,8 +54,10 @@ public class Config {
         LinkedHashSet<String> s = new LinkedHashSet<>();
         s.addAll(list(TILES));
         s.addAll(list(SENSORS));
-        s.addAll(list(CAMERAS));
-        return new ArrayList<>(s);
+        for (CamSrc c : cameras()) if (c.type == CamSrc.HA) s.add(c.src);
+        List<String> out = new ArrayList<>();
+        for (String e : s) if (e.matches("[a-z0-9_]+\\.[a-z0-9_]+")) out.add(e); // tylko poprawne entity_id
+        return out;
     }
 
     public void save(Map<String, String> values) {

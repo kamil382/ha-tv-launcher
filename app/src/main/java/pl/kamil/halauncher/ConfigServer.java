@@ -89,7 +89,7 @@ public class ConfigServer extends Thread {
         if ("POST".equals(method) && path.startsWith("/save")) {
             Map<String, String> form = parseForm(new String(body, 0, off, StandardCharsets.UTF_8));
             Map<String, String> v = new HashMap<>();
-            for (String k : new String[]{Config.URL, Config.TOKEN, Config.TILES, Config.SENSORS, Config.CAMERAS, Config.EVENT})
+            for (String k : new String[]{Config.URL, Config.TOKEN, Config.TILES, Config.SENSORS, Config.CAMERAS, Config.EVENT, Config.GO2RTC})
                 if (form.containsKey(k)) v.put(k, form.get(k));
             app.cfg.save(v);
             app.configChanged();
@@ -156,7 +156,11 @@ public class ConfigServer extends Thread {
          .append("\">")
          .append("<label>Kafelki sterowania (światła, rolety, sceny, skrypty…) – jeden na linię</label><textarea id=tiles name=tiles>").append(esc(c.raw(Config.TILES))).append("</textarea>")
          .append("<label>Pasek stanu (temperatury, pogoda, PV, bateria…)</label><textarea id=sensors name=sensors>").append(esc(c.raw(Config.SENSORS))).append("</textarea>")
-         .append("<label>Kamery</label><textarea id=cameras name=cameras>").append(esc(c.raw(Config.CAMERAS))).append("</textarea>")
+         .append("<label>Kamery – jedna na linię, opcjonalnie <code>Nazwa | źródło</code></label>")
+         .append("<p class=s>Źródła: <code>camera.brama</code> (encja HA, na żywo przez HA) · <code>go2rtc:brama</code> (strumień z go2rtc / WebRTC Camera) · ")
+         .append("<code>Podjazd | rtsp://user:hasło@192.168.100.50:554/stream1</code> (RTSP – przez go2rtc, a bez go2rtc bezpośrednio)</p>")
+         .append("<textarea id=cameras name=cameras>").append(esc(c.raw(Config.CAMERAS))).append("</textarea>")
+         .append("<label>Adres go2rtc (WebRTC Camera / go2rtc, port 1984) – zostaw puste, jeśli nie używasz</label><input name=go2rtc value=\"").append(esc(c.go2rtc())).append("\">")
          .append("<label>Nazwa zdarzenia powiadomień</label><input name=event value=\"").append(esc(c.event())).append("\">")
          .append("<button type=submit>Zapisz</button> <a class=b href=/test>Testowe powiadomienie</a></form>");
 

@@ -56,6 +56,22 @@ adb shell pm disable-user --user 0 com.google.android.tvlauncher
 2. Na telefonie/komputerze otwórz `http://192.168.100.238:8765`.
 3. Wklej token, kliknij encje z listy (+ kafel / + stan / + kamera) → **Zapisz**.
 
+## Kamery
+
+W polu „Kamery” jedna kamera na linię, opcjonalnie `Nazwa | źródło`:
+
+```
+camera.brama
+go2rtc:podjazd
+Ogród | rtsp://admin:haslo@192.168.100.50:554/Streaming/Channels/102
+```
+
+- `camera.*` – miniatura z HA, po kliknięciu obraz na żywo (HLS z integracji `stream` w HA),
+- `go2rtc:nazwa` – strumień z go2rtc (WebRTC Camera), adres go2rtc ustawiasz na stronie konfiguracji (domyślnie `http://192.168.100.180:1984`),
+- `rtsp://…` – przez go2rtc (bez transkodowania), a bez go2rtc bezpośrednio przez odtwarzacz telewizora.
+
+Obraz dekoduje sprzętowo telewizor. Na miniatury warto dać strumień podrzędny (np. `/102` w Hikvision).
+
 ## Powiadomienia z Home Assistant
 
 Launcher nasłuchuje zdarzenia `tv_launcher_notify`. Przykładowa automatyzacja:

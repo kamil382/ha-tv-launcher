@@ -37,6 +37,9 @@ public class HaClient {
     }
 
     public interface BitmapCallback { void onBitmap(Bitmap b); }
+    public interface ResultCallback { void onResult(JSONObject result, String error); }
+
+    private final ConcurrentHashMap<Integer, ResultCallback> pending = new ConcurrentHashMap<>();
 
     public final ConcurrentHashMap<String, JSONObject> states = new ConcurrentHashMap<>();
     public volatile String status = "rozłączony";
@@ -147,12 +150,21 @@ public class HaClient {
                 }
                 break;
             }
-            case "result":
+            case "result": {
+                final ResultCallback cb = pending.remove(m.optInt("id"));
+                if (cb != null) {
+                    final JSONObject res = m.optJSONObject("result");
+                    JSONObject er = m.optJSONObject("error");
+                    final String err = m.optBoolean("success") ? null : (er != null ? er.optString("message") : "błąd");
+                    main.post(() -> cb.onResult(res, err));
+                    break;
+                }
                 if (!m.optBoolean("success", true)) {
                     JSONObject err = m.optJSONObject("error");
                     if (err != null) setStatus("błąd HA: " + err.optString("message"), true);
                 }
                 break;
+            }
         }
     }
 
@@ -247,14 +259,30 @@ public class HaClient {
         } catch (JSONException ignored) { }
     }
 
+    /** Prosi HA o adres HLS kamery (camera/stream). Wynik: {"url": "/api/hls/.../master_playlist.m3u8"}. */
+    public void requestStream(String entityId, ResultCallback cb) {
+        WebSocket w = ws;
+        if (w == null || !connected) { cb.onResult(null, "brak połączenia z HA"); return; }
+        try {
+            int id = ids.getAndIncrement();
+            pending.put(id, cb);
+            w.send(new JSONObject().put("id", id).put("type", "camera/stream").put("entity_id", entityId).toString());
+        } catch (JSONException e) {
+            cb.onResult(null, e.getMessage());
+        }
+    }
+
     public void fetchCamera(String entityId, final int maxWidth, final BitmapCallback cb) {
-        if (!cfg.configured()) return;
+        fetchImage(cfg.url() + "/api/camera_proxy/" + entityId, true, maxWidth, cb);
+    }
+
+    public void fetchImage(String url, boolean auth, final int maxWidth, final BitmapCallback cb) {
+        if (url == null || (auth && !cfg.configured())) return;
         Request req;
         try {
-            req = new Request.Builder()
-                    .url(cfg.url() + "/api/camera_proxy/" + entityId)
-                    .header("Authorization", "Bearer " + cfg.token())
-                    .build();
+            Request.Builder b = new Request.Builder().url(url);
+            if (auth) b.header("Authorization", "Bearer " + cfg.token());
+            req = b.build();
         } catch (Exception e) { return; }
         http.newCall(req).enqueue(new Callback() {
             @Override public void onFailure(Call call, IOException e) { }
