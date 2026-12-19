@@ -508,6 +508,8 @@ public class SettingsActivity extends Activity {
             row.addView(bar, new LinearLayout.LayoutParams((int) (dp(420) * e.ms / max) + dp(4), dp(12)));
             TextView t = Ui.text(this, "  " + UsageTracker.fmt(e.ms), 15, Color.WHITE, true);
             row.addView(t);
+            TextView ent = Ui.text(this, "   sensor.ha_launcher_" + App.I.cfg.deviceSlug() + "_" + Config.slug(e.label), 12, GREY, false);
+            row.addView(ent);
             usageBox.addView(row);
         }
         if (list.isEmpty()) usageBox.addView(Ui.text(this, "Dziś jeszcze nic nie oglądano.", 15, GREY, false));

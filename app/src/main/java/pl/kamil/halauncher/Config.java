@@ -12,7 +12,7 @@ import java.util.Map;
 
 public class Config {
     public static final String URL = "url", TOKEN = "token", TILES = "tiles", SENSORS = "sensors",
-            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order", NAMES = "names", DEVICE = "device_name";
+            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order", NAMES = "names", DEVICE = "device_name", USAGE_KNOWN = "usage_known";
 
     private final SharedPreferences p;
 
@@ -47,9 +47,24 @@ public class Config {
     }
 
     public String deviceSlug() {
-        String s = java.text.Normalizer.normalize(deviceName().toLowerCase(), java.text.Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "").replace("ł", "l").replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+        String s = slug(deviceName());
         return s.isEmpty() ? "tv" : s;
+    }
+
+    /** Tekst → fragment entity_id (małe litery, cyfry, podkreślenia, bez polskich znaków). */
+    public static String slug(String text) {
+        return java.text.Normalizer.normalize(text.toLowerCase().replace("ł", "l"), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").replaceAll("[^a-z0-9]+", "_").replaceAll("^_+|_+$", "");
+    }
+
+    /** Aplikacje, które kiedykolwiek były liczone (pakiet → nazwa) – żeby po północy wysłać im 0. */
+    public org.json.JSONObject usageKnown() {
+        try { return new org.json.JSONObject(p.getString(USAGE_KNOWN, "{}")); }
+        catch (Exception e) { return new org.json.JSONObject(); }
+    }
+
+    public void setUsageKnown(org.json.JSONObject o) {
+        p.edit().putString(USAGE_KNOWN, o.toString()).apply();
     }
 
     public boolean configured() { return !url().isEmpty() && !token().isEmpty(); }

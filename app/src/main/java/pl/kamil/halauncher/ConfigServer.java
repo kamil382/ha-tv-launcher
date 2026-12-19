@@ -182,7 +182,8 @@ public class ConfigServer extends Thread {
             h.append("<details open><summary><b>Czas korzystania dziś: ").append(UsageTracker.fmt(UsageTracker.totalMs(use)))
              .append("</b></summary><table style='width:100%;font-size:14px;margin:8px 0'>");
             for (UsageTracker.Entry e : use)
-                h.append("<tr><td>").append(esc(e.label)).append("</td><td style='text-align:right'>").append(UsageTracker.fmt(e.ms)).append("</td></tr>");
+                h.append("<tr><td>").append(esc(e.label)).append("</td><td class=s>sensor.ha_launcher_").append(esc(c.deviceSlug())).append("_").append(esc(Config.slug(e.label)))
+                 .append("</td><td style='text-align:right'>").append(UsageTracker.fmt(e.ms)).append("</td></tr>");
             h.append("</table></details>");
         } else {
             h.append("<p class=s>Czas korzystania z aplikacji: brak dostępu do statystyk użycia (nadaj w Ustawieniach aplikacji na TV).</p>");

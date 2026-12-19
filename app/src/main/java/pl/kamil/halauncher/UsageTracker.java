@@ -124,25 +124,57 @@ public final class UsageTracker {
         return s;
     }
 
-    /** Czujnik w HA: sensor.ha_launcher_<urządzenie>_czas_korzystania (minuty) z rozbiciem na aplikacje. */
+    /**
+     * Czujniki w HA:
+     *   sensor.ha_launcher_<urządzenie>_czas_korzystania      – razem (min)
+     *   sensor.ha_launcher_<urządzenie>_<aplikacja>           – osobno każda aplikacja (min)
+     * Aplikacje nieużywane dziś dostają 0 (reset o północy).
+     */
     public static void publish(Context c) {
         Config cfg = App.I.cfg;
         if (!cfg.configured() || !hasPermission(c)) return;
         List<Entry> l = today(c);
+        String dev = cfg.deviceSlug();
         try {
+            // --- razem
             JSONObject apps = new JSONObject();
             for (Entry e : l) apps.put(e.label, e.ms / 60000);
             JSONObject attrs = new JSONObject()
                     .put("unit_of_measurement", "min")
+                    .put("device_class", "duration")
+                    .put("state_class", "total_increasing")
                     .put("icon", "mdi:television-play")
                     .put("friendly_name", "TV " + cfg.deviceName() + " – czas korzystania dziś")
                     .put("aplikacje", apps)
                     .put("najczesciej", l.isEmpty() ? "" : l.get(0).label)
                     .put("urzadzenie", cfg.deviceName());
-            JSONObject body = new JSONObject()
-                    .put("state", String.valueOf(totalMs(l) / 60000))
-                    .put("attributes", attrs);
-            App.I.ha.postState("sensor.ha_launcher_" + cfg.deviceSlug() + "_czas_korzystania", body);
+            App.I.ha.postState("sensor.ha_launcher_" + dev + "_czas_korzystania", new JSONObject()
+                    .put("state", String.valueOf(totalMs(l) / 60000)).put("attributes", attrs));
+
+            // --- każda aplikacja osobno (także te z wcześniejszych dni → 0)
+            JSONObject known = cfg.usageKnown();
+            Map<String, Long> now = new HashMap<>();
+            for (Entry e : l) { now.put(e.pkg, e.ms); known.put(e.pkg, e.label); }
+            cfg.setUsageKnown(known);
+            java.util.Iterator<String> it = known.keys();
+            while (it.hasNext()) {
+                String pkg = it.next();
+                String label = known.optString(pkg, pkg);
+                String appSlug = Config.slug(label);
+                if (appSlug.isEmpty()) appSlug = Config.slug(pkg);
+                Long ms = now.get(pkg);
+                JSONObject a = new JSONObject()
+                        .put("unit_of_measurement", "min")
+                        .put("device_class", "duration")
+                        .put("state_class", "total_increasing")
+                        .put("icon", "mdi:application-outline")
+                        .put("friendly_name", "TV " + cfg.deviceName() + " – " + label)
+                        .put("aplikacja", label)
+                        .put("pakiet", pkg)
+                        .put("urzadzenie", cfg.deviceName());
+                App.I.ha.postState("sensor.ha_launcher_" + dev + "_" + appSlug, new JSONObject()
+                        .put("state", String.valueOf(ms == null ? 0 : ms / 60000)).put("attributes", a));
+            }
         } catch (Exception ignored) { }
     }
 }
