@@ -103,7 +103,7 @@ public class CameraActivity extends Activity {
         if (player != null) {
             try { float v = muted ? 0f : 1f; player.setVolume(v, v); } catch (Exception ignored) { }
         }
-        sound.setText(muted ? "\uD83D\uDD07 dźwięk wył. (OK – włącz)" : "\uD83D\uDD0A dźwięk wł. (OK – wycisz)");
+        sound.setText((muted ? "\uD83D\uDD07 OK – włącz dźwięk" : "\uD83D\uDD0A OK – wycisz") + "   \u2193 okno w rogu");
         sound.setVisibility(snapshotMode ? View.GONE : View.VISIBLE);
     }
 
@@ -112,6 +112,11 @@ public class CameraActivity extends Activity {
         if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
             muted = !muted;
             applySound();
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            PipManager.open(this, cam, 0);
+            finish();
             return true;
         }
         return super.onKeyDown(keyCode, event);

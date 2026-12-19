@@ -145,8 +145,15 @@ public class HaClient {
                 } else if (id == subNotifyId) {
                     JSONObject d = ev.optJSONObject("data");
                     if (d == null) d = new JSONObject();
-                    fireNotify(d.optString("title", "Home Assistant"), d.optString("message", ""),
-                            d.optInt("duration", 10));
+                    final int dur = d.optInt("duration", 10);
+                    if (d.optBoolean("close_cameras")) main.post(PipManager::closeAll);
+                    final String cam = d.optString("camera", "");
+                    if (!cam.isEmpty()) {
+                        final int camDur = d.optInt("camera_duration", d.has("duration") ? dur : 60);
+                        main.post(() -> PipManager.open(App.I, PipManager.find(cam), camDur));
+                    }
+                    if (d.has("title") || d.has("message") || (cam.isEmpty() && !d.optBoolean("close_cameras")))
+                        fireNotify(d.optString("title", "Home Assistant"), d.optString("message", ""), dur);
                 }
                 break;
             }

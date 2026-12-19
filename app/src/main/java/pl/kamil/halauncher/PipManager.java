@@ -1,0 +1,187 @@
+package pl.kamil.halauncher;
+
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
+import android.widget.VideoView;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Okienka kamer „obraz w obrazie” rysowane nad innymi aplikacjami (do 4, w rogach ekranu).
+ * Nie przejmują pilota – telewizor dalej steruje aplikacją pod spodem.
+ */
+public final class PipManager {
+    private PipManager() { }
+
+    public interface UrlCallback { void onUrl(String url); }
+
+    private static final Handler H = new Handler(Looper.getMainLooper());
+    private static final Map<String, Win> OPEN = new LinkedHashMap<>();
+
+    private static class Win {
+        CamSrc cam; View view; VideoView video; ImageView img; int slot;
+        boolean snapshots;
+        Runnable closeTimer, snapTick;
+    }
+
+    /** Adres strumienia na żywo (dla encji HA pytamy HA o HLS). url == null → brak. */
+    public static void resolveLive(CamSrc cam, UrlCallback cb) {
+        Config c = App.I.cfg;
+        if (cam.type == CamSrc.HA) {
+            App.I.ha.requestStream(cam.src, (res, err) -> {
+                String p = res != null ? res.optString("url", "") : "";
+                cb.onUrl(p.isEmpty() ? null : (p.startsWith("http") ? p : c.url() + p));
+            });
+        } else {
+            cb.onUrl(cam.liveUrl(c));
+        }
+    }
+
+    /** Szuka kamery z konfiguracji po nazwie albo źródle; inaczej traktuje tekst jako źródło. */
+    public static CamSrc find(String nameOrSrc) {
+        for (CamSrc c : App.I.cfg.cameras()) {
+            if (c.src.equals(nameOrSrc)) return c;
+            String n = c.label != null ? c.label : App.I.ha.name(c.src);
+            if (n.equalsIgnoreCase(nameOrSrc)) return c;
+        }
+        return new CamSrc(null, nameOrSrc);
+    }
+
+    public static boolean isOpen(CamSrc cam) { return OPEN.containsKey(cam.src); }
+    public static int count() { return OPEN.size(); }
+
+    public static void toggle(Context ctx, CamSrc cam) {
+        if (isOpen(cam)) close(cam.src); else open(ctx, cam, 0);
+    }
+
+    public static void open(Context ctx, CamSrc cam, int seconds) {
+        Context c = ctx.getApplicationContext();
+        Win existing = OPEN.get(cam.src);
+        if (existing != null) { schedule(existing, seconds); return; }
+
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(c)) {
+            c.startActivity(new Intent(c, CameraActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra("src", cam.src).putExtra("label", cam.label));
+            return;
+        }
+        if (OPEN.size() >= 4) close(OPEN.keySet().iterator().next());
+
+        final Win w = new Win();
+        w.cam = cam;
+        w.slot = freeSlot();
+
+        FrameLayout box = new FrameLayout(c);
+        GradientDrawable bg = Ui.rounded(c, Color.BLACK, 12);
+        bg.setStroke(Ui.dp(c, 2), 0xFF41BDF5);
+        box.setBackground(bg);
+        int pad = Ui.dp(c, 3);
+        box.setPadding(pad, pad, pad, pad);
+
+        w.video = new VideoView(c);
+        box.addView(w.video, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        w.img = new ImageView(c);
+        w.img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        w.img.setVisibility(View.GONE);
+        box.addView(w.img, new FrameLayout.LayoutParams(-1, -1));
+        TextView label = Ui.text(c, cam.label != null ? cam.label : App.I.ha.name(cam.src), 13, Color.WHITE, true);
+        label.setShadowLayer(5, 0, 0, Color.BLACK);
+        label.setPadding(Ui.dp(c, 8), Ui.dp(c, 4), 0, 0);
+        box.addView(label, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START));
+        w.view = box;
+
+        int type = Build.VERSION.SDK_INT >= 26
+                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                : WindowManager.LayoutParams.TYPE_PHONE;
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                Ui.dp(c, 384), Ui.dp(c, 216), type,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT);
+        // sloty: 0 prawy dół, 1 prawa góra, 2 lewy dół, 3 lewa góra
+        lp.gravity = (w.slot % 2 == 0 ? Gravity.BOTTOM : Gravity.TOP) | (w.slot < 2 ? Gravity.END : Gravity.START);
+        lp.x = Ui.dp(c, 24);
+        lp.y = Ui.dp(c, 24);
+        try {
+            ((WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).addView(box, lp);
+        } catch (Exception e) {
+            return;
+        }
+        OPEN.put(cam.src, w);
+
+        w.video.setOnPreparedListener(mp -> { try { mp.setVolume(0f, 0f); } catch (Exception ignored) { } });
+        w.video.setOnErrorListener((mp, a, b) -> { snapshots(w); return true; });
+        resolveLive(cam, url -> {
+            if (OPEN.get(cam.src) != w) return;
+            if (url == null) { snapshots(w); return; }
+            w.video.setVideoURI(Uri.parse(url));
+            w.video.start();
+        });
+        schedule(w, seconds);
+    }
+
+    private static void snapshots(final Win w) {
+        if (w.snapshots) return;
+        w.snapshots = true;
+        try { w.video.stopPlayback(); } catch (Exception ignored) { }
+        w.video.setVisibility(View.GONE);
+        w.img.setVisibility(View.VISIBLE);
+        final String u = w.cam.thumbUrl(App.I.cfg);
+        if (u == null) return;
+        w.snapTick = new Runnable() {
+            @Override public void run() {
+                if (OPEN.get(w.cam.src) != w) return;
+                App.I.ha.fetchImage(u, w.cam.thumbNeedsAuth(), Ui.dp(w.view.getContext(), 384), w.img::setImageBitmap);
+                H.postDelayed(this, 2000);
+            }
+        };
+        H.post(w.snapTick);
+    }
+
+    private static void schedule(final Win w, int seconds) {
+        if (w.closeTimer != null) H.removeCallbacks(w.closeTimer);
+        w.closeTimer = null;
+        if (seconds > 0) {
+            w.closeTimer = () -> close(w.cam.src);
+            H.postDelayed(w.closeTimer, seconds * 1000L);
+        }
+    }
+
+    private static int freeSlot() {
+        for (int s = 0; s < 4; s++) {
+            boolean used = false;
+            for (Win w : OPEN.values()) if (w.slot == s) used = true;
+            if (!used) return s;
+        }
+        return 0;
+    }
+
+    public static void close(String src) {
+        Win w = OPEN.remove(src);
+        if (w == null) return;
+        if (w.closeTimer != null) H.removeCallbacks(w.closeTimer);
+        if (w.snapTick != null) H.removeCallbacks(w.snapTick);
+        try { w.video.stopPlayback(); } catch (Exception ignored) { }
+        try {
+            ((WindowManager) w.view.getContext().getSystemService(Context.WINDOW_SERVICE)).removeView(w.view);
+        } catch (Exception ignored) { }
+    }
+
+    public static void closeAll() {
+        for (String k : OPEN.keySet().toArray(new String[0])) close(k);
+    }
+}

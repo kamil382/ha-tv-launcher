@@ -140,7 +140,8 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
-        // launcher – Wstecz nic nie robi
+        // launcher – Wstecz tylko zamyka okienka kamer
+        PipManager.closeAll();
     }
 
     // ======================================================================
@@ -305,8 +306,18 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             lbl.setShadowLayer(5, 0, 0, Color.BLACK);
             lbl.setPadding(dp(10), 0, 0, dp(6));
             f.addView(lbl, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START));
-            f.setOnClickListener(x -> startActivity(new Intent(this, CameraActivity.class)
-                    .putExtra("src", cam.src).putExtra("label", cam.label)));
+            f.setOnClickListener(x -> {
+                PipManager.close(cam.src);
+                startActivity(new Intent(this, CameraActivity.class).putExtra("src", cam.src).putExtra("label", cam.label));
+            });
+            f.setOnLongClickListener(x -> {
+                boolean wasOpen = PipManager.isOpen(cam);
+                PipManager.toggle(this, cam);
+                android.widget.Toast.makeText(this, wasOpen ? "Zamknięto okno kamery"
+                        : "Kamera w rogu ekranu · przytrzymaj OK ponownie, aby zamknąć · Wstecz zamyka wszystkie",
+                        android.widget.Toast.LENGTH_LONG).show();
+                return true;
+            });
             camsRow.addView(f, rowLp(320, 180));
             cams.put(cam, iv);
             camLabels.put(cam, lbl);

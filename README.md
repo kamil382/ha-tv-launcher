@@ -72,6 +72,27 @@ Ogród | rtsp://admin:haslo@192.168.100.50:554/Streaming/Channels/102
 
 Obraz dekoduje sprzętowo telewizor. Na miniatury warto dać strumień podrzędny (np. `/102` w Hikvision).
 
+### Okienka kamer (obraz w obrazie)
+
+- w launcherze **przytrzymaj OK** na kamerze → okienko w rogu ekranu (ponownie przytrzymaj → zamknij),
+- na pełnym ekranie kamery **strzałka w dół** → przenosi do okienka,
+- **Wstecz** w launcherze zamyka wszystkie okienka,
+- do 4 okienek (rogi ekranu), widoczne nad każdą aplikacją, nie przejmują pilota.
+
+Z automatyzacji HA (np. dzwonek):
+
+```yaml
+actions:
+  - event: tv_launcher_notify
+    event_data:
+      title: "Dzwonek"
+      message: "Ktoś jest przy furtce"
+      camera: "go2rtc:furtka"   # albo camera.furtka albo nazwa z listy kamer
+      camera_duration: 60       # sekundy, 0 = do zamknięcia
+```
+
+Zamknięcie wszystkich okienek: `event_data: {close_cameras: true}`.
+
 ## Powiadomienia z Home Assistant
 
 Launcher nasłuchuje zdarzenia `tv_launcher_notify`. Przykładowa automatyzacja:
