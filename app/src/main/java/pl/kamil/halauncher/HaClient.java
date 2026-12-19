@@ -316,6 +316,22 @@ public class HaClient {
         });
     }
 
+    /** Ustawia stan encji w HA przez REST (POST /api/states/<id>). Asynchronicznie. */
+    public void postState(String entityId, JSONObject body) {
+        if (!cfg.configured()) return;
+        try {
+            Request req = new Request.Builder()
+                    .url(cfg.url() + "/api/states/" + entityId)
+                    .header("Authorization", "Bearer " + cfg.token())
+                    .post(okhttp3.RequestBody.create(okhttp3.MediaType.parse("application/json"), body.toString()))
+                    .build();
+            http.newCall(req).enqueue(new Callback() {
+                @Override public void onFailure(Call call, IOException e) { }
+                @Override public void onResponse(Call call, Response response) { response.close(); }
+            });
+        } catch (Exception ignored) { }
+    }
+
     /** Synchronicznie – tylko z wątku tła (strona konfiguracji). */
     public JSONArray fetchAllStates() {
         if (!cfg.configured()) return null;

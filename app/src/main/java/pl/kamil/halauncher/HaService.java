@@ -21,6 +21,13 @@ import android.widget.Toast;
 public class HaService extends Service implements HaClient.Listener {
     private static final String CH = "ha";
     private ConfigServer server;
+    private final Handler usageH = new Handler(Looper.getMainLooper());
+    private final Runnable usageTick = new Runnable() {
+        @Override public void run() {
+            new Thread(() -> UsageTracker.publish(HaService.this), "usage").start();
+            usageH.postDelayed(this, 5 * 60_000);
+        }
+    };
 
     @Override
     public void onCreate() {
@@ -44,6 +51,7 @@ public class HaService extends Service implements HaClient.Listener {
         App.I.ha.ensureConnected();
         server = new ConfigServer(App.I);
         server.start();
+        usageH.postDelayed(usageTick, 20_000);
     }
 
     @Override
@@ -54,6 +62,7 @@ public class HaService extends Service implements HaClient.Listener {
     @Override
     public void onDestroy() {
         App.I.ha.removeListener(this);
+        usageH.removeCallbacks(usageTick);
         if (server != null) server.shutdown();
         super.onDestroy();
     }

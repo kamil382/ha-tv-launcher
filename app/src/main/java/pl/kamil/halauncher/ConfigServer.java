@@ -102,7 +102,7 @@ public class ConfigServer extends Thread {
                 app.cfg.setHiddenApps(hidden);
             }
             Map<String, String> v = new HashMap<>();
-            for (String k : new String[]{Config.URL, Config.TOKEN, Config.TILES, Config.SENSORS, Config.CAMERAS, Config.EVENT, Config.GO2RTC})
+            for (String k : new String[]{Config.URL, Config.TOKEN, Config.TILES, Config.SENSORS, Config.CAMERAS, Config.EVENT, Config.GO2RTC, Config.DEVICE})
                 if (form.containsKey(k)) v.put(k, form.get(k));
             app.cfg.save(v);
             app.configChanged();
@@ -176,6 +176,17 @@ public class ConfigServer extends Thread {
          .append("@media(max-width:600px){.apps{columns:1}}")
          .append("</style></head><body><h1>HA TV Launcher</h1>");
         h.append("<p class=s>Wersja ").append(esc(Updater.currentName(app))).append(" · by iHomeTech</p>");
+        // czas korzystania dziś
+        if (UsageTracker.hasPermission(app)) {
+            java.util.List<UsageTracker.Entry> use = UsageTracker.today(app);
+            h.append("<details open><summary><b>Czas korzystania dziś: ").append(UsageTracker.fmt(UsageTracker.totalMs(use)))
+             .append("</b></summary><table style='width:100%;font-size:14px;margin:8px 0'>");
+            for (UsageTracker.Entry e : use)
+                h.append("<tr><td>").append(esc(e.label)).append("</td><td style='text-align:right'>").append(UsageTracker.fmt(e.ms)).append("</td></tr>");
+            h.append("</table></details>");
+        } else {
+            h.append("<p class=s>Czas korzystania z aplikacji: brak dostępu do statystyk użycia (nadaj w Ustawieniach aplikacji na TV).</p>");
+        }
         String crash = app.lastCrash();
         if (crash != null) h.append("<details><summary class=s>Ostatnia awaria aplikacji</summary><pre style='white-space:pre-wrap;font-size:11px;color:#f0a0a0'>")
                 .append(esc(crash)).append("</pre></details>");
@@ -193,6 +204,7 @@ public class ConfigServer extends Thread {
          .append("<code>Podjazd | rtsp://user:hasło@192.168.100.50:554/stream1</code> (RTSP – przez go2rtc, a bez go2rtc bezpośrednio)</p>")
          .append("<textarea id=cameras name=cameras>").append(esc(c.raw(Config.CAMERAS))).append("</textarea>")
          .append("<label>Adres go2rtc (WebRTC Camera / go2rtc, port 1984) – zostaw puste, jeśli nie używasz</label><input name=go2rtc value=\"").append(esc(c.go2rtc())).append("\">")
+         .append("<label>Nazwa urządzenia (czujnik w HA: sensor.ha_launcher_").append(esc(c.deviceSlug())).append("_czas_korzystania)</label><input name=device_name value=\"").append(esc(c.raw(Config.DEVICE))).append("\" placeholder=\"").append(esc(android.os.Build.MODEL)).append("\">")
          .append("<label>Nazwa zdarzenia powiadomień</label><input name=event value=\"").append(esc(c.event())).append("\">")
          ;
         // własne nazwy

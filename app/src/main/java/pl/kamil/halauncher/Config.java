@@ -12,7 +12,7 @@ import java.util.Map;
 
 public class Config {
     public static final String URL = "url", TOKEN = "token", TILES = "tiles", SENSORS = "sensors",
-            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order", NAMES = "names";
+            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order", NAMES = "names", DEVICE = "device_name";
 
     private final SharedPreferences p;
 
@@ -39,6 +39,17 @@ public class Config {
     public String event() {
         String e = p.getString(EVENT, "").trim();
         return e.isEmpty() ? "tv_launcher_notify" : e;
+    }
+
+    public String deviceName() {
+        String d = p.getString(DEVICE, "").trim();
+        return d.isEmpty() ? android.os.Build.MODEL : d;
+    }
+
+    public String deviceSlug() {
+        String s = java.text.Normalizer.normalize(deviceName().toLowerCase(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").replace("ł", "l").replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+        return s.isEmpty() ? "tv" : s;
     }
 
     public boolean configured() { return !url().isEmpty() && !token().isEmpty(); }

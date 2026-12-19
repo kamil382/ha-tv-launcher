@@ -33,7 +33,7 @@ public class SettingsActivity extends Activity {
 
     private static class Row { AppList.Item item; TextView check; TextView name; View container; }
     private TextView permOverlay, permInstall, homeStatus, watcherStatus;
-    private LinearLayout sectionsBox, namesBox;
+    private LinearLayout sectionsBox, namesBox, usageBox;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,6 +56,13 @@ public class SettingsActivity extends Activity {
         col.addView(info("go2rtc", c.go2rtc().isEmpty() ? "nie używany" : c.go2rtc()));
         col.addView(info("Strona konfiguracji", "http://" + ip + ":" + ConfigServer.PORT + "   (token, kafelki, kamery)"));
         col.addView(info("Wersja", versionName() + "   ·   by iHomeTech"));
+
+        // --- czas korzystania
+        col.addView(section("Czas korzystania dziś"));
+        usageBox = new LinearLayout(this);
+        usageBox.setOrientation(LinearLayout.VERTICAL);
+        usageBox.setClipChildren(false);
+        col.addView(usageBox);
 
         // --- układ ekranu głównego
         col.addView(section("Układ ekranu głównego"));
@@ -465,7 +472,49 @@ public class SettingsActivity extends Activity {
         refreshPerms();
     }
 
+    private void loadUsage() {
+        if (usageBox == null) return;
+        if (!UsageTracker.hasPermission(this)) {
+            usageBox.removeAllViews();
+            usageBox.addView(permRow("Dostęp do statystyk użycia", "potrzebny do liczenia czasu korzystania z aplikacji",
+                    Ui.text(this, "\u2716 brak", 15, 0xFFE0A050, false),
+                    button("Nadaj dostęp", v -> openPermission(Settings.ACTION_USAGE_ACCESS_SETTINGS))));
+            return;
+        }
+        new Thread(() -> {
+            final List<UsageTracker.Entry> list = UsageTracker.today(this);
+            runOnUiThread(() -> showUsage(list));
+        }, "usage-ui").start();
+    }
+
+    private void showUsage(List<UsageTracker.Entry> list) {
+        usageBox.removeAllViews();
+        long total = UsageTracker.totalMs(list);
+        usageBox.addView(Ui.text(this, "Razem: " + UsageTracker.fmt(total) + "   ·   w HA: sensor.ha_launcher_"
+                + App.I.cfg.deviceSlug() + "_czas_korzystania", 14, GREY, false));
+        long max = list.isEmpty() ? 1 : Math.max(1, list.get(0).ms);
+        int shown = 0;
+        for (UsageTracker.Entry e : list) {
+            if (shown++ >= 12) break;
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(6), 0, dp(6));
+            TextView name = Ui.text(this, e.label, 16, Color.WHITE, false);
+            name.setSingleLine(true);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            row.addView(name, new LinearLayout.LayoutParams(dp(260), -2));
+            View bar = new View(this);
+            bar.setBackground(Ui.rounded(this, 0xFF41BDF5, 4));
+            row.addView(bar, new LinearLayout.LayoutParams((int) (dp(420) * e.ms / max) + dp(4), dp(12)));
+            TextView t = Ui.text(this, "  " + UsageTracker.fmt(e.ms), 15, Color.WHITE, true);
+            row.addView(t);
+            usageBox.addView(row);
+        }
+        if (list.isEmpty()) usageBox.addView(Ui.text(this, "Dziś jeszcze nic nie oglądano.", 15, GREY, false));
+    }
+
     private void refreshPerms() {
+        loadUsage();
         boolean home = isDefaultHome();
         boolean watcher = HomeWatcher.isEnabled(this);
         homeStatus.setText(home ? "\u2714 tak" : watcher ? "\u2714 przez usługę" : "\u2716 nie");
