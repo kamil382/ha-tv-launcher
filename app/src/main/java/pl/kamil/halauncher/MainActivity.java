@@ -25,6 +25,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.view.TextureView;
 
 import org.json.JSONObject;
 
@@ -55,6 +56,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     private final Map<String, TextView> sensors = new HashMap<>();
     private final Map<CamSrc, ImageView> cams = new HashMap<>();
     private final Map<CamSrc, TextView> camLabels = new HashMap<>();
+    private final RtspGrabber grabber = new RtspGrabber();
 
     private static class Tile { GradientDrawable bg; TextView name, state; }
     private static class AppItem { String label, pkg, cls; boolean leanback; Drawable banner, icon; }
@@ -121,6 +123,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         onStates();
         h.post(clockTick);
         h.post(camTick);
+        grabber.start();
     }
 
     @Override
@@ -131,6 +134,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         App.I.removeCfgListener(this);
         h.removeCallbacks(clockTick);
         h.removeCallbacks(camTick);
+        grabber.stop();
     }
 
     @SuppressWarnings("deprecation")
@@ -244,6 +248,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     private void rebuildHa() {
         Config c = App.I.cfg;
         tiles.clear(); sensors.clear(); cams.clear(); camLabels.clear();
+        List<RtspGrabber.Target> grabs = new ArrayList<>();
         tilesRow.removeAllViews(); sensorsRow.removeAllViews(); camsRow.removeAllViews();
 
         for (final String id : c.list(Config.TILES)) {
@@ -281,8 +286,14 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             GradientDrawable bg = Ui.rounded(this, Color.BLACK, 12);
             Ui.focusable(f, bg);
             f.setPadding(dp(3), dp(3), dp(3), dp(3));
+            TextView live = null;
+            TextureView tex = null;
             if (cam.thumbUrl(c) == null) {
-                TextView live = Ui.text(this, "\u25B6  na żywo", 18, 0xFF9FD8F7, true);
+                if (cam.type == CamSrc.RTSP) {
+                    tex = new TextureView(this);
+                    f.addView(tex, new FrameLayout.LayoutParams(-1, -1));
+                }
+                live = Ui.text(this, "\u25B6  na żywo", 18, 0xFF9FD8F7, true);
                 f.addView(live, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
             }
             ImageView iv = new ImageView(this);
@@ -299,10 +310,13 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             camsRow.addView(f, rowLp(320, 180));
             cams.put(cam, iv);
             camLabels.put(cam, lbl);
+            if (tex != null) grabs.add(new RtspGrabber.Target(cam.src, tex, iv, live));
         }
 
         tilesSection.setVisibility(tiles.isEmpty() ? View.GONE : View.VISIBLE);
         camsSection.setVisibility(cams.isEmpty() ? View.GONE : View.VISIBLE);
+        grabber.setTargets(grabs);
+        if (App.uiVisible) grabber.start();
         updateHint();
         onStates();
         h.removeCallbacks(camTick);
