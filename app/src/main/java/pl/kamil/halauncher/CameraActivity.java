@@ -42,7 +42,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         snapshotMode = false;
         triedDirect = false;
         retries = 0;
-        h.removeCallbacks(tick);
+        h.removeCallbacks(this.tick);
         video.setVisibility(View.VISIBLE);
         info.setVisibility(View.VISIBLE);
         info.setText("Ponawiam obraz na żywo…");
