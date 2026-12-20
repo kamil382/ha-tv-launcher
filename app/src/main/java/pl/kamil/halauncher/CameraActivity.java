@@ -34,7 +34,20 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
     private int session; // unieważnia spóźnione wywołania zwrotne starego odtwarzacza
     private long lastFrame;
     private String currentUrl;
-    private int stalls;
+    private int stalls, retries;
+
+    /** Z trybu zdjęć / błędu: co jakiś czas spróbuj znów obrazu na żywo. */
+    private final Runnable liveRetry = () -> {
+        if (!active) return;
+        snapshotMode = false;
+        triedDirect = false;
+        retries = 0;
+        h.removeCallbacks(tick);
+        video.setVisibility(View.VISIBLE);
+        info.setVisibility(View.VISIBLE);
+        info.setText("Ponawiam obraz na żywo…");
+        start();
+    };
 
     /** Co 3 s: jeśli od 8 s nie przyszła nowa klatka – połącz ponownie. */
     private final Runnable watchdog = new Runnable() {
@@ -44,7 +57,13 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
                 stalls++;
                 info.setText("Obraz się zatrzymał – łączę ponownie…");
                 info.setVisibility(View.VISIBLE);
-                if (cam.type == CamSrc.HA || currentUrl == null) start(); else play(currentUrl);
+                prepared = false;
+                releasePlayer();                       // kamera musi zwolnić stare połączenie
+                final String u = currentUrl;
+                h.postDelayed(() -> {
+                    if (!active) return;
+                    if (cam.type == CamSrc.HA || u == null) start(); else play(u);
+                }, 2000);
             }
             h.postDelayed(this, 3000);
         }
@@ -152,6 +171,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
             mp.setOnPreparedListener(p -> {
                 if (my != session || !active) return;
                 prepared = true;
+                retries = 0;
                 lastFrame = System.currentTimeMillis();
                 info.setVisibility(View.GONE);
                 applySound();
@@ -176,6 +196,19 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         if (snapshotMode || !active) return;
         h.removeCallbacks(timeout);
         releasePlayer();
+        // najpierw kilka ponownych prób tym samym sposobem (kamera mogła jeszcze trzymać stare połączenie)
+        if (currentUrl != null && retries < 3) {
+            retries++;
+            info.setVisibility(View.VISIBLE);
+            info.setText("Ponawiam połączenie (" + retries + "/3)…");
+            final String u = currentUrl;
+            h.postDelayed(() -> {
+                if (!active || snapshotMode) return;
+                if (cam.type == CamSrc.HA) start(); else play(u);
+            }, 2500);
+            return;
+        }
+        retries = 0;
         if (cam.type == CamSrc.RTSP && !triedDirect && !App.I.cfg.go2rtc().isEmpty()) {
             triedDirect = true;
             info.setText("go2rtc nie odpowiada – łączę bezpośrednio z kamerą…");
@@ -189,8 +222,10 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         if (cam.thumbUrl(App.I.cfg) != null) {
             info.setText("Brak obrazu na żywo – pokazuję zdjęcia co 1 s");
             h.post(tick);
+            h.postDelayed(liveRetry, 20000);
         } else {
-            info.setText("Nie udało się otworzyć strumienia");
+            info.setText("Kamera nie odpowiada – ponawiam za 10 s");
+            h.postDelayed(liveRetry, 10000);
         }
     }
 

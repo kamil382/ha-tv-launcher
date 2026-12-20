@@ -40,7 +40,7 @@ public final class PipManager {
         CamSrc cam; View view; TextureView video; ImageView img; int slot;
         boolean snapshots, prepared, triedDirect, closed;
         MediaPlayer mp; Surface surface; String pendingUrl, currentUrl; int session;
-        long lastFrame; Runnable watchdog;
+        long lastFrame; Runnable watchdog, liveRetry; int retries;
         Runnable closeTimer, snapTick, timeout;
     }
 
@@ -161,6 +161,7 @@ public final class PipManager {
             w.mp.setOnPreparedListener(p -> {
                 if (my != w.session || w.closed) return;
                 w.prepared = true;
+                w.retries = 0;
                 w.lastFrame = System.currentTimeMillis();
                 p.start();
                 startWatchdog(w);
@@ -183,11 +184,17 @@ public final class PipManager {
             @Override public void run() {
                 if (w.closed || w.snapshots) return;
                 if (w.prepared && System.currentTimeMillis() - w.lastFrame > 8000) {
-                    if (w.cam.type == CamSrc.HA || w.currentUrl == null) {
-                        resolveLive(w.cam, url -> { if (!w.closed) { if (url == null) fail(w); else play(w, url); } });
-                    } else {
-                        play(w, w.currentUrl);
-                    }
+                    w.prepared = false;
+                    release(w);
+                    final String u = w.currentUrl;
+                    H.postDelayed(() -> {
+                        if (w.closed) return;
+                        if (w.cam.type == CamSrc.HA || u == null) {
+                            resolveLive(w.cam, url -> { if (!w.closed) { if (url == null) fail(w); else play(w, url); } });
+                        } else {
+                            play(w, u);
+                        }
+                    }, 2000);
                 }
                 H.postDelayed(this, 3000);
             }
@@ -196,10 +203,22 @@ public final class PipManager {
     }
 
     /** go2rtc nie odpowiada → bezpośredni RTSP → zdjęcia. */
-    private static void fail(Win w) {
+    private static void fail(final Win w) {
         if (w.closed || w.snapshots) return;
         if (w.timeout != null) H.removeCallbacks(w.timeout);
         release(w);
+        if (w.currentUrl != null && w.retries < 3) {
+            w.retries++;
+            final String u = w.currentUrl;
+            H.postDelayed(() -> {
+                if (w.closed || w.snapshots) return;
+                if (w.cam.type == CamSrc.HA)
+                    resolveLive(w.cam, url -> { if (!w.closed) { if (url == null) fail(w); else play(w, url); } });
+                else play(w, u);
+            }, 2500);
+            return;
+        }
+        w.retries = 0;
         if (w.cam.type == CamSrc.RTSP && !w.triedDirect && !App.I.cfg.go2rtc().isEmpty()) {
             w.triedDirect = true;
             play(w, w.cam.src);
@@ -221,7 +240,19 @@ public final class PipManager {
         release(w);
         w.video.setVisibility(View.GONE);
         w.img.setVisibility(View.VISIBLE);
+        // co jakiś czas spróbuj znów obrazu na żywo
+        w.liveRetry = () -> {
+            if (w.closed) return;
+            if (w.snapTick != null) H.removeCallbacks(w.snapTick);
+            w.snapshots = false;
+            w.triedDirect = false;
+            w.retries = 0;
+            w.video.setVisibility(View.VISIBLE);
+            w.img.setVisibility(View.GONE);
+            resolveLive(w.cam, url -> { if (!w.closed) { if (url == null) fail(w); else play(w, url); } });
+        };
         final String u = w.cam.thumbUrl(App.I.cfg);
+        H.postDelayed(w.liveRetry, u == null ? 10000 : 20000);
         if (u == null) return;
         w.snapTick = new Runnable() {
             @Override public void run() {
@@ -258,6 +289,7 @@ public final class PipManager {
         if (w.snapTick != null) H.removeCallbacks(w.snapTick);
         if (w.timeout != null) H.removeCallbacks(w.timeout);
         if (w.watchdog != null) H.removeCallbacks(w.watchdog);
+        if (w.liveRetry != null) H.removeCallbacks(w.liveRetry);
         w.closed = true;
         Bg.activePlayers = Math.max(0, Bg.activePlayers - 1);
         release(w);
