@@ -66,6 +66,7 @@ public class App extends Application {
 
     public void configChanged() {
         ha.connect();
+        TvEntity.restartMqtt();
         main.post(() -> { for (ConfigListener l : cfgListeners) l.onConfigChanged(); });
     }
 }

@@ -52,6 +52,7 @@ public class HaService extends Service implements HaClient.Listener {
         server = new ConfigServer(App.I);
         server.start();
         usageH.postDelayed(usageTick, 20_000);
+        TvEntity.start(this);
     }
 
     @Override
@@ -63,6 +64,7 @@ public class HaService extends Service implements HaClient.Listener {
     public void onDestroy() {
         App.I.ha.removeListener(this);
         usageH.removeCallbacks(usageTick);
+        TvEntity.stop();
         if (server != null) server.shutdown();
         super.onDestroy();
     }

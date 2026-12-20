@@ -122,7 +122,7 @@ public class ConfigServer extends Thread {
                 app.cfg.setHiddenApps(hidden);
             }
             Map<String, String> v = new HashMap<>();
-            for (String k : new String[]{Config.URL, Config.TOKEN, Config.TILES, Config.SENSORS, Config.CAMERAS, Config.EVENT, Config.GO2RTC, Config.DEVICE})
+            for (String k : new String[]{Config.URL, Config.TOKEN, Config.TILES, Config.SENSORS, Config.CAMERAS, Config.EVENT, Config.GO2RTC, Config.DEVICE, Config.MQTT_HOST, Config.MQTT_PORT, Config.MQTT_USER, Config.MQTT_PASS})
                 if (form.containsKey(k)) v.put(k, form.get(k));
             app.cfg.save(v);
             app.configChanged();
@@ -226,6 +226,12 @@ public class ConfigServer extends Thread {
          .append("<textarea id=cameras name=cameras>").append(esc(c.raw(Config.CAMERAS))).append("</textarea>")
          .append("<label>Adres go2rtc (WebRTC Camera / go2rtc, port 1984) – zostaw puste, jeśli nie używasz</label><input name=go2rtc value=\"").append(esc(c.go2rtc())).append("\">")
          .append("<label>Nazwa urządzenia (czujnik w HA: sensor.ha_launcher_").append(esc(c.deviceSlug())).append("_czas_korzystania)</label><input name=device_name value=\"").append(esc(c.raw(Config.DEVICE))).append("\" placeholder=\"").append(esc(android.os.Build.MODEL)).append("\">")
+         .append("<label>Telewizor jako urządzenie w HA (MQTT) – status: ").append(esc(TvEntity.status)).append("</label>")
+         .append("<p class=s>Broker MQTT (np. Mosquitto w HA). Pusty adres = adres Home Assistant. Pusty użytkownik = MQTT wyłączone (wtedy tylko stany przez REST).</p>")
+         .append("<div style='display:flex;gap:8px'><input name=mqtt_host placeholder=\"").append(esc(c.mqttHost())).append("\" value=\"").append(esc(c.raw(Config.MQTT_HOST)))
+         .append("\"><input style='max-width:110px' name=mqtt_port placeholder=1883 value=\"").append(esc(c.raw(Config.MQTT_PORT))).append("\"></div>")
+         .append("<div style='display:flex;gap:8px;margin-top:8px'><input name=mqtt_user placeholder=\"użytkownik MQTT\" value=\"").append(esc(c.mqttUser()))
+         .append("\"><input name=mqtt_pass type=password placeholder=\"").append(c.mqttPass().isEmpty() ? "hasło MQTT" : "••• zapisane – zostaw puste").append("\"></div>")
          .append("<label>Pogoda – miasto (puste = lokalizacja domu z Home Assistant)</label><input name=weather_city value=\"").append(esc(c.weatherName())).append("\" placeholder=\"np. Kraków\">")
          .append("<label>Nazwa zdarzenia powiadomień</label><input name=event value=\"").append(esc(c.event())).append("\">")
          ;

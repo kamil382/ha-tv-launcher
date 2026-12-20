@@ -12,7 +12,7 @@ import java.util.Map;
 
 public class Config {
     public static final String URL = "url", TOKEN = "token", TILES = "tiles", SENSORS = "sensors",
-            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order", NAMES = "names", DEVICE = "device_name", USAGE_KNOWN = "usage_known", W_NAME = "weather_name", W_LAT = "weather_lat", W_LON = "weather_lon", ICONS = "tile_icons", KEEP_CAM = "keep_on_camera", KEEP_HOME = "keep_on_home";
+            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order", NAMES = "names", DEVICE = "device_name", USAGE_KNOWN = "usage_known", W_NAME = "weather_name", W_LAT = "weather_lat", W_LON = "weather_lon", ICONS = "tile_icons", KEEP_CAM = "keep_on_camera", KEEP_HOME = "keep_on_home", MQTT_HOST = "mqtt_host", MQTT_PORT = "mqtt_port", MQTT_USER = "mqtt_user", MQTT_PASS = "mqtt_pass";
 
     private final SharedPreferences p;
 
@@ -87,6 +87,18 @@ public class Config {
     public boolean keepOnHome() { return p.getBoolean(KEEP_HOME, false); }
     public void setKeepOnCamera(boolean v) { p.edit().putBoolean(KEEP_CAM, v).apply(); }
     public void setKeepOnHome(boolean v) { p.edit().putBoolean(KEEP_HOME, v).apply(); }
+
+    // ---------- MQTT ----------
+    public String mqttHost() {
+        String h = p.getString(MQTT_HOST, "").trim();
+        if (!h.isEmpty()) return h;
+        try { return android.net.Uri.parse(url()).getHost(); } catch (Exception e) { return ""; }
+    }
+    public int mqttPort() { try { return Integer.parseInt(p.getString(MQTT_PORT, "1883").trim()); } catch (Exception e) { return 1883; } }
+    public String mqttUser() { return p.getString(MQTT_USER, "").trim(); }
+    public String mqttPass() { return p.getString(MQTT_PASS, ""); }
+    /** MQTT włączone, gdy podano użytkownika (Mosquitto w HA wymaga logowania). */
+    public boolean mqttConfigured() { return !mqttUser().isEmpty() && mqttHost() != null && !mqttHost().isEmpty(); }
 
     public boolean configured() { return !url().isEmpty() && !token().isEmpty(); }
 
@@ -219,7 +231,7 @@ public class Config {
     public void save(Map<String, String> values) {
         SharedPreferences.Editor e = p.edit();
         for (Map.Entry<String, String> v : values.entrySet()) {
-            if (TOKEN.equals(v.getKey()) && v.getValue().trim().isEmpty()) continue; // puste = zostaw stary token
+            if ((TOKEN.equals(v.getKey()) || MQTT_PASS.equals(v.getKey())) && v.getValue().trim().isEmpty()) continue; // puste = zostaw stare
             e.putString(v.getKey(), v.getValue());
         }
         e.apply();

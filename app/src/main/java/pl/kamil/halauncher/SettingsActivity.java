@@ -53,6 +53,7 @@ public class SettingsActivity extends Activity {
         String ip = Ui.localIp();
         col.addView(section("Połączenie"));
         col.addView(info("Home Assistant", c.url() + "   ·   " + App.I.ha.status));
+        col.addView(info("Telewizor w HA (MQTT)", TvEntity.status));
         col.addView(info("go2rtc", c.go2rtc().isEmpty() ? "nie używany" : c.go2rtc()));
         col.addView(info("Strona konfiguracji", "http://" + ip + ":" + ConfigServer.PORT + "   (token, kafelki, kamery)"));
         col.addView(info("Wersja", versionName() + "   ·   by iHomeTech"));

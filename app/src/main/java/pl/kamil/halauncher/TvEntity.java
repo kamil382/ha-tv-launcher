@@ -1,0 +1,378 @@
+package pl.kamil.halauncher;
+
+import android.app.usage.UsageEvents;
+import android.app.usage.UsageStatsManager;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.media.AudioManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Telewizor jako urządzenie w Home Assistant.
+ * MQTT Discovery: aplikacja na ekranie, ekran wł./wył., głośność, wyciszenie, uruchamianie aplikacji,
+ * przyciski Ekran główny / Wstecz / Uśpij. Bez MQTT: stany przez REST + polecenia zdarzeniem tv_launcher_command.
+ */
+public final class TvEntity {
+    private TvEntity() { }
+
+    public static volatile String status = "wyłączone";
+    private static Context ctx;
+    private static final Handler H = new Handler(Looper.getMainLooper());
+    private static final ExecutorService NET = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "tv-entity");
+        t.setDaemon(true);
+        return t;
+    });
+    private static volatile MqttLite mqtt;
+    private static volatile boolean running;
+    private static Thread mqttThread;
+
+    // ostatnio wysłane stany
+    private static String curPkg = "", curLabel = "";
+    private static boolean screenOn = true;
+    private static int volume = -1;
+    private static boolean muted;
+    private static long lastQuery, lastFull;
+    private static Map<String, String> labelToPkg = new LinkedHashMap<>();
+
+    private static String base() { return "halauncher/" + App.I.cfg.deviceSlug(); }
+    private static String node() { return "ha_launcher_" + App.I.cfg.deviceSlug(); }
+
+    // ================= start / stop =================
+
+    public static void start(Context c) {
+        ctx = c.getApplicationContext();
+        if (running) return;
+        running = true;
+        H.post(poll);
+        restartMqtt();
+    }
+
+    public static void stop() {
+        running = false;
+        H.removeCallbacks(poll);
+        MqttLite m = mqtt;
+        if (m != null) NET.execute(m::close);
+    }
+
+    /** Po zmianie ustawień MQTT / nazwy urządzenia. */
+    public static void restartMqtt() {
+        MqttLite m = mqtt;
+        mqtt = null;
+        if (m != null) NET.execute(m::close);
+        if (mqttThread != null) mqttThread.interrupt();
+        lastFull = 0;
+        if (!App.I.cfg.mqttConfigured()) { status = "MQTT nie ustawiony – stany przez REST"; return; }
+        mqttThread = new Thread(TvEntity::mqttLoop, "mqtt");
+        mqttThread.setDaemon(true);
+        mqttThread.start();
+    }
+
+    private static void mqttLoop() {
+        long backoff = 3000;
+        Thread me = Thread.currentThread();
+        while (running && mqttThread == me) {
+            Config c = App.I.cfg;
+            MqttLite m = new MqttLite();
+            try {
+                status = "łączenie z " + c.mqttHost() + "…";
+                m.connect(c.mqttHost(), c.mqttPort(), node() + "_" + Integer.toHexString((int) (Math.random() * 0xFFFF)),
+                        c.mqttUser(), c.mqttPass(), base() + "/status", "offline");
+                mqtt = m;
+                backoff = 3000;
+                status = "połączono z " + c.mqttHost();
+                m.publish(base() + "/status", "online", true);
+                m.subscribe(base() + "/+/set");
+                m.subscribe(base() + "/cmd");
+                lastFull = 0;
+                H.post(() -> { buildAppList(); publishDiscovery(); });
+                // ping co 30 s w osobnym wątku
+                final MqttLite pm = m;
+                Thread pinger = new Thread(() -> {
+                    try { while (mqtt == pm) { Thread.sleep(30_000); pm.ping(); } } catch (Exception ignored) { }
+                }, "mqtt-ping");
+                pinger.setDaemon(true);
+                pinger.start();
+                m.loop((topic, payload) -> H.post(() -> onMqtt(topic, payload)));
+            } catch (Exception e) {
+                status = "MQTT: " + (e.getMessage() != null ? e.getMessage() : e.toString());
+            }
+            if (mqtt == m) mqtt = null;
+            m.close();
+            try { Thread.sleep(backoff); } catch (InterruptedException ie) { return; }
+            backoff = Math.min(backoff * 2, 60_000);
+        }
+    }
+
+    private static void pub(final String topic, final String payload, final boolean retain) {
+        final MqttLite m = mqtt;
+        if (m == null) return;
+        NET.execute(() -> {
+            try { m.publish(topic, payload, retain); } catch (Exception e) { m.close(); }
+        });
+    }
+
+    // ================= discovery =================
+
+    private static void buildAppList() {
+        labelToPkg = new LinkedHashMap<>();
+        for (AppList.Item it : AppList.load(ctx, false)) {
+            String l = it.label;
+            if (labelToPkg.containsKey(l)) l = l + " (" + it.pkg + ")";
+            labelToPkg.put(l, it.pkg);
+        }
+    }
+
+    private static JSONObject device() throws Exception {
+        Config c = App.I.cfg;
+        return new JSONObject()
+                .put("identifiers", new JSONArray().put(node()))
+                .put("name", "TV " + c.deviceName())
+                .put("manufacturer", "iHomeTech")
+                .put("model", "HA TV Launcher (" + Build.MODEL + ")")
+                .put("sw_version", Updater.currentName(ctx));
+    }
+
+    private static JSONObject ent(String name, String id, String icon) throws Exception {
+        JSONObject o = new JSONObject()
+                .put("name", name)
+                .put("unique_id", node() + "_" + id)
+                .put("object_id", node() + "_" + id)
+                .put("availability_topic", base() + "/status")
+                .put("device", device());
+        if (icon != null) o.put("icon", icon);
+        return o;
+    }
+
+    private static void disc(String component, String id, JSONObject cfg) {
+        pub("homeassistant/" + component + "/" + node() + "/" + id + "/config", cfg.toString(), true);
+    }
+
+    private static void publishDiscovery() {
+        try {
+            String b = base();
+            disc("sensor", "aplikacja", ent("Aplikacja", "aplikacja", "mdi:application")
+                    .put("state_topic", b + "/app").put("json_attributes_topic", b + "/app_attr"));
+            disc("binary_sensor", "ekran", ent("Ekran", "ekran", null)
+                    .put("device_class", "power").put("state_topic", b + "/screen")
+                    .put("payload_on", "ON").put("payload_off", "OFF"));
+            JSONArray opts = new JSONArray();
+            for (String l : labelToPkg.keySet()) opts.put(l);
+            disc("select", "uruchom", ent("Uruchom aplikację", "uruchom", "mdi:apps")
+                    .put("command_topic", b + "/app/set").put("state_topic", b + "/app_select").put("options", opts));
+            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            disc("number", "glosnosc", ent("Głośność", "glosnosc", "mdi:volume-high")
+                    .put("command_topic", b + "/volume/set").put("state_topic", b + "/volume")
+                    .put("min", 0).put("max", am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).put("step", 1).put("mode", "slider"));
+            disc("switch", "wycisz", ent("Wyciszenie", "wycisz", "mdi:volume-off")
+                    .put("command_topic", b + "/mute/set").put("state_topic", b + "/mute")
+                    .put("payload_on", "ON").put("payload_off", "OFF"));
+            disc("button", "home", ent("Ekran główny", "home", "mdi:home")
+                    .put("command_topic", b + "/cmd").put("payload_press", "home"));
+            disc("button", "wstecz", ent("Wstecz", "wstecz", "mdi:arrow-left")
+                    .put("command_topic", b + "/cmd").put("payload_press", "back"));
+            disc("button", "usypij", ent("Uśpij", "usypij", "mdi:power-sleep")
+                    .put("command_topic", b + "/cmd").put("payload_press", "sleep"));
+            disc("sensor", "czas", ent("Czas korzystania dziś", "czas", "mdi:television-play")
+                    .put("state_topic", b + "/usage").put("unit_of_measurement", "min")
+                    .put("device_class", "duration").put("state_class", "total_increasing"));
+        } catch (Exception ignored) { }
+        publishAll();
+    }
+
+    // ================= odczyt stanu (co 3 s) =================
+
+    private static final Runnable poll = new Runnable() {
+        @Override public void run() {
+            if (!running) return;
+            try { check(); } catch (Exception ignored) { }
+            H.postDelayed(this, 3000);
+        }
+    };
+
+    private static void check() {
+        boolean changed = false;
+        // ekran
+        PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+        boolean on = pm.isInteractive();
+        if (on != screenOn) { screenOn = on; changed = true; }
+        // aplikacja na wierzchu
+        String pkg = foregroundPackage();
+        if (pkg != null && !pkg.equals(curPkg)) {
+            curPkg = pkg;
+            curLabel = labelOf(pkg);
+            changed = true;
+        }
+        // głośność
+        AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        int vol = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+        boolean mute = Build.VERSION.SDK_INT >= 23 && am.isStreamMute(AudioManager.STREAM_MUSIC);
+        if (vol != volume || mute != muted) { volume = vol; muted = mute; changed = true; }
+
+        long now = System.currentTimeMillis();
+        if (changed || now - lastFull > 60_000) publishAll();
+    }
+
+    private static String foregroundPackage() {
+        if (!UsageTracker.hasPermission(ctx)) return null;
+        long now = System.currentTimeMillis();
+        long from = lastQuery == 0 ? now - 6 * 3600_000L : lastQuery - 2000;
+        lastQuery = now;
+        String found = null;
+        try {
+            UsageStatsManager usm = (UsageStatsManager) ctx.getSystemService(Context.USAGE_STATS_SERVICE);
+            UsageEvents ev = usm.queryEvents(from, now);
+            UsageEvents.Event e = new UsageEvents.Event();
+            while (ev.hasNextEvent()) {
+                ev.getNextEvent(e);
+                if (e.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND) found = e.getPackageName();
+            }
+        } catch (Exception ignored) { }
+        return found;
+    }
+
+    private static String labelOf(String pkg) {
+        if (pkg.equals(ctx.getPackageName())) return "Ekran główny";
+        try {
+            android.content.pm.PackageManager pm = ctx.getPackageManager();
+            return String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)));
+        } catch (Exception e) {
+            return pkg;
+        }
+    }
+
+    private static void publishAll() {
+        lastFull = System.currentTimeMillis();
+        final String label = curLabel.isEmpty() ? "nieznana" : curLabel;
+        final boolean scr = screenOn;
+        if (mqtt != null) {
+            String b = base();
+            pub(b + "/app", scr ? label : "wyłączony", true);
+            try {
+                pub(b + "/app_attr", new JSONObject().put("pakiet", curPkg).put("urzadzenie", App.I.cfg.deviceName()).toString(), true);
+            } catch (Exception ignored) { }
+            if (labelToPkg.containsKey(curLabel)) pub(b + "/app_select", curLabel, true);
+            pub(b + "/screen", scr ? "ON" : "OFF", true);
+            if (volume >= 0) pub(b + "/volume", String.valueOf(volume), true);
+            pub(b + "/mute", muted ? "ON" : "OFF", true);
+            NET.execute(() -> {
+                long total = UsageTracker.totalMs(UsageTracker.today(ctx)) / 60000;
+                MqttLite m = mqtt;
+                if (m != null) try { m.publish(base() + "/usage", String.valueOf(total), true); } catch (Exception ignored) { }
+            });
+        } else if (App.I.cfg.configured()) {
+            // bez MQTT: same stany przez REST
+            try {
+                String dev = App.I.cfg.deviceSlug();
+                App.I.ha.postState("sensor.ha_launcher_" + dev + "_aplikacja", new JSONObject()
+                        .put("state", scr ? label : "wyłączony")
+                        .put("attributes", new JSONObject().put("pakiet", curPkg).put("icon", "mdi:application")
+                                .put("friendly_name", "TV " + App.I.cfg.deviceName() + " – aplikacja")));
+                App.I.ha.postState("binary_sensor.ha_launcher_" + dev + "_ekran", new JSONObject()
+                        .put("state", scr ? "on" : "off")
+                        .put("attributes", new JSONObject().put("device_class", "power")
+                                .put("friendly_name", "TV " + App.I.cfg.deviceName() + " – ekran")));
+            } catch (Exception ignored) { }
+        }
+    }
+
+    // ================= polecenia =================
+
+    private static void onMqtt(String topic, String payload) {
+        String b = base();
+        if (topic.equals(b + "/app/set")) command("open_app", payload);
+        else if (topic.equals(b + "/volume/set")) command("volume", payload);
+        else if (topic.equals(b + "/mute/set")) command("mute", payload);
+        else if (topic.equals(b + "/cmd")) command(payload.trim(), null);
+    }
+
+    /** Wspólne dla MQTT i zdarzenia HA tv_launcher_command. */
+    public static void command(String cmd, String value) {
+        if (ctx == null || cmd == null) return;
+        try {
+            switch (cmd) {
+                case "open_app": openApp(value); break;
+                case "home":
+                    ctx.startActivity(new Intent(ctx, MainActivity.class)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+                    break;
+                case "back": global(1); break;              // GLOBAL_ACTION_BACK
+                case "sleep": global(8); break;             // GLOBAL_ACTION_LOCK_SCREEN
+                case "volume": {
+                    AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                    int v = (int) Math.round(Double.parseDouble(value));
+                    am.setStreamVolume(AudioManager.STREAM_MUSIC, v, AudioManager.FLAG_SHOW_UI);
+                    break;
+                }
+                case "volume_up": case "volume_down": {
+                    AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                    am.adjustStreamVolume(AudioManager.STREAM_MUSIC,
+                            cmd.equals("volume_up") ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI);
+                    break;
+                }
+                case "mute": {
+                    AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                    boolean on = value == null || value.equalsIgnoreCase("ON") || value.equals("true") || value.equals("1");
+                    if (Build.VERSION.SDK_INT >= 23)
+                        am.adjustStreamVolume(AudioManager.STREAM_MUSIC, on ? AudioManager.ADJUST_MUTE : AudioManager.ADJUST_UNMUTE, 0);
+                    break;
+                }
+            }
+        } catch (Exception e) {
+            Toast.makeText(ctx, "Polecenie z HA nie powiodło się: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        }
+        H.postDelayed(() -> { try { check(); publishAll(); } catch (Exception ignored) { } }, 1500);
+    }
+
+    private static void openApp(String nameOrPkg) {
+        if (nameOrPkg == null) return;
+        if (labelToPkg.isEmpty()) buildAppList();
+        String pkg = labelToPkg.get(nameOrPkg);
+        if (pkg == null) for (Map.Entry<String, String> e : labelToPkg.entrySet())
+            if (e.getKey().equalsIgnoreCase(nameOrPkg) || e.getValue().equals(nameOrPkg)) pkg = e.getValue();
+        if (pkg == null) pkg = nameOrPkg;
+        if (pkg.equals(ctx.getPackageName())) { command("home", null); return; }
+        Intent i = ctx.getPackageManager().getLeanbackLaunchIntentForPackage(pkg);
+        if (i == null) i = ctx.getPackageManager().getLaunchIntentForPackage(pkg);
+        if (i == null) { Toast.makeText(ctx, "Nie znaleziono aplikacji: " + nameOrPkg, Toast.LENGTH_SHORT).show(); return; }
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        ctx.startActivity(i);
+    }
+
+    private static void global(int action) {
+        HomeWatcher hw = HomeWatcher.instance;
+        if (hw == null) {
+            Toast.makeText(ctx, "To polecenie wymaga usługi „HA Launcher – przycisk Home” w Ułatwieniach dostępu",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        hw.performGlobalAction(action);
+    }
+
+    public static List<String> entityHints() {
+        List<String> l = new ArrayList<>();
+        String n = node();
+        l.add("sensor." + n + "_aplikacja");
+        l.add("binary_sensor." + n + "_ekran");
+        l.add("select." + n + "_uruchom");
+        l.add("number." + n + "_glosnosc");
+        l.add("switch." + n + "_wycisz");
+        l.add("button." + n + "_home / _wstecz / _usypij");
+        return l;
+    }
+}

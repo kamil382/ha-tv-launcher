@@ -56,7 +56,7 @@ public class HaClient {
 
     private WebSocket ws;
     private volatile int gen;
-    private volatile int subEntitiesId = -1, subNotifyId = -1;
+    private volatile int subEntitiesId = -1, subNotifyId = -1, subCmdId = -1;
     private long backoff = 2000;
 
     public HaClient(Context c, Config cfg) {
@@ -150,6 +150,14 @@ public class HaClient {
                 if (id == subEntitiesId) {
                     applyCompressed(ev);
                     fireStates();
+                } else if (id == subCmdId) {
+                    JSONObject d = ev.optJSONObject("data");
+                    if (d == null) break;
+                    String dev = d.optString("device", "");
+                    if (!dev.isEmpty() && !dev.equalsIgnoreCase(cfg.deviceName()) && !dev.equalsIgnoreCase(cfg.deviceSlug())) break;
+                    final String cmd = d.optString("command", "");
+                    final String val = d.has("value") ? d.optString("value") : d.optString("app", null);
+                    main.post(() -> TvEntity.command(cmd, val));
                 } else if (id == subNotifyId) {
                     JSONObject d = ev.optJSONObject("data");
                     if (d == null) d = new JSONObject();
@@ -195,6 +203,9 @@ public class HaClient {
         subNotifyId = ids.getAndIncrement();
         w.send(new JSONObject().put("id", subNotifyId).put("type", "subscribe_events")
                 .put("event_type", cfg.event()).toString());
+        subCmdId = ids.getAndIncrement();
+        w.send(new JSONObject().put("id", subCmdId).put("type", "subscribe_events")
+                .put("event_type", "tv_launcher_command").toString());
     }
 
     /** Format "compressed state" z subscribe_entities: a = dodane, c = zmiany (+/-), r = usunięte. */

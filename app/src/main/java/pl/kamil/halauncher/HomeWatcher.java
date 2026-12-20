@@ -17,12 +17,14 @@ import java.util.Set;
  * zmienić domyślnego: kiedy na pierwszy plan wchodzi inny launcher – otwiera HA Launcher.
  */
 public class HomeWatcher extends AccessibilityService {
+    public static volatile HomeWatcher instance;
     private final Set<String> otherHomes = new HashSet<>();
     private long lastLaunch;
 
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
+        instance = this;
         refreshHomes();
     }
 
@@ -60,6 +62,12 @@ public class HomeWatcher extends AccessibilityService {
 
     @Override
     public void onInterrupt() { }
+
+    @Override
+    public void onDestroy() {
+        if (instance == this) instance = null;
+        super.onDestroy();
+    }
 
     public static boolean isEnabled(Context c) {
         String list = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
