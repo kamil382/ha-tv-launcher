@@ -12,7 +12,7 @@ import java.util.Map;
 
 public class Config {
     public static final String URL = "url", TOKEN = "token", TILES = "tiles", SENSORS = "sensors",
-            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order", NAMES = "names", DEVICE = "device_name", USAGE_KNOWN = "usage_known";
+            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order", NAMES = "names", DEVICE = "device_name", USAGE_KNOWN = "usage_known", W_NAME = "weather_name", W_LAT = "weather_lat", W_LON = "weather_lon";
 
     private final SharedPreferences p;
 
@@ -66,6 +66,20 @@ public class Config {
     public void setUsageKnown(org.json.JSONObject o) {
         p.edit().putString(USAGE_KNOWN, o.toString()).apply();
     }
+
+    public boolean weatherCustom() { return !p.getString(W_NAME, "").isEmpty(); }
+    public String weatherName() { return p.getString(W_NAME, ""); }
+    public double weatherLat() { try { return Double.parseDouble(p.getString(W_LAT, "0")); } catch (Exception e) { return 0; } }
+    public double weatherLon() { try { return Double.parseDouble(p.getString(W_LON, "0")); } catch (Exception e) { return 0; } }
+
+    /** name == null → lokalizacja z Home Assistant. */
+    public void setWeatherPlace(String name, double lat, double lon) {
+        weatherVersion++;
+        p.edit().putString(W_NAME, name == null ? "" : name)
+                .putString(W_LAT, String.valueOf(lat)).putString(W_LON, String.valueOf(lon)).apply();
+    }
+
+    public static volatile int weatherVersion;
 
     public boolean configured() { return !url().isEmpty() && !token().isEmpty(); }
 

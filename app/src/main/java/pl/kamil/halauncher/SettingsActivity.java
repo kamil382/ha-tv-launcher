@@ -26,7 +26,7 @@ public class SettingsActivity extends Activity {
     private static final int BG = 0xFF0F151B, CARD = 0xFF1E2934, GREY = 0xFF8B98A5, ON = 0xFF5BD18B;
 
     private LinearLayout appsBox;
-    private TextView counter, updStatus, updBtn;
+    private TextView counter, updStatus, updBtn, weatherStatus;
     private Updater.Release latest;
     private boolean busy;
     private final List<Row> rows = new ArrayList<>();
@@ -56,6 +56,21 @@ public class SettingsActivity extends Activity {
         col.addView(info("go2rtc", c.go2rtc().isEmpty() ? "nie używany" : c.go2rtc()));
         col.addView(info("Strona konfiguracji", "http://" + ip + ":" + ConfigServer.PORT + "   (token, kafelki, kamery)"));
         col.addView(info("Wersja", versionName() + "   ·   by iHomeTech"));
+
+        // --- pogoda
+        col.addView(section("Pogoda"));
+        weatherStatus = Ui.text(this, "", 15, Color.WHITE, false);
+        weatherStatus.setPadding(0, 0, 0, dp(10));
+        col.addView(weatherStatus);
+        LinearLayout wb = new LinearLayout(this);
+        wb.setClipChildren(false);
+        wb.addView(button("Zmień lokalizację", v -> askCity()), btnLp());
+        wb.addView(button("Lokalizacja z Home Assistant", v -> {
+            App.I.cfg.setWeatherPlace(null, 0, 0);
+            refreshWeatherStatus();
+        }), btnLp());
+        col.addView(wb);
+        refreshWeatherStatus();
 
         // --- czas korzystania
         col.addView(section("Czas korzystania dziś"));
@@ -470,6 +485,51 @@ public class SettingsActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         refreshPerms();
+    }
+
+    private void refreshWeatherStatus() {
+        Config c = App.I.cfg;
+        String loc = c.weatherCustom() ? c.weatherName() : "z Home Assistant (lokalizacja domu)";
+        weatherStatus.setText("Lokalizacja: " + loc + "   ·   sprawdzam…");
+        Weather.fetch((w, err) -> {
+            if (w == null) weatherStatus.setText("Lokalizacja: " + loc + "   ·   błąd: " + err);
+            else weatherStatus.setText("Lokalizacja: " + loc + "   ·   teraz " + Weather.icon(w.code) + " "
+                    + Weather.fmtTemp(w.temp) + ", " + Weather.desc(w.code) + ", wiatr " + Math.round(w.wind) + " km/h");
+        });
+    }
+
+    private void askCity() {
+        final android.widget.EditText et = new android.widget.EditText(this);
+        et.setHint("np. Kraków");
+        et.setSingleLine(true);
+        android.widget.FrameLayout wrap = new android.widget.FrameLayout(this);
+        wrap.setPadding(dp(24), dp(8), dp(24), 0);
+        wrap.addView(et);
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Miasto dla pogody")
+                .setView(wrap)
+                .setPositiveButton("Szukaj", (d, w) -> {
+                    String q = et.getText().toString().trim();
+                    if (q.isEmpty()) return;
+                    weatherStatus.setText("Szukam „" + q + "”…");
+                    Weather.search(q, (places, err) -> {
+                        if (places.isEmpty()) { weatherStatus.setText("Nie znaleziono: " + err); return; }
+                        String[] labels = new String[places.size()];
+                        for (int i = 0; i < labels.length; i++) labels[i] = places.get(i).label;
+                        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                                .setTitle("Wybierz miejscowość")
+                                .setItems(labels, (d2, which) -> {
+                                    Weather.Place p = places.get(which);
+                                    App.I.cfg.setWeatherPlace(p.name, p.lat, p.lon);
+                                    refreshWeatherStatus();
+                                })
+                                .setNegativeButton("Anuluj", null)
+                                .show();
+                    });
+                })
+                .setNegativeButton("Anuluj", null)
+                .show();
+        et.requestFocus();
     }
 
     private void loadUsage() {

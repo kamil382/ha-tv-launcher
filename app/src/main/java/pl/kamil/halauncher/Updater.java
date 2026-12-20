@@ -40,7 +40,7 @@ public final class Updater {
     public static volatile int latestCode;
 
     private static final Handler H = new Handler(Looper.getMainLooper());
-    private static final OkHttpClient HTTP = new OkHttpClient.Builder()
+    static final OkHttpClient HTTP = new OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .build();

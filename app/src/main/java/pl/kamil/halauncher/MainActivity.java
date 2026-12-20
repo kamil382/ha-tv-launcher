@@ -47,7 +47,9 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     private final Handler h = new Handler(Looper.getMainLooper());
     private HaClient ha;
 
-    private TextView clock, date, status, hint;
+    private TextView clock, date, status, hint, weather;
+    private long weatherAt;
+    private int weatherVersionShown = -1;
     private LinearLayout sensorsRow, tilesRow, camsRow, notifyBox;
     private View tilesSection, camsSection, appsSection;
     private LinearLayout mainCol;
@@ -69,6 +71,8 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             Date d = new Date();
             clock.setText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(d));
             date.setText(new SimpleDateFormat("EEEE, d MMMM", new Locale("pl", "PL")).format(d));
+            if (System.currentTimeMillis() - weatherAt > 15 * 60_000 || weatherVersionShown != Config.weatherVersion)
+                refreshWeather();
             h.postDelayed(this, 10_000);
         }
     };
@@ -181,6 +185,9 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         status = Ui.text(this, "", 14, GREY, false);
         header.addView(clock);
         header.addView(date);
+        weather = Ui.text(this, "", 20, Color.WHITE, false);
+        weather.setPadding(dp(32), 0, 0, 0);
+        header.addView(weather);
         header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         header.addView(status);
         col.addView(header);
@@ -241,6 +248,20 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         int base = mainCol.indexOfChild(hintAnchor) + 1;
         int i = 0;
         for (String k : App.I.cfg.sections()) mainCol.addView(map.get(k), base + i++);
+    }
+
+    private void refreshWeather() {
+        weatherAt = System.currentTimeMillis();
+        weatherVersionShown = Config.weatherVersion;
+        Weather.fetch((w, err) -> {
+            if (w == null) {
+                weatherAt = System.currentTimeMillis() - 13 * 60_000; // spróbuj ponownie za ~2 min
+                if (Weather.last == null) weather.setText("");
+                return;
+            }
+            weather.setText(Weather.icon(w.code) + "  " + Weather.fmtTemp(w.temp) + "   "
+                    + Weather.fmtTemp(w.tMax) + " / " + Weather.fmtTemp(w.tMin) + "   " + w.place);
+        });
     }
 
     private TextView title(String s) {

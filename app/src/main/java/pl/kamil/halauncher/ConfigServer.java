@@ -89,6 +89,16 @@ public class ConfigServer extends Thread {
         if ("POST".equals(method) && path.startsWith("/save")) {
             String bodyStr = new String(body, 0, off, StandardCharsets.UTF_8);
             Map<String, String> form = parseForm(bodyStr);
+            if (form.containsKey("weather_city")) {
+                String city = form.get("weather_city").trim();
+                if (city.isEmpty()) app.cfg.setWeatherPlace(null, 0, 0);
+                else if (!city.equals(app.cfg.weatherName())) {
+                    try {
+                        java.util.List<Weather.Place> pl = Weather.searchSync(city);
+                        if (!pl.isEmpty()) app.cfg.setWeatherPlace(pl.get(0).name, pl.get(0).lat, pl.get(0).lon);
+                    } catch (Exception ignored) { }
+                }
+            }
             if (form.containsKey("names_form")) {
                 for (String k : app.cfg.nameableKeys()) {
                     String v = form.get("n|" + k);
@@ -206,6 +216,7 @@ public class ConfigServer extends Thread {
          .append("<textarea id=cameras name=cameras>").append(esc(c.raw(Config.CAMERAS))).append("</textarea>")
          .append("<label>Adres go2rtc (WebRTC Camera / go2rtc, port 1984) – zostaw puste, jeśli nie używasz</label><input name=go2rtc value=\"").append(esc(c.go2rtc())).append("\">")
          .append("<label>Nazwa urządzenia (czujnik w HA: sensor.ha_launcher_").append(esc(c.deviceSlug())).append("_czas_korzystania)</label><input name=device_name value=\"").append(esc(c.raw(Config.DEVICE))).append("\" placeholder=\"").append(esc(android.os.Build.MODEL)).append("\">")
+         .append("<label>Pogoda – miasto (puste = lokalizacja domu z Home Assistant)</label><input name=weather_city value=\"").append(esc(c.weatherName())).append("\" placeholder=\"np. Kraków\">")
          .append("<label>Nazwa zdarzenia powiadomień</label><input name=event value=\"").append(esc(c.event())).append("\">")
          ;
         // własne nazwy
