@@ -349,6 +349,24 @@ public class HaClient {
         } catch (Exception ignored) { }
     }
 
+    /** Historia encji z HA (REST /api/history/period). Synchronicznie – tylko z wątku tła. */
+    public JSONArray fetchHistory(String entityId, String startIso, String endIso) {
+        if (!cfg.configured()) return null;
+        try {
+            String url = cfg.url() + "/api/history/period/" + java.net.URLEncoder.encode(startIso, "UTF-8")
+                    + "?filter_entity_id=" + entityId + "&minimal_response&no_attributes&end_time="
+                    + java.net.URLEncoder.encode(endIso, "UTF-8");
+            Request req = new Request.Builder().url(url).header("Authorization", "Bearer " + cfg.token()).build();
+            OkHttpClient slow = rest.newBuilder().readTimeout(40, TimeUnit.SECONDS).callTimeout(60, TimeUnit.SECONDS).build();
+            try (Response r = slow.newCall(req).execute()) {
+                if (!r.isSuccessful() || r.body() == null) return null;
+                return new JSONArray(r.body().string());
+            }
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     /** Synchronicznie – tylko z wątku tła (strona konfiguracji). */
     public JSONArray fetchAllStates() {
         if (!cfg.configured()) return null;

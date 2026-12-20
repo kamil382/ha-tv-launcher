@@ -201,7 +201,10 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         sensorsRow.setPadding(0, dp(10), 0, dp(4));
         HorizontalScrollView sh = new HorizontalScrollView(this);
         sh.setHorizontalScrollBarEnabled(false);
-        sh.setFocusable(false);
+        sh.setClipChildren(false);
+        sh.setClipToPadding(false);
+        sh.setPadding(dp(4), dp(4), dp(4), dp(4));
+        sensorsRow.setClipChildren(false);
         sh.addView(sensorsRow);
         col.addView(sh);
 
@@ -358,6 +361,10 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             });
 
             v.setOnClickListener(x -> ha.toggle(id));
+            v.setOnLongClickListener(x -> {
+                startActivity(new Intent(this, HistoryActivity.class).putExtra("id", id));
+                return true;
+            });
             tilesRow.addView(v, rowLp(124, 150));
             tiles.put(id, t);
         }
@@ -388,6 +395,9 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             card.addView(texts);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
             lp.setMargins(0, 0, dp(12), 0);
+            Ui.focusable(card, ch.bg);
+            final String sid = id;
+            card.setOnClickListener(x -> startActivity(new Intent(this, HistoryActivity.class).putExtra("id", sid)));
             sensorsRow.addView(card, lp);
             sensors.put(id, ch);
         }
