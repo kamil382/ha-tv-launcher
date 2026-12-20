@@ -12,7 +12,7 @@ import java.util.Map;
 
 public class Config {
     public static final String URL = "url", TOKEN = "token", TILES = "tiles", SENSORS = "sensors",
-            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order", NAMES = "names", DEVICE = "device_name", USAGE_KNOWN = "usage_known", W_NAME = "weather_name", W_LAT = "weather_lat", W_LON = "weather_lon", ICONS = "tile_icons";
+            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order", NAMES = "names", DEVICE = "device_name", USAGE_KNOWN = "usage_known", W_NAME = "weather_name", W_LAT = "weather_lat", W_LON = "weather_lon", ICONS = "tile_icons", KEEP_CAM = "keep_on_camera", KEEP_HOME = "keep_on_home";
 
     private final SharedPreferences p;
 
@@ -80,6 +80,13 @@ public class Config {
     }
 
     public static volatile int weatherVersion;
+
+    /** Nie wygaszaj ekranu, gdy kamera jest na pełnym ekranie / w okienku PiP. */
+    public boolean keepOnCamera() { return p.getBoolean(KEEP_CAM, true); }
+    /** Nie wygaszaj ekranu na ekranie głównym, gdy są na nim kamery. */
+    public boolean keepOnHome() { return p.getBoolean(KEEP_HOME, false); }
+    public void setKeepOnCamera(boolean v) { p.edit().putBoolean(KEEP_CAM, v).apply(); }
+    public void setKeepOnHome(boolean v) { p.edit().putBoolean(KEEP_HOME, v).apply(); }
 
     public boolean configured() { return !url().isEmpty() && !token().isEmpty(); }
 

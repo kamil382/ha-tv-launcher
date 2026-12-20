@@ -139,6 +139,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         grabber.start();
         if (appsVersionShown != Config.appsVersion) loadApps();
         if (layoutShown != Config.layoutVersion) applySectionOrder();
+        applyKeepScreen();
     }
 
     @Override
@@ -249,6 +250,14 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         int base = mainCol.indexOfChild(hintAnchor) + 1;
         int i = 0;
         for (String k : App.I.cfg.sections()) mainCol.addView(map.get(k), base + i++);
+    }
+
+    /** Opcja: nie wygaszaj ekranu głównego, gdy są na nim kamery. */
+    private void applyKeepScreen() {
+        if (App.I.cfg.keepOnHome() && !cams.isEmpty())
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else
+            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     private void refreshWeather() {
@@ -402,6 +411,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         tilesSection.setVisibility(tiles.isEmpty() ? View.GONE : View.VISIBLE);
         camsSection.setVisibility(cams.isEmpty() ? View.GONE : View.VISIBLE);
         grabber.setTargets(grabs);
+        applyKeepScreen();
         if (App.uiVisible) grabber.start();
         updateHint();
         onStates();

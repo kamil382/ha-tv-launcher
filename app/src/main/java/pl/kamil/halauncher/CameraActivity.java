@@ -121,6 +121,8 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
     @Override
     protected void onResume() {
         super.onResume();
+        if (App.I.cfg.keepOnCamera()) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         active = true;
         Bg.activePlayers++;
         prepared = false;

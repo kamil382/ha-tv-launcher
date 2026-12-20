@@ -99,6 +99,10 @@ public class ConfigServer extends Thread {
                     } catch (Exception ignored) { }
                 }
             }
+            if (form.containsKey("keep_form")) {
+                app.cfg.setKeepOnCamera(form.containsKey("keep_cam"));
+                app.cfg.setKeepOnHome(form.containsKey("keep_home"));
+            }
             if (form.containsKey("icons_form")) {
                 for (String id : app.cfg.list(Config.TILES)) {
                     String v = form.get("i|" + id);
@@ -225,6 +229,12 @@ public class ConfigServer extends Thread {
          .append("<label>Pogoda – miasto (puste = lokalizacja domu z Home Assistant)</label><input name=weather_city value=\"").append(esc(c.weatherName())).append("\" placeholder=\"np. Kraków\">")
          .append("<label>Nazwa zdarzenia powiadomień</label><input name=event value=\"").append(esc(c.event())).append("\">")
          ;
+        // wygaszacz
+        h.append("<label>Wygaszacz ekranu</label><input type=hidden name=keep_form value=1>")
+         .append("<label class=app><input type=checkbox name=keep_cam").append(c.keepOnCamera() ? " checked" : "")
+         .append("> Nie wygaszaj, gdy kamera jest otwarta (pełny ekran / okienko PiP)</label>")
+         .append("<label class=app><input type=checkbox name=keep_home").append(c.keepOnHome() ? " checked" : "")
+         .append("> Nie wygaszaj na ekranie głównym, gdy są na nim kamery</label>");
         // ikony kafelków
         java.util.List<String> tileIds = c.list(Config.TILES);
         if (!tileIds.isEmpty()) {

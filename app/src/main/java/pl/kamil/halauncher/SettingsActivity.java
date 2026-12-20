@@ -89,6 +89,13 @@ public class SettingsActivity extends Activity {
         col.addView(sectionsBox);
         buildSections();
 
+        // --- wygaszacz
+        col.addView(section("Wygaszacz ekranu"));
+        col.addView(toggleRow("Nie wygaszaj, gdy kamera jest otwarta", "pełny ekran kamery lub okienko w rogu (PiP)",
+                () -> App.I.cfg.keepOnCamera(), v -> App.I.cfg.setKeepOnCamera(v)));
+        col.addView(toggleRow("Nie wygaszaj na ekranie głównym z kamerami", "gdy w launcherze widać miniatury kamer",
+                () -> App.I.cfg.keepOnHome(), v -> App.I.cfg.setKeepOnHome(v)));
+
         // --- ikony kafelków
         col.addView(section("Ikony kafelków"));
         col.addView(Ui.text(this, "OK – wybierz ikonę (światło, gniazdko, roleta, brama…)", 14, GREY, false));
@@ -292,6 +299,25 @@ public class SettingsActivity extends Activity {
         }
         refresh();
         if (!rows.isEmpty()) appsBox.getChildAt(0).requestFocus();
+    }
+
+    private interface BoolGet { boolean get(); }
+    private interface BoolSet { void set(boolean v); }
+
+    private View toggleRow(String title, String desc, final BoolGet get, final BoolSet set) {
+        final TextView status = Ui.text(this, "", 15, Color.WHITE, false);
+        final TextView[] btn = new TextView[1];
+        final Runnable refresh = () -> {
+            boolean on = get.get();
+            status.setText(on ? "\u2714 włączone" : "\u2716 wyłączone");
+            status.setTextColor(on ? ON : GREY);
+            btn[0].setText(on ? "Wyłącz" : "Włącz");
+        };
+        btn[0] = button("", v -> { set.set(!get.get()); });
+        btn[0].setOnClickListener(v -> { set.set(!get.get()); refresh.run(); });
+        View row = permRow(title, desc, status, btn[0]);
+        refresh.run();
+        return row;
     }
 
     private void buildIcons() {

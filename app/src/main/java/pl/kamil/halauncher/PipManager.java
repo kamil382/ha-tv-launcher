@@ -126,6 +126,7 @@ public final class PipManager {
                         | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                 PixelFormat.TRANSLUCENT);
         // sloty: 0 prawy dół, 1 prawa góra, 2 lewy dół, 3 lewa góra
+        if (App.I.cfg.keepOnCamera()) lp.flags |= WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON; // bez wygaszacza
         lp.gravity = (w.slot % 2 == 0 ? Gravity.BOTTOM : Gravity.TOP) | (w.slot < 2 ? Gravity.END : Gravity.START);
         lp.x = Ui.dp(c, 24);
         lp.y = Ui.dp(c, 24);
