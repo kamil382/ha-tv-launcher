@@ -84,6 +84,41 @@ public final class Ui {
         return "IP-telewizora";
     }
 
+    /** „5452 W” → liczba duża, jednostka mniejsza i szara. */
+    public static CharSequence valueSpan(String text) {
+        if (text == null) return "";
+        int sp = text.lastIndexOf(' ');
+        if (sp <= 0 || sp == text.length() - 1) return text;
+        String num = text.substring(0, sp);
+        try { Double.parseDouble(num.replace(',', '.')); } catch (Exception e) { return text; }
+        android.text.SpannableString ss = new android.text.SpannableString(text);
+        ss.setSpan(new android.text.style.RelativeSizeSpan(0.65f), sp, text.length(), 0);
+        ss.setSpan(new android.text.style.ForegroundColorSpan(0xFF9AA7B4), sp, text.length(), 0);
+        ss.setSpan(new android.text.style.StyleSpan(Typeface.NORMAL), sp, text.length(), 0);
+        return ss;
+    }
+
+    /** Kolor ikony czujnika wg rodzaju i stanu. */
+    public static int sensorColor(String id, String s, JSONObject a) {
+        if (s == null || "unavailable".equals(s) || "unknown".equals(s)) return 0xFF5C6670;
+        if (id.startsWith("binary_sensor.") || id.startsWith("input_boolean.") || id.startsWith("switch.") || id.startsWith("light."))
+            return isOn(s) ? 0xFFFFC14D : 0xFF7F8A95;
+        String dc = a.optString("device_class", "");
+        String icon = a.optString("icon", "") + " " + TileIcon.auto(id, a);
+        switch (dc) {
+            case "temperature": return 0xFFFF8A50;
+            case "humidity": case "moisture": return 0xFF4FC3F7;
+            case "battery": {
+                try { return Double.parseDouble(s) < 20 ? 0xFFFF5C5C : 0xFF66D17A; } catch (Exception e) { return 0xFF66D17A; }
+            }
+            case "power": case "energy": case "current": case "voltage": return 0xFFFFC14D;
+        }
+        if (icon.contains("solar")) return 0xFFFFC14D;
+        if (icon.contains("fire")) return 0xFFFF8A50;
+        if (icon.contains("battery")) return 0xFF66D17A;
+        return 0xFF41BDF5;
+    }
+
     // ---------- teksty stanów ----------
 
     public static boolean isOn(String s) {

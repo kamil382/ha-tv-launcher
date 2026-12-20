@@ -104,7 +104,9 @@ public class ConfigServer extends Thread {
                 app.cfg.setKeepOnHome(form.containsKey("keep_home"));
             }
             if (form.containsKey("icons_form")) {
-                for (String id : app.cfg.list(Config.TILES)) {
+                java.util.List<String> iconIds = new java.util.ArrayList<>(app.cfg.list(Config.TILES));
+                iconIds.addAll(app.cfg.list(Config.SENSORS));
+                for (String id : iconIds) {
                     String v = form.get("i|" + id);
                     if (v != null) app.cfg.setTileIcon(id, v);
                 }
@@ -242,9 +244,10 @@ public class ConfigServer extends Thread {
          .append("<label class=app><input type=checkbox name=keep_home").append(c.keepOnHome() ? " checked" : "")
          .append("> Nie wygaszaj na ekranie głównym, gdy są na nim kamery</label>");
         // ikony kafelków
-        java.util.List<String> tileIds = c.list(Config.TILES);
+        java.util.List<String> tileIds = new java.util.ArrayList<>(c.list(Config.TILES));
+        for (String sid : c.list(Config.SENSORS)) if (!tileIds.contains(sid)) tileIds.add(sid);
         if (!tileIds.isEmpty()) {
-            h.append("<label>Ikony kafelków</label><p class=s>„automatyczna” = ikona z Home Assistant albo wg typu urządzenia.</p>")
+            h.append("<label>Ikony kafelków i czujników</label><p class=s>„automatyczna” = ikona z Home Assistant albo wg typu urządzenia.</p>")
              .append("<input type=hidden name=icons_form value=1>");
             for (String id : tileIds) {
                 Icons.Icon cur = TileIcon.resolve(id, app.ha.state(id), app.ha.attrs(id));

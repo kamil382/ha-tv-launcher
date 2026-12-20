@@ -60,7 +60,8 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     private GridLayout appsGrid;
 
     private final Map<String, Tile> tiles = new HashMap<>();
-    private final Map<String, TextView> sensors = new HashMap<>();
+    private final Map<String, Chip> sensors = new HashMap<>();
+    private static class Chip { ImageView icon; TextView name, value; GradientDrawable bg; }
     private final Map<CamSrc, ImageView> cams = new HashMap<>();
     private final Map<CamSrc, TextView> camLabels = new HashMap<>();
     private final RtspGrabber grabber = new RtspGrabber();
@@ -362,13 +363,33 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         }
 
         for (String id : c.list(Config.SENSORS)) {
-            TextView t = Ui.text(this, "", 15, 0xFFE6EDF3, false);
-            t.setBackground(Ui.rounded(this, 0xFF18212A, 18));
-            t.setPadding(dp(14), dp(7), dp(14), dp(7));
+            // karta czujnika: ikona + mała nazwa + duża wartość
+            Chip ch = new Chip();
+            LinearLayout card = new LinearLayout(this);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            ch.bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF1C2732, 0xFF151D25});
+            ch.bg.setCornerRadius(dp(16));
+            ch.bg.setStroke(dp(1), 0x22FFFFFF);
+            card.setBackground(ch.bg);
+            card.setPadding(dp(14), dp(10), dp(18), dp(10));
+            ch.icon = new ImageView(this);
+            ch.icon.setImageResource(R.drawable.mdi_home);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(30), dp(30));
+            ilp.setMargins(0, 0, dp(12), 0);
+            card.addView(ch.icon, ilp);
+            LinearLayout texts = new LinearLayout(this);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            ch.name = Ui.text(this, "", 12, 0xFF8B98A5, false);
+            ch.name.setSingleLine(true);
+            ch.value = Ui.text(this, "…", 20, Color.WHITE, true);
+            ch.value.setSingleLine(true);
+            texts.addView(ch.name);
+            texts.addView(ch.value);
+            card.addView(texts);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-            lp.setMargins(0, 0, dp(10), 0);
-            sensorsRow.addView(t, lp);
-            sensors.put(id, t);
+            lp.setMargins(0, 0, dp(12), 0);
+            sensorsRow.addView(card, lp);
+            sensors.put(id, ch);
         }
 
         if (c.cameras().size() >= 2) {
@@ -477,9 +498,15 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             t.icon.setColorFilter(tint);
             t.state.setTextColor(stateColor);
         }
-        for (Map.Entry<String, TextView> e : sensors.entrySet()) {
+        for (Map.Entry<String, Chip> e : sensors.entrySet()) {
             String id = e.getKey();
-            e.getValue().setText(ha.name(id) + "  " + Ui.stateText(id, ha.state(id), ha.attrs(id)));
+            Chip ch = e.getValue();
+            String st = ha.state(id);
+            JSONObject a = ha.attrs(id);
+            ch.name.setText(ha.name(id));
+            ch.value.setText(Ui.valueSpan(Ui.stateText(id, st, a)));
+            ch.icon.setImageResource(TileIcon.resolve(id, st, a).res);
+            ch.icon.setColorFilter(Ui.sensorColor(id, st, a));
         }
         for (Map.Entry<CamSrc, TextView> e : camLabels.entrySet())
             e.getValue().setText(e.getKey().displayName());

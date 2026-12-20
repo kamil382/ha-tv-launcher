@@ -48,7 +48,16 @@ public final class TileIcon {
             case "camera": return "cctv";
             case "alarm_control_panel": return "shield-home";
             case "siren": return "bell";
-            case "sensor":
+            case "sensor": {
+                String nm = (id + " " + a.optString("friendly_name", "")).toLowerCase();
+                if (nm.contains("panel") || nm.contains("pv") || nm.contains("solar") || nm.contains("fotowolt")) return "solar-power";
+                if (nm.contains("kominek") || nm.contains("fireplace")) return "fireplace";
+                if (nm.contains("bateri") || nm.contains("battery") || nm.contains("soc")) return "battery-charging";
+                if (nm.contains("pralk") || nm.contains("washer")) return "washing-machine";
+                if (nm.contains("susz") || nm.contains("dryer")) return "tumble-dryer";
+                if (nm.contains("bojler") || nm.contains("boiler")) return "water-boiler";
+                if (nm.contains("prąd") || nm.contains("prad") || nm.contains("moc") || nm.contains("power")) return "flash";
+                }
                 switch (dc) {
                     case "temperature": return "thermometer";
                     case "humidity": return "water-percent";
@@ -56,6 +65,7 @@ public final class TileIcon {
                     case "battery": return "battery-charging";
                     default: return "home";
                 }
+            
             case "binary_sensor":
                 switch (dc) {
                     case "motion": case "occupancy": case "presence": return "motion-sensor";

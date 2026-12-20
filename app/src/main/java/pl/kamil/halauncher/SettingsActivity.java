@@ -108,7 +108,7 @@ public class SettingsActivity extends Activity {
                 () -> App.I.cfg.keepOnHome(), v -> App.I.cfg.setKeepOnHome(v)));
 
         // --- ikony kafelków
-        col.addView(section("Ikony kafelków"));
+        col.addView(section("Ikony kafelków i czujników"));
         col.addView(Ui.text(this, "OK – wybierz ikonę (światło, gniazdko, roleta, brama…)", 14, GREY, false));
         iconsBox = new LinearLayout(this);
         iconsBox.setOrientation(LinearLayout.VERTICAL);
@@ -403,9 +403,10 @@ public class SettingsActivity extends Activity {
 
     private void buildIcons() {
         iconsBox.removeAllViews();
-        List<String> ids = App.I.cfg.list(Config.TILES);
+        List<String> ids = new ArrayList<>(App.I.cfg.list(Config.TILES));
+        for (String sid : App.I.cfg.list(Config.SENSORS)) if (!ids.contains(sid)) ids.add(sid);
         if (ids.isEmpty()) {
-            iconsBox.addView(Ui.text(this, "Brak kafelków – dodaj je na stronie konfiguracji.", 15, GREY, false));
+            iconsBox.addView(Ui.text(this, "Brak kafelków i czujników – dodaj je na stronie konfiguracji.", 15, GREY, false));
             return;
         }
         for (final String id : ids) {
