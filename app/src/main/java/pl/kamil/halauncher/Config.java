@@ -234,6 +234,15 @@ public class Config {
         p.edit().putString(APP_ORDER, android.text.TextUtils.join(",", pkgs)).apply();
     }
 
+    /** Rośnie przy zmianie kolejności kafelków / paska stanu / kamer. */
+    public static volatile int listsVersion;
+
+    /** Zapisuje listę (jedna pozycja na linię) – używane przy zmianie kolejności. */
+    public void setLines(String key, List<String> lines) {
+        listsVersion++;
+        p.edit().putString(key, android.text.TextUtils.join("\n", lines)).apply();
+    }
+
     public void save(Map<String, String> values) {
         SharedPreferences.Editor e = p.edit();
         for (Map.Entry<String, String> v : values.entrySet()) {

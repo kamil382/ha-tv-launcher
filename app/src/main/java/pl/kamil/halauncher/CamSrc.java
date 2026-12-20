@@ -18,6 +18,8 @@ public class CamSrc {
     public final String src;
     public final String label; // null dla HA = nazwa z HA
     public final int type;
+    /** Oryginalna linia z konfiguracji (do zapisu po zmianie kolejności). */
+    public String line;
 
     CamSrc(String label, String src) {
         this.src = src;
@@ -42,11 +44,11 @@ public class CamSrc {
             int p = line.indexOf('|');
             if (p >= 0) {
                 String src = line.substring(p + 1).trim();
-                if (!src.isEmpty()) out.add(new CamSrc(line.substring(0, p).trim(), src));
+                if (!src.isEmpty()) { CamSrc c = new CamSrc(line.substring(0, p).trim(), src); c.line = line; out.add(c); }
             } else if (!line.contains("://")) {
-                for (String s : line.split("[\\s,;]+")) if (!s.isEmpty()) out.add(new CamSrc(null, s));
+                for (String s : line.split("[\\s,;]+")) if (!s.isEmpty()) { CamSrc c = new CamSrc(null, s); c.line = s; out.add(c); }
             } else {
-                out.add(new CamSrc(null, line));
+                CamSrc c = new CamSrc(null, line); c.line = line; out.add(c);
             }
         }
         return out;

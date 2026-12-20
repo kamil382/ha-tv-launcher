@@ -56,6 +56,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     private LinearLayout mainCol;
     private View hintAnchor;
     private int layoutShown = -1;
+    private int listsShown = Config.listsVersion;
     private GridLayout appsGrid;
 
     private final Map<String, Tile> tiles = new HashMap<>();
@@ -139,6 +140,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         grabber.start();
         if (appsVersionShown != Config.appsVersion) loadApps();
         if (layoutShown != Config.layoutVersion) applySectionOrder();
+        if (listsShown != Config.listsVersion) { listsShown = Config.listsVersion; rebuildHa(); }
         applyKeepScreen();
     }
 

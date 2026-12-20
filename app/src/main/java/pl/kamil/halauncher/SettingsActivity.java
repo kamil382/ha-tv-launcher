@@ -33,7 +33,7 @@ public class SettingsActivity extends Activity {
 
     private static class Row { AppList.Item item; TextView check; TextView name; View container; }
     private TextView permOverlay, permInstall, homeStatus, watcherStatus;
-    private LinearLayout sectionsBox, namesBox, usageBox, iconsBox;
+    private LinearLayout sectionsBox, namesBox, usageBox, iconsBox, orderTiles, orderSensors, orderCams;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -89,6 +89,16 @@ public class SettingsActivity extends Activity {
         sectionsBox.setPadding(0, dp(10), 0, 0);
         col.addView(sectionsBox);
         buildSections();
+
+        // --- kolejność kafelków / paska stanu / kamer
+        col.addView(section("Kolejność"));
+        col.addView(Ui.text(this, "\u25B2 \u25BC – przesuń pozycję", 14, GREY, false));
+        orderTiles = orderBox(col, "Kafelki Dom");
+        orderSensors = orderBox(col, "Pasek stanu (czujniki)");
+        orderCams = orderBox(col, "Kamery");
+        buildOrder(orderTiles, Config.TILES);
+        buildOrder(orderSensors, Config.SENSORS);
+        buildOrder(orderCams, Config.CAMERAS);
 
         // --- wygaszacz
         col.addView(section("Wygaszacz ekranu"));
@@ -319,6 +329,76 @@ public class SettingsActivity extends Activity {
         View row = permRow(title, desc, status, btn[0]);
         refresh.run();
         return row;
+    }
+
+    private LinearLayout orderBox(LinearLayout col, String title) {
+        TextView t = Ui.text(this, title, 16, 0xFFCFD8E0, true);
+        t.setPadding(0, dp(14), 0, dp(6));
+        col.addView(t);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setClipChildren(false);
+        col.addView(box);
+        return box;
+    }
+
+    /** Pozycje listy (kafelki / czujniki: entity_id; kamery: cała linia konfiguracji) i ich nazwy. */
+    private List<String[]> orderItems(String key) {
+        List<String[]> out = new ArrayList<>();
+        if (Config.CAMERAS.equals(key)) {
+            for (CamSrc c : App.I.cfg.cameras())
+                out.add(new String[]{c.line != null ? c.line : c.src, c.displayName()});
+        } else {
+            for (String id : App.I.cfg.list(key)) out.add(new String[]{id, App.I.ha.name(id)});
+        }
+        return out;
+    }
+
+    private void buildOrder(final LinearLayout box, final String key) {
+        box.removeAllViews();
+        List<String[]> items = orderItems(key);
+        if (items.isEmpty()) {
+            box.addView(Ui.text(this, "brak – dodaj na stronie konfiguracji", 14, GREY, false));
+            return;
+        }
+        for (int i = 0; i < items.size(); i++) {
+            final int idx = i;
+            LinearLayout line = new LinearLayout(this);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setClipChildren(false);
+            TextView name = Ui.text(this, (i + 1) + ".  " + items.get(i)[1], 16, Color.WHITE, false);
+            name.setSingleLine(true);
+            name.setEllipsize(TextUtils.TruncateAt.END);
+            name.setPadding(dp(16), dp(10), dp(16), dp(10));
+            name.setBackground(Ui.rounded(this, CARD, 10));
+            line.addView(name, new LinearLayout.LayoutParams(dp(460), -2));
+            final TextView up = arrow("\u25B2");
+            final TextView down = arrow("\u25BC");
+            up.setTag(key + ":up:" + i);
+            down.setTag(key + ":down:" + i);
+            up.setOnClickListener(v -> moveItem(box, key, idx, -1));
+            down.setOnClickListener(v -> moveItem(box, key, idx, 1));
+            line.addView(up, arrowLp());
+            line.addView(down, arrowLp());
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.setMargins(0, 0, 0, dp(6));
+            box.addView(line, lp);
+        }
+    }
+
+    private void moveItem(LinearLayout box, String key, int i, int dir) {
+        List<String[]> items = orderItems(key);
+        int j = i + dir;
+        if (j < 0 || j >= items.size()) return;
+        Collections.swap(items, i, j);
+        List<String> lines = new ArrayList<>();
+        for (String[] it : items) lines.add(it[0]);
+        App.I.cfg.setLines(key, lines);
+        buildOrder(box, key);
+        View again = box.findViewWithTag(key + (dir < 0 ? ":up:" : ":down:") + j);
+        if (again != null) again.requestFocus();
+        if (Config.TILES.equals(key)) buildIcons();
+        buildNames();
     }
 
     private void buildIcons() {
