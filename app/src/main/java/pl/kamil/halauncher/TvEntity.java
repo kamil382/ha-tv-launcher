@@ -152,7 +152,6 @@ public final class TvEntity {
         JSONObject o = new JSONObject()
                 .put("name", name)
                 .put("unique_id", node() + "_" + id)
-                .put("object_id", node() + "_" + id)
                 .put("availability_topic", base() + "/status")
                 .put("device", device());
         if (icon != null) o.put("icon", icon);
