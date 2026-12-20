@@ -49,6 +49,8 @@ public final class TvEntity {
     private static boolean muted;
     private static long lastQuery, lastFull;
     private static Map<String, String> labelToPkg = new LinkedHashMap<>();
+    /** Aplikacje, dla których w tym połączeniu MQTT wysłano już konfigurację encji czasu. */
+    private static final java.util.Set<String> usageDiscovered = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
     private static String base() { return "halauncher/" + App.I.cfg.deviceSlug(); }
     private static String node() { return "ha_launcher_" + App.I.cfg.deviceSlug(); }
@@ -100,6 +102,7 @@ public final class TvEntity {
                 m.subscribe(base() + "/+/set");
                 m.subscribe(base() + "/cmd");
                 lastFull = 0;
+                usageDiscovered.clear();
                 H.post(() -> { buildAppList(); publishDiscovery(); });
                 // ping co 30 s w osobnym wątku
                 final MqttLite pm = m;
@@ -142,7 +145,7 @@ public final class TvEntity {
         Config c = App.I.cfg;
         return new JSONObject()
                 .put("identifiers", new JSONArray().put(node()))
-                .put("name", "TV " + c.deviceName())
+                .put("name", c.tvTitle())
                 .put("manufacturer", "iHomeTech")
                 .put("model", "HA TV Launcher (" + Build.MODEL + ")")
                 .put("sw_version", Updater.currentName(ctx));
@@ -269,11 +272,7 @@ public final class TvEntity {
             pub(b + "/screen", scr ? "ON" : "OFF", true);
             if (volume >= 0) pub(b + "/volume", String.valueOf(volume), true);
             pub(b + "/mute", muted ? "ON" : "OFF", true);
-            NET.execute(() -> {
-                long total = UsageTracker.totalMs(UsageTracker.today(ctx)) / 60000;
-                MqttLite m = mqtt;
-                if (m != null) try { m.publish(base() + "/usage", String.valueOf(total), true); } catch (Exception ignored) { }
-            });
+            NET.execute(TvEntity::publishUsage);
         } else if (App.I.cfg.configured()) {
             // bez MQTT: same stany przez REST
             try {
@@ -281,12 +280,58 @@ public final class TvEntity {
                 App.I.ha.postState("sensor.ha_launcher_" + dev + "_aplikacja", new JSONObject()
                         .put("state", scr ? label : "wyłączony")
                         .put("attributes", new JSONObject().put("pakiet", curPkg).put("icon", "mdi:application")
-                                .put("friendly_name", "TV " + App.I.cfg.deviceName() + " – aplikacja")));
+                                .put("friendly_name", App.I.cfg.tvTitle() + " – aplikacja")));
                 App.I.ha.postState("binary_sensor.ha_launcher_" + dev + "_ekran", new JSONObject()
                         .put("state", scr ? "on" : "off")
                         .put("attributes", new JSONObject().put("device_class", "power")
-                                .put("friendly_name", "TV " + App.I.cfg.deviceName() + " – ekran")));
+                                .put("friendly_name", App.I.cfg.tvTitle() + " – ekran")));
             } catch (Exception ignored) { }
+        }
+    }
+
+    /**
+     * Czas korzystania: suma (min) + osobna encja dla każdej aplikacji (godziny).
+     * Aplikacje używane wcześniej, a dziś nie, dostają 0 – reset o północy.
+     */
+    private static void publishUsage() {
+        MqttLite m = mqtt;
+        if (m == null) return;
+        Config c = App.I.cfg;
+        List<UsageTracker.Entry> today = UsageTracker.today(ctx);
+        try {
+            m.publish(base() + "/usage", String.valueOf(UsageTracker.totalMs(today) / 60000), true);
+            JSONObject known = c.usageKnown();
+            Map<String, Long> now = new java.util.HashMap<>();
+            for (UsageTracker.Entry e : today) { now.put(e.pkg, e.ms); known.put(e.pkg, e.label); }
+            c.setUsageKnown(known);
+            java.util.Iterator<String> it = known.keys();
+            while (it.hasNext()) {
+                String pkg = it.next();
+                String label = known.optString(pkg, pkg);
+                String slug = Config.slug(label);
+                if (slug.isEmpty()) slug = Config.slug(pkg);
+                String topic = base() + "/usage/" + slug;
+                if (usageDiscovered.add(pkg)) {
+                    JSONObject cfg = ent("Czas – " + label, "czas_" + slug, "mdi:timer-outline")
+                            .put("state_topic", topic)
+                            .put("json_attributes_topic", topic + "/attr")
+                            .put("unit_of_measurement", "h")
+                            .put("device_class", "duration")
+                            .put("state_class", "total_increasing")
+                            .put("suggested_display_precision", 2);
+                    m.publish("homeassistant/sensor/" + node() + "/czas_" + slug + "/config", cfg.toString(), true);
+                }
+                Long ms = now.get(pkg);
+                long v = ms == null ? 0 : ms;
+                m.publish(topic, String.format(java.util.Locale.US, "%.3f", v / 3600000.0), true);
+                m.publish(topic + "/attr", new JSONObject()
+                        .put("minuty", v / 60000)
+                        .put("czytelnie", UsageTracker.fmt(v))
+                        .put("aplikacja", label)
+                        .put("pakiet", pkg).toString(), true);
+            }
+        } catch (Exception e) {
+            m.close();
         }
     }
 

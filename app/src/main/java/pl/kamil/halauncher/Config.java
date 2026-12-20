@@ -46,6 +46,12 @@ public class Config {
         return d.isEmpty() ? android.os.Build.MODEL : d;
     }
 
+    /** „TV Salon”, ale bez dublowania, gdy nazwa już zaczyna się od „TV”. */
+    public String tvTitle() {
+        String n = deviceName();
+        return n.toLowerCase().startsWith("tv") ? n : "TV " + n;
+    }
+
     public String deviceSlug() {
         String s = slug(deviceName());
         return s.isEmpty() ? "tv" : s;

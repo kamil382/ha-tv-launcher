@@ -144,7 +144,7 @@ public final class UsageTracker {
                     .put("device_class", "duration")
                     .put("state_class", "total_increasing")
                     .put("icon", "mdi:television-play")
-                    .put("friendly_name", "TV " + cfg.deviceName() + " – czas korzystania dziś")
+                    .put("friendly_name", cfg.tvTitle() + " – czas korzystania dziś")
                     .put("aplikacje", apps)
                     .put("najczesciej", l.isEmpty() ? "" : l.get(0).label)
                     .put("urzadzenie", cfg.deviceName());
@@ -168,7 +168,7 @@ public final class UsageTracker {
                         .put("device_class", "duration")
                         .put("state_class", "total_increasing")
                         .put("icon", "mdi:application-outline")
-                        .put("friendly_name", "TV " + cfg.deviceName() + " – " + label)
+                        .put("friendly_name", cfg.tvTitle() + " – " + label)
                         .put("aplikacja", label)
                         .put("pakiet", pkg)
                         .put("urzadzenie", cfg.deviceName());
