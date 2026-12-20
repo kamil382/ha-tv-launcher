@@ -99,6 +99,12 @@ public class ConfigServer extends Thread {
                     } catch (Exception ignored) { }
                 }
             }
+            if (form.containsKey("icons_form")) {
+                for (String id : app.cfg.list(Config.TILES)) {
+                    String v = form.get("i|" + id);
+                    if (v != null) app.cfg.setTileIcon(id, v);
+                }
+            }
             if (form.containsKey("names_form")) {
                 for (String k : app.cfg.nameableKeys()) {
                     String v = form.get("n|" + k);
@@ -219,6 +225,27 @@ public class ConfigServer extends Thread {
          .append("<label>Pogoda – miasto (puste = lokalizacja domu z Home Assistant)</label><input name=weather_city value=\"").append(esc(c.weatherName())).append("\" placeholder=\"np. Kraków\">")
          .append("<label>Nazwa zdarzenia powiadomień</label><input name=event value=\"").append(esc(c.event())).append("\">")
          ;
+        // ikony kafelków
+        java.util.List<String> tileIds = c.list(Config.TILES);
+        if (!tileIds.isEmpty()) {
+            h.append("<label>Ikony kafelków</label><p class=s>„automatyczna” = ikona z Home Assistant albo wg typu urządzenia.</p>")
+             .append("<input type=hidden name=icons_form value=1>");
+            for (String id : tileIds) {
+                Icons.Icon cur = TileIcon.resolve(id, app.ha.state(id), app.ha.attrs(id));
+                String chosen = c.tileIcon(id);
+                String sel = "i_" + Math.abs(id.hashCode());
+                h.append("<div class=e style='gap:12px'><svg id=").append(sel).append("_svg viewBox='0 0 24 24' width=28 height=28 fill='#ffc14d'><path d='")
+                 .append(cur.svgPath).append("'/></svg><span>").append(esc(app.ha.name(id))).append(" <i class=s>").append(esc(id)).append("</i></span>")
+                 .append("<select style='width:auto;background:#1b2733;color:#fff;border:1px solid #33475b;border-radius:8px;padding:6px' name=\"i|")
+                 .append(esc(id)).append("\" onchange=\"ico('").append(sel).append("',this.value)\"><option value=auto>automatyczna</option>");
+                for (Icons.Icon ic : Icons.ALL)
+                    h.append("<option value=").append(ic.name).append(ic.name.equals(chosen) ? " selected" : "").append(">").append(esc(ic.label)).append("</option>");
+                h.append("</select></div>");
+            }
+            h.append("<script>var IC={");
+            for (Icons.Icon ic : Icons.ALL) h.append("'").append(ic.name).append("':'").append(ic.svgPath).append("',");
+            h.append("};function ico(id,n){var p=IC[n];if(p)document.querySelector('#'+id+'_svg path').setAttribute('d',p);}</script>");
+        }
         // własne nazwy
         java.util.List<String> keys = c.nameableKeys();
         if (!keys.isEmpty()) {

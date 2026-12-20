@@ -18,6 +18,7 @@ import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
 import android.widget.HorizontalScrollView;
@@ -64,7 +65,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     private final RtspGrabber grabber = new RtspGrabber();
     private int appsVersionShown = -1;
 
-    private static class Tile { GradientDrawable bg; TextView name, state; }
+    private static class Tile { GradientDrawable bg, barFill; TextView name, state; ImageView icon; View bar, barTrack; }
 
     private final Runnable clockTick = new Runnable() {
         @Override public void run() {
@@ -307,20 +308,42 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         for (final String id : c.list(Config.TILES)) {
             LinearLayout v = new LinearLayout(this);
             v.setOrientation(LinearLayout.VERTICAL);
-            v.setPadding(dp(14), dp(12), dp(14), dp(12));
+            v.setPadding(dp(16), dp(14), dp(16), dp(12));
             Tile t = new Tile();
-            t.bg = Ui.rounded(this, CARD, 14);
+            t.bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF1E2934, 0xFF18212A});
+            t.bg.setCornerRadius(dp(18));
             Ui.focusable(v, t.bg);
-            t.name = Ui.text(this, id, 16, Color.WHITE, true);
+
+            t.icon = new ImageView(this);
+            t.icon.setImageResource(R.drawable.mdi_home);
+            v.addView(t.icon, new LinearLayout.LayoutParams(dp(34), dp(34)));
+
+            t.name = Ui.text(this, id, 15, Color.WHITE, true);
             t.name.setMaxLines(2);
             t.name.setEllipsize(TextUtils.TruncateAt.END);
-            t.state = Ui.text(this, "…", 14, 0xFFDDE6EE, false);
+            t.name.setPadding(0, dp(8), 0, 0);
+            v.addView(t.name, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+            t.state = Ui.text(this, "…", 13, 0xFFB8C4CF, false);
             t.state.setSingleLine(true);
             t.state.setEllipsize(TextUtils.TruncateAt.END);
-            v.addView(t.name, new LinearLayout.LayoutParams(-1, 0, 1f));
             v.addView(t.state);
+
+            // pasek jasności / położenia rolety
+            FrameLayout track = new FrameLayout(this);
+            track.setBackground(Ui.rounded(this, 0x33FFFFFF, 2));
+            t.bar = new View(this);
+            t.barFill = Ui.rounded(this, Color.WHITE, 2);
+            t.bar.setBackground(t.barFill);
+            track.addView(t.bar, new FrameLayout.LayoutParams(0, -1));
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, dp(4));
+            tlp.setMargins(0, dp(6), 0, 0);
+            v.addView(track, tlp);
+            t.barTrack = track;
+            track.setVisibility(View.INVISIBLE);
+
             v.setOnClickListener(x -> ha.toggle(id));
-            tilesRow.addView(v, rowLp(176, 100));
+            tilesRow.addView(v, rowLp(196, 128));
             tiles.put(id, t);
         }
 
@@ -410,10 +433,36 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             JSONObject a = ha.attrs(id);
             t.name.setText(ha.name(id));
             t.state.setText(Ui.stateText(id, s, a));
-            int color = CARD;
-            if ("unavailable".equals(s)) color = 0xFF3A2A2E;
-            else if (Ui.isOn(s)) color = id.startsWith("light.") ? 0xFFB57E1C : 0xFF2C6E5A;
-            t.bg.setColor(color);
+            t.icon.setImageResource(TileIcon.resolve(id, s, a).res);
+
+            boolean light = id.startsWith("light.");
+            int c1, c2, tint;
+            if ("unavailable".equals(s) || s == null) { c1 = 0xFF2A2026; c2 = 0xFF211A1F; tint = 0xFF7A5A64; }
+            else if (Ui.isOn(s)) {
+                if (light) { c1 = 0xFF6B4A12; c2 = 0xFF3A2A10; tint = 0xFFFFC14D; }
+                else { c1 = 0xFF14544A; c2 = 0xFF0F332D; tint = 0xFF4FE3B5; }
+            } else { c1 = 0xFF1E2934; c2 = 0xFF18212A; tint = 0xFF8B98A5; }
+            t.bg.setColors(new int[]{c1, c2});
+            t.icon.setColorFilter(tint);
+            t.name.setTextColor(Ui.isOn(s) ? Color.WHITE : 0xFFD8E0E8);
+
+            // pasek: jasność światła albo położenie rolety
+            int pct = -1;
+            if (light && "on".equals(s) && a.has("brightness")) pct = (int) Math.round(a.optDouble("brightness") / 2.55);
+            else if (id.startsWith("cover.") && a.has("current_position")) pct = a.optInt("current_position");
+            if (pct >= 0) {
+                t.barTrack.setVisibility(View.VISIBLE);
+                t.barFill.setColor(tint);
+                final int fp = Math.max(0, Math.min(100, pct));
+                final Tile ft = t;
+                t.barTrack.post(() -> {
+                    ViewGroup.LayoutParams lp = ft.bar.getLayoutParams();
+                    lp.width = ft.barTrack.getWidth() * fp / 100;
+                    ft.bar.setLayoutParams(lp);
+                });
+            } else {
+                t.barTrack.setVisibility(View.INVISIBLE);
+            }
         }
         for (Map.Entry<String, TextView> e : sensors.entrySet()) {
             String id = e.getKey();

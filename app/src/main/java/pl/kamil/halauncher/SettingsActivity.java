@@ -33,7 +33,7 @@ public class SettingsActivity extends Activity {
 
     private static class Row { AppList.Item item; TextView check; TextView name; View container; }
     private TextView permOverlay, permInstall, homeStatus, watcherStatus;
-    private LinearLayout sectionsBox, namesBox, usageBox;
+    private LinearLayout sectionsBox, namesBox, usageBox, iconsBox;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,6 +88,16 @@ public class SettingsActivity extends Activity {
         sectionsBox.setPadding(0, dp(10), 0, 0);
         col.addView(sectionsBox);
         buildSections();
+
+        // --- ikony kafelków
+        col.addView(section("Ikony kafelków"));
+        col.addView(Ui.text(this, "OK – wybierz ikonę (światło, gniazdko, roleta, brama…)", 14, GREY, false));
+        iconsBox = new LinearLayout(this);
+        iconsBox.setOrientation(LinearLayout.VERTICAL);
+        iconsBox.setClipChildren(false);
+        iconsBox.setPadding(0, dp(10), 0, 0);
+        col.addView(iconsBox);
+        buildIcons();
 
         // --- nazwy
         col.addView(section("Nazwy wyświetlane"));
@@ -282,6 +292,78 @@ public class SettingsActivity extends Activity {
         }
         refresh();
         if (!rows.isEmpty()) appsBox.getChildAt(0).requestFocus();
+    }
+
+    private void buildIcons() {
+        iconsBox.removeAllViews();
+        List<String> ids = App.I.cfg.list(Config.TILES);
+        if (ids.isEmpty()) {
+            iconsBox.addView(Ui.text(this, "Brak kafelków – dodaj je na stronie konfiguracji.", 15, GREY, false));
+            return;
+        }
+        for (final String id : ids) {
+            String st = App.I.ha.state(id);
+            org.json.JSONObject a = App.I.ha.attrs(id);
+            Icons.Icon ic = TileIcon.resolve(id, st, a);
+            String chosen = App.I.cfg.tileIcon(id);
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(16), dp(10), dp(16), dp(10));
+            Ui.focusable(row, Ui.rounded(this, CARD, 10));
+            row.setOnFocusChangeListener((v, has) ->
+                    ((GradientDrawable) v.getBackground()).setStroke(has ? dp(3) : 0, Color.WHITE));
+            ImageView iv = new ImageView(this);
+            iv.setImageResource(ic.res);
+            iv.setColorFilter(0xFFFFC14D);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(32), dp(32));
+            ilp.setMargins(0, 0, dp(16), 0);
+            row.addView(iv, ilp);
+            LinearLayout texts = new LinearLayout(this);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            texts.addView(Ui.text(this, App.I.ha.name(id), 17, Color.WHITE, false));
+            texts.addView(Ui.text(this, (chosen == null ? "automatyczna: " : "wybrana: ") + ic.label + "   ·   " + id, 12, GREY, false));
+            row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
+            row.setTag("icon:" + id);
+            row.setOnClickListener(v -> pickIcon(id));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.setMargins(0, 0, 0, dp(8));
+            iconsBox.addView(row, lp);
+        }
+    }
+
+    private void pickIcon(final String id) {
+        final List<Icons.Icon> items = new ArrayList<>();
+        items.add(null); // automatyczna
+        Collections.addAll(items, Icons.ALL);
+        android.widget.ListAdapter ad = new android.widget.BaseAdapter() {
+            @Override public int getCount() { return items.size(); }
+            @Override public Object getItem(int i) { return items.get(i); }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View cv, android.view.ViewGroup parent) {
+                LinearLayout l = new LinearLayout(SettingsActivity.this);
+                l.setGravity(Gravity.CENTER_VERTICAL);
+                l.setPadding(dp(20), dp(10), dp(20), dp(10));
+                ImageView iv = new ImageView(SettingsActivity.this);
+                Icons.Icon ic = items.get(i);
+                if (ic != null) { iv.setImageResource(ic.res); iv.setColorFilter(Color.WHITE); }
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(28), dp(28));
+                p.setMargins(0, 0, dp(16), 0);
+                l.addView(iv, p);
+                l.addView(Ui.text(SettingsActivity.this, ic == null ? "Automatyczna (z HA / wg typu)" : ic.label, 16, Color.WHITE, false));
+                return l;
+            }
+        };
+        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Ikona: " + App.I.ha.name(id))
+                .setAdapter(ad, (d, which) -> {
+                    Icons.Icon ic = items.get(which);
+                    App.I.cfg.setTileIcon(id, ic == null ? null : ic.name);
+                    buildIcons();
+                    View again = iconsBox.findViewWithTag("icon:" + id);
+                    if (again != null) again.requestFocus();
+                })
+                .setNegativeButton("Anuluj", null)
+                .show();
     }
 
     private String defaultNameFor(String key) {

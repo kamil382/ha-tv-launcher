@@ -12,7 +12,7 @@ import java.util.Map;
 
 public class Config {
     public static final String URL = "url", TOKEN = "token", TILES = "tiles", SENSORS = "sensors",
-            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order", NAMES = "names", DEVICE = "device_name", USAGE_KNOWN = "usage_known", W_NAME = "weather_name", W_LAT = "weather_lat", W_LON = "weather_lon";
+            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order", NAMES = "names", DEVICE = "device_name", USAGE_KNOWN = "usage_known", W_NAME = "weather_name", W_LAT = "weather_lat", W_LON = "weather_lon", ICONS = "tile_icons";
 
     private final SharedPreferences p;
 
@@ -147,6 +147,30 @@ public class Config {
         for (String k : list(SENSORS)) if (!out.contains(k)) out.add(k);
         for (CamSrc c : cameras()) if (!out.contains(c.src)) out.add(c.src);
         return out;
+    }
+
+    // ---------- ikony kafelków ----------
+    private org.json.JSONObject iconsCache;
+
+    private org.json.JSONObject icons() {
+        if (iconsCache == null) {
+            try { iconsCache = new org.json.JSONObject(p.getString(ICONS, "{}")); }
+            catch (Exception e) { iconsCache = new org.json.JSONObject(); }
+        }
+        return iconsCache;
+    }
+
+    /** Nazwa ikony mdi wybranej dla encji albo null (= automatyczna). */
+    public String tileIcon(String id) {
+        String n = icons().optString(id, "");
+        return n.isEmpty() ? null : n;
+    }
+
+    public void setTileIcon(String id, String name) {
+        org.json.JSONObject o = icons();
+        try { if (name == null || name.isEmpty() || name.equals("auto")) o.remove(id); else o.put(id, name); }
+        catch (Exception ignored) { }
+        p.edit().putString(ICONS, o.toString()).apply();
     }
 
     public static final String[] SECTION_KEYS = {"dom", "kamery", "aplikacje"};
