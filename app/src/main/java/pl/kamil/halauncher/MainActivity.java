@@ -369,6 +369,26 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             sensors.put(id, t);
         }
 
+        if (c.cameras().size() >= 2) {
+            // przycisk „Wszystkie kamery”
+            LinearLayout all = new LinearLayout(this);
+            all.setOrientation(LinearLayout.VERTICAL);
+            all.setGravity(Gravity.CENTER);
+            Ui.focusable(all, Ui.rounded(this, 0xFF23384A, 12));
+            ImageView gi = new ImageView(this);
+            gi.setImageResource(R.drawable.mdi_cctv);
+            gi.setColorFilter(0xFF41BDF5);
+            all.addView(gi, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            TextView at = Ui.text(this, "Wszystkie kamery", 16, Color.WHITE, true);
+            at.setGravity(Gravity.CENTER);
+            at.setPadding(0, dp(8), 0, 0);
+            all.addView(at);
+            TextView an = Ui.text(this, c.cameras().size() + " na jednym ekranie", 12, 0xFF8B98A5, false);
+            an.setGravity(Gravity.CENTER);
+            all.addView(an);
+            all.setOnClickListener(x -> startActivity(new Intent(this, MultiCamActivity.class)));
+            camsRow.addView(all, rowLp(200, 180));
+        }
         for (final CamSrc cam : c.cameras()) {
             FrameLayout f = new FrameLayout(this);
             GradientDrawable bg = Ui.rounded(this, Color.BLACK, 12);

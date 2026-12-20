@@ -190,6 +190,9 @@ public final class TvEntity {
                     .put("command_topic", b + "/cmd").put("payload_press", "back"));
             disc("button", "usypij", ent("Uśpij", "usypij", "mdi:power-sleep")
                     .put("command_topic", b + "/cmd").put("payload_press", "sleep"));
+            if (App.I.cfg.cameras().size() > 0)
+                disc("button", "kamery", ent("Wszystkie kamery", "kamery", "mdi:cctv")
+                        .put("command_topic", b + "/cmd").put("payload_press", "all_cameras"));
             disc("sensor", "czas", ent("Czas korzystania dziś", "czas", "mdi:television-play")
                     .put("state_topic", b + "/usage").put("unit_of_measurement", "min")
                     .put("device_class", "duration").put("state_class", "total_increasing"));
@@ -354,6 +357,9 @@ public final class TvEntity {
                 case "home":
                     ctx.startActivity(new Intent(ctx, MainActivity.class)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+                    break;
+                case "all_cameras":
+                    ctx.startActivity(new Intent(ctx, MultiCamActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     break;
                 case "back": global(1); break;              // GLOBAL_ACTION_BACK
                 case "sleep": global(8); break;             // GLOBAL_ACTION_LOCK_SCREEN

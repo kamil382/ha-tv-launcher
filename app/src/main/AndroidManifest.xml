@@ -81,6 +81,11 @@
             android:screenOrientation="landscape" />
 
         <activity
+            android:name=".MultiCamActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <activity
             android:name=".CameraActivity"
             android:exported="false"
             android:screenOrientation="landscape" />
