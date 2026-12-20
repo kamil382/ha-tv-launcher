@@ -39,7 +39,8 @@ public final class PipManager {
     private static class Win {
         CamSrc cam; View view; TextureView video; ImageView img; int slot;
         boolean snapshots, prepared, triedDirect, closed;
-        MediaPlayer mp; Surface surface; String pendingUrl; int session;
+        MediaPlayer mp; Surface surface; String pendingUrl, currentUrl; int session;
+        long lastFrame; Runnable watchdog;
         Runnable closeTimer, snapTick, timeout;
     }
 
@@ -103,7 +104,7 @@ public final class PipManager {
             }
             @Override public void onSurfaceTextureSizeChanged(SurfaceTexture st, int a, int b) { }
             @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) { release(w); return true; }
-            @Override public void onSurfaceTextureUpdated(SurfaceTexture st) { }
+            @Override public void onSurfaceTextureUpdated(SurfaceTexture st) { w.lastFrame = System.currentTimeMillis(); }
         });
         w.img = new ImageView(c);
         w.img.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -148,6 +149,7 @@ public final class PipManager {
         if (w.closed) return;
         release(w);
         w.prepared = false;
+        w.currentUrl = url;
         if (!w.video.isAvailable()) { w.pendingUrl = url; return; }
         try {
             w.surface = new Surface(w.video.getSurfaceTexture());
@@ -156,7 +158,13 @@ public final class PipManager {
             w.mp.setDataSource(w.view.getContext(), Uri.parse(url));
             w.mp.setVolume(0f, 0f);
             final int my = w.session;
-            w.mp.setOnPreparedListener(p -> { if (my != w.session || w.closed) return; w.prepared = true; p.start(); });
+            w.mp.setOnPreparedListener(p -> {
+                if (my != w.session || w.closed) return;
+                w.prepared = true;
+                w.lastFrame = System.currentTimeMillis();
+                p.start();
+                startWatchdog(w);
+            });
             w.mp.setOnErrorListener((p, a, b) -> { if (my == w.session) fail(w); return true; });
             w.mp.prepareAsync();
         } catch (Exception e) {
@@ -166,6 +174,25 @@ public final class PipManager {
         if (w.timeout != null) H.removeCallbacks(w.timeout);
         w.timeout = () -> { if (!w.prepared) fail(w); };
         H.postDelayed(w.timeout, 15000);
+    }
+
+    /** Co 3 s: brak nowej klatki od 8 s → ponowne połączenie (RTSP/HLS potrafią stanąć bez błędu). */
+    private static void startWatchdog(final Win w) {
+        if (w.watchdog != null) H.removeCallbacks(w.watchdog);
+        w.watchdog = new Runnable() {
+            @Override public void run() {
+                if (w.closed || w.snapshots) return;
+                if (w.prepared && System.currentTimeMillis() - w.lastFrame > 8000) {
+                    if (w.cam.type == CamSrc.HA || w.currentUrl == null) {
+                        resolveLive(w.cam, url -> { if (!w.closed) { if (url == null) fail(w); else play(w, url); } });
+                    } else {
+                        play(w, w.currentUrl);
+                    }
+                }
+                H.postDelayed(this, 3000);
+            }
+        };
+        H.postDelayed(w.watchdog, 3000);
     }
 
     /** go2rtc nie odpowiada → bezpośredni RTSP → zdjęcia. */
@@ -230,6 +257,7 @@ public final class PipManager {
         if (w.closeTimer != null) H.removeCallbacks(w.closeTimer);
         if (w.snapTick != null) H.removeCallbacks(w.snapTick);
         if (w.timeout != null) H.removeCallbacks(w.timeout);
+        if (w.watchdog != null) H.removeCallbacks(w.watchdog);
         w.closed = true;
         Bg.activePlayers = Math.max(0, Bg.activePlayers - 1);
         release(w);

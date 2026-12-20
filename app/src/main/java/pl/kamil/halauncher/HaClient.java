@@ -48,7 +48,8 @@ public class HaClient {
     public volatile boolean connected;
 
     private final Config cfg;
-    private final OkHttpClient http;
+    private final OkHttpClient http;      // WebSocket (bez limitu odczytu)
+    private final OkHttpClient rest;      // obrazy i REST – zawsze z limitem czasu
     private final Handler main = new Handler(Looper.getMainLooper());
     private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
     private final AtomicInteger ids = new AtomicInteger(1);
@@ -64,6 +65,11 @@ public class HaClient {
                 .connectTimeout(10, TimeUnit.SECONDS)
                 .readTimeout(0, TimeUnit.SECONDS)
                 .pingInterval(30, TimeUnit.SECONDS)
+                .build();
+        rest = new OkHttpClient.Builder()
+                .connectTimeout(6, TimeUnit.SECONDS)
+                .readTimeout(10, TimeUnit.SECONDS)
+                .callTimeout(15, TimeUnit.SECONDS)
                 .build();
     }
 
@@ -294,7 +300,7 @@ public class HaClient {
             if (auth) b.header("Authorization", "Bearer " + cfg.token());
             req = b.build();
         } catch (Exception e) { inFlight.remove(url); return; }
-        http.newCall(req).enqueue(new Callback() {
+        rest.newCall(req).enqueue(new Callback() {
             @Override public void onFailure(Call call, IOException e) { inFlight.remove(url); }
             @Override public void onResponse(Call call, Response response) {
                 inFlight.remove(url);
@@ -325,7 +331,7 @@ public class HaClient {
                     .header("Authorization", "Bearer " + cfg.token())
                     .post(okhttp3.RequestBody.create(okhttp3.MediaType.parse("application/json"), body.toString()))
                     .build();
-            http.newCall(req).enqueue(new Callback() {
+            rest.newCall(req).enqueue(new Callback() {
                 @Override public void onFailure(Call call, IOException e) { }
                 @Override public void onResponse(Call call, Response response) { response.close(); }
             });
@@ -338,7 +344,7 @@ public class HaClient {
         try {
             Request req = new Request.Builder().url(cfg.url() + "/api/states")
                     .header("Authorization", "Bearer " + cfg.token()).build();
-            try (Response r = http.newCall(req).execute()) {
+            try (Response r = rest.newCall(req).execute()) {
                 if (!r.isSuccessful() || r.body() == null) return null;
                 return new JSONArray(r.body().string());
             }

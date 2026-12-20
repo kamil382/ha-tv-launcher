@@ -32,6 +32,23 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
     private String pendingUrl;
     private boolean prepared, snapshotMode, triedDirect, active;
     private int session; // unieważnia spóźnione wywołania zwrotne starego odtwarzacza
+    private long lastFrame;
+    private String currentUrl;
+    private int stalls;
+
+    /** Co 3 s: jeśli od 8 s nie przyszła nowa klatka – połącz ponownie. */
+    private final Runnable watchdog = new Runnable() {
+        @Override public void run() {
+            if (!active || snapshotMode) return;
+            if (prepared && System.currentTimeMillis() - lastFrame > 8000) {
+                stalls++;
+                info.setText("Obraz się zatrzymał – łączę ponownie…");
+                info.setVisibility(View.VISIBLE);
+                if (cam.type == CamSrc.HA || currentUrl == null) start(); else play(currentUrl);
+            }
+            h.postDelayed(this, 3000);
+        }
+    };
     private static boolean muted = false;
 
     private final Runnable tick = new Runnable() {
@@ -126,6 +143,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         prepared = false;
         if (!video.isAvailable()) { pendingUrl = url; return; }
         final int my = session;
+        currentUrl = url;
         try {
             surface = new Surface(video.getSurfaceTexture());
             mp = new MediaPlayer();
@@ -134,9 +152,12 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
             mp.setOnPreparedListener(p -> {
                 if (my != session || !active) return;
                 prepared = true;
+                lastFrame = System.currentTimeMillis();
                 info.setVisibility(View.GONE);
                 applySound();
                 p.start();
+                h.removeCallbacks(watchdog);
+                h.postDelayed(watchdog, 3000);
             });
             mp.setOnErrorListener((p, what, extra) -> {
                 if (my == session) fallback();
@@ -202,5 +223,8 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
     }
     @Override public void onSurfaceTextureSizeChanged(SurfaceTexture st, int w, int hgt) { }
     @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) { releasePlayer(); return true; }
-    @Override public void onSurfaceTextureUpdated(SurfaceTexture st) { }
+    @Override public void onSurfaceTextureUpdated(SurfaceTexture st) {
+        lastFrame = System.currentTimeMillis();
+        if (prepared && info.getVisibility() == View.VISIBLE && !snapshotMode) info.setVisibility(View.GONE);
+    }
 }

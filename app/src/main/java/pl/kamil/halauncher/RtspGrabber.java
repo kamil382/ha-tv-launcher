@@ -25,7 +25,7 @@ public class RtspGrabber implements TextureView.SurfaceTextureListener {
         }
     }
 
-    private static final long CYCLE_MS = 60_000, TIMEOUT_MS = 12_000;
+    private static final long CYCLE_MS = 30_000, TIMEOUT_MS = 12_000;
 
     private final Handler h = new Handler(Looper.getMainLooper());
     private final List<Target> targets = new ArrayList<>();
