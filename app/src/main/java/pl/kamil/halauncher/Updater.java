@@ -99,6 +99,12 @@ public final class Updater {
 
     /** Pobiera APK prosto do sesji PackageInstaller i zatwierdza instalację. */
     public static void install(final Context ctx, final Release r, final ProgressCallback cb) {
+        installApk(ctx, r.apkUrl, r.size, ctx.getPackageName(), cb);
+    }
+
+    /** Dowolny APK z linku. selfPkg = własny pakiet (aktualizacja launchera) albo null (inna aplikacja). */
+    public static void installApk(final Context ctx, final String apkUrl, final long sizeHint, final String selfPkg,
+                                  final ProgressCallback cb) {
         final Context c = ctx.getApplicationContext();
         new Thread(() -> {
             String err = null;
@@ -107,17 +113,20 @@ public final class Updater {
                 PackageInstaller pi = c.getPackageManager().getPackageInstaller();
                 PackageInstaller.SessionParams params =
                         new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                params.setAppPackageName(c.getPackageName());
-                if (Build.VERSION.SDK_INT >= 31)
-                    params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+                if (selfPkg != null) {
+                    params.setAppPackageName(selfPkg);
+                    if (Build.VERSION.SDK_INT >= 31)
+                        params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+                }
                 int id = pi.createSession(params);
                 session = pi.openSession(id);
 
-                Request req = new Request.Builder().url(r.apkUrl).header("User-Agent", "ha-tv-launcher").build();
+                Request req = new Request.Builder().url(apkUrl).header("User-Agent", "ha-tv-launcher").build();
                 try (Response resp = HTTP.newCall(req).execute()) {
                     ResponseBody body = resp.body();
-                    if (!resp.isSuccessful() || body == null) throw new Exception("pobieranie: HTTP " + resp.code());
-                    long total = body.contentLength() > 0 ? body.contentLength() : r.size;
+                    if (!resp.isSuccessful() || body == null)
+                        throw new Exception(resp.code() == 404 ? "nie ma pliku pod tym adresem (404)" : "pobieranie: HTTP " + resp.code());
+                    long total = body.contentLength() > 0 ? body.contentLength() : sizeHint;
                     try (InputStream in = body.byteStream();
                          OutputStream out = session.openWrite("app.apk", 0, total > 0 ? total : -1)) {
                         byte[] buf = new byte[64 * 1024];

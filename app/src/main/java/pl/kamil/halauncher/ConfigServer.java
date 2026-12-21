@@ -124,7 +124,7 @@ public class ConfigServer extends Thread {
                 app.cfg.setHiddenApps(hidden);
             }
             Map<String, String> v = new HashMap<>();
-            for (String k : new String[]{Config.URL, Config.TOKEN, Config.TILES, Config.SENSORS, Config.CAMERAS, Config.EVENT, Config.GO2RTC, Config.DEVICE, Config.MQTT_HOST, Config.MQTT_PORT, Config.MQTT_USER, Config.MQTT_PASS})
+            for (String k : new String[]{Config.URL, Config.TOKEN, Config.TILES, Config.SENSORS, Config.CAMERAS, Config.EVENT, Config.GO2RTC, Config.DEVICE, Config.MQTT_HOST, Config.MQTT_PORT, Config.MQTT_USER, Config.MQTT_PASS, Config.INSTALL})
                 if (form.containsKey(k)) v.put(k, form.get(k));
             app.cfg.save(v);
             app.configChanged();
@@ -234,6 +234,9 @@ public class ConfigServer extends Thread {
          .append("\"><input style='max-width:110px' name=mqtt_port placeholder=1883 value=\"").append(esc(c.raw(Config.MQTT_PORT))).append("\"></div>")
          .append("<div style='display:flex;gap:8px;margin-top:8px'><input name=mqtt_user placeholder=\"użytkownik MQTT\" value=\"").append(esc(c.mqttUser()))
          .append("\"><input name=mqtt_pass type=password placeholder=\"").append(c.mqttPass().isEmpty() ? "hasło MQTT" : "••• zapisane – zostaw puste").append("\"></div>")
+         .append("<label>Instalator aplikacji – jedna na linię: <code>Nazwa | link do APK albo play:pakiet | pakiet</code></label>")
+         .append("<p class=s><code>{HA}</code> = adres Home Assistant. Plik APK wrzuć do folderu <code>/config/www/apk/</code> w HA – będzie pod <code>{HA}/local/apk/…</code></p>")
+         .append("<textarea name=install_list>").append(esc(c.installList())).append("</textarea>")
          .append("<label>Pogoda – miasto (puste = lokalizacja domu z Home Assistant)</label><input name=weather_city value=\"").append(esc(c.weatherName())).append("\" placeholder=\"np. Kraków\">")
          .append("<label>Nazwa zdarzenia powiadomień</label><input name=event value=\"").append(esc(c.event())).append("\">")
          ;

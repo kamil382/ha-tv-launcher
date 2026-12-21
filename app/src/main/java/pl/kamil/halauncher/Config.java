@@ -12,7 +12,7 @@ import java.util.Map;
 
 public class Config {
     public static final String URL = "url", TOKEN = "token", TILES = "tiles", SENSORS = "sensors",
-            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order", NAMES = "names", DEVICE = "device_name", USAGE_KNOWN = "usage_known", W_NAME = "weather_name", W_LAT = "weather_lat", W_LON = "weather_lon", ICONS = "tile_icons", KEEP_CAM = "keep_on_camera", KEEP_HOME = "keep_on_home", MQTT_HOST = "mqtt_host", MQTT_PORT = "mqtt_port", MQTT_USER = "mqtt_user", MQTT_PASS = "mqtt_pass";
+            CAMERAS = "cameras", EVENT = "event", GO2RTC = "go2rtc", HIDDEN_APPS = "hidden_apps", APP_ORDER = "app_order", SECTIONS = "section_order", NAMES = "names", DEVICE = "device_name", USAGE_KNOWN = "usage_known", W_NAME = "weather_name", W_LAT = "weather_lat", W_LON = "weather_lon", ICONS = "tile_icons", KEEP_CAM = "keep_on_camera", KEEP_HOME = "keep_on_home", MQTT_HOST = "mqtt_host", MQTT_PORT = "mqtt_port", MQTT_USER = "mqtt_user", MQTT_PASS = "mqtt_pass", INSTALL = "install_list";
 
     private final SharedPreferences p;
 
@@ -105,6 +105,9 @@ public class Config {
     public String mqttPass() { return p.getString(MQTT_PASS, ""); }
     /** MQTT włączone, gdy podano użytkownika (Mosquitto w HA wymaga logowania). */
     public boolean mqttConfigured() { return !mqttUser().isEmpty() && mqttHost() != null && !mqttHost().isEmpty(); }
+
+    /** Lista aplikacji do instalacji (domyślnie Delta Media Player z folderu www w HA). */
+    public String installList() { return p.getString(INSTALL, AppInstaller.DEFAULT); }
 
     public boolean configured() { return !url().isEmpty() && !token().isEmpty(); }
 

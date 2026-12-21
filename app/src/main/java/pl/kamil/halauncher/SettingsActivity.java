@@ -33,7 +33,7 @@ public class SettingsActivity extends Activity {
 
     private static class Row { AppList.Item item; TextView check; TextView name; View container; }
     private TextView permOverlay, permInstall, homeStatus, watcherStatus;
-    private LinearLayout sectionsBox, namesBox, usageBox, iconsBox, orderTiles, orderSensors, orderCams;
+    private LinearLayout sectionsBox, namesBox, usageBox, iconsBox, orderTiles, orderSensors, orderCams, installBox;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -151,6 +151,16 @@ public class SettingsActivity extends Activity {
         permInstall = Ui.text(this, "", 15, Color.WHITE, false);
         col.addView(permRow("Instalowanie aplikacji", "potrzebne do aktualizacji z GitHuba", permInstall,
                 button("Nadaj uprawnienie", v -> openPermission("android.settings.MANAGE_UNKNOWN_APP_SOURCES"))));
+
+        // --- instalator aplikacji
+        col.addView(section("Instalator aplikacji"));
+        col.addView(Ui.text(this, "Aplikacje instalowane razem z launcherem · lista do edycji na stronie konfiguracji", 14, GREY, false));
+        installBox = new LinearLayout(this);
+        installBox.setOrientation(LinearLayout.VERTICAL);
+        installBox.setClipChildren(false);
+        installBox.setPadding(0, dp(10), 0, 0);
+        col.addView(installBox);
+        buildInstaller();
 
         // --- aktualizacja
         col.addView(section("Aktualizacja"));
@@ -399,6 +409,38 @@ public class SettingsActivity extends Activity {
         if (again != null) again.requestFocus();
         if (Config.TILES.equals(key)) buildIcons();
         buildNames();
+    }
+
+    private void buildInstaller() {
+        installBox.removeAllViews();
+        List<AppInstaller.Entry> list = AppInstaller.list(App.I.cfg);
+        if (list.isEmpty()) {
+            installBox.addView(Ui.text(this, "Lista jest pusta.", 15, GREY, false));
+            return;
+        }
+        for (final AppInstaller.Entry e : list) {
+            String ver = AppInstaller.installedVersion(this, e.pkg);
+            final TextView status = Ui.text(this, ver != null ? "\u2714 zainstalowana " + ver : "\u2716 nie zainstalowana", 15,
+                    ver != null ? ON : GREY, false);
+            final TextView[] btn = new TextView[1];
+            btn[0] = button(ver != null ? (e.play() ? "Otwórz w sklepie" : "Zainstaluj ponownie") : "Zainstaluj", v -> {
+                if (e.play()) { AppInstaller.openPlay(this, e.pkg); return; }
+                if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                    status.setText("Najpierw nadaj uprawnienie „Instalowanie aplikacji” (sekcja Uprawnienia).");
+                    return;
+                }
+                btn[0].setText("Pobieranie…");
+                Updater.installApk(this, e.url(App.I.cfg), 0, null, new Updater.ProgressCallback() {
+                    @Override public void onProgress(int pct) { status.setText("Pobieranie " + pct + "%"); }
+                    @Override public void onDone(String err) {
+                        if (err != null) { status.setText("Błąd: " + err); btn[0].setText("Spróbuj ponownie"); }
+                        else { status.setText("Pobrano – potwierdź instalację w oknie Androida"); btn[0].setText("Zainstaluj ponownie"); }
+                    }
+                });
+            });
+            String src = e.play() ? "Google Play: " + e.pkg : e.url(App.I.cfg);
+            installBox.addView(permRow(e.name, src, status, btn[0]));
+        }
     }
 
     private void buildIcons() {
@@ -767,6 +809,7 @@ public class SettingsActivity extends Activity {
 
     private void refreshPerms() {
         loadUsage();
+        if (installBox != null) buildInstaller();
         boolean home = isDefaultHome();
         boolean watcher = HomeWatcher.isEnabled(this);
         homeStatus.setText(home ? "\u2714 tak" : watcher ? "\u2714 przez usługę" : "\u2716 nie");
