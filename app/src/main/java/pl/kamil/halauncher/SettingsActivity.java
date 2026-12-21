@@ -33,6 +33,7 @@ public class SettingsActivity extends Activity {
 
     private static class Row { AppList.Item item; TextView check; TextView name; View container; }
     private TextView permOverlay, permInstall, homeStatus, watcherStatus;
+    private TextView webviewStatus;
     private LinearLayout sectionsBox, namesBox, usageBox, iconsBox, orderTiles, orderSensors, orderCams, installBox;
 
     @Override
@@ -161,6 +162,16 @@ public class SettingsActivity extends Activity {
         installBox.setPadding(0, dp(10), 0, 0);
         col.addView(installBox);
         buildInstaller();
+
+        // --- Android System WebView
+        webviewStatus = Ui.text(this, "", 15, Color.WHITE, false);
+        LinearLayout wvb = new LinearLayout(this);
+        wvb.setClipChildren(false);
+        wvb.addView(button("Sprawdź wersję", v -> checkWebView()), btnLp());
+        wvb.addView(button("Aktualizuj w Sklepie Play", v -> AppInstaller.openPlay(this, "com.google.android.webview")), btnLp());
+        col.addView(permRow("Android System WebView", "silnik stron WWW używany przez wiele aplikacji (np. logowanie, przeglądarki)",
+                webviewStatus, wvb));
+        checkWebView();
 
         // --- aktualizacja
         col.addView(section("Aktualizacja"));
@@ -409,6 +420,30 @@ public class SettingsActivity extends Activity {
         if (again != null) again.requestFocus();
         if (Config.TILES.equals(key)) buildIcons();
         buildNames();
+    }
+
+    /** Wersja Android System WebView (i który pakiet jest aktywnym silnikiem). */
+    private void checkWebView() {
+        String gv = AppInstaller.installedVersion(this, "com.google.android.webview");
+        String active = null, activeVer = null;
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                android.content.pm.PackageInfo pi = android.webkit.WebView.getCurrentWebViewPackage();
+                if (pi != null) { active = pi.packageName; activeVer = pi.versionName; }
+            } catch (Throwable ignored) { }
+        }
+        String ver = activeVer != null ? activeVer : gv;
+        if (ver == null) {
+            webviewStatus.setText("\u2716 brak");
+            webviewStatus.setTextColor(0xFFE0A050);
+            return;
+        }
+        int major = 0;
+        try { major = Integer.parseInt(ver.split("\\.")[0]); } catch (Exception ignored) { }
+        String txt = "wersja " + ver;
+        if (active != null && !active.equals("com.google.android.webview")) txt += " (" + active + ")";
+        webviewStatus.setText((major >= 120 ? "\u2714 " : "\u26A0 ") + txt + (major > 0 && major < 120 ? " – stara, zaktualizuj" : ""));
+        webviewStatus.setTextColor(major >= 120 ? ON : 0xFFE0A050);
     }
 
     private void buildInstaller() {
@@ -810,6 +845,7 @@ public class SettingsActivity extends Activity {
     private void refreshPerms() {
         loadUsage();
         if (installBox != null) buildInstaller();
+        if (webviewStatus != null) checkWebView();
         boolean home = isDefaultHome();
         boolean watcher = HomeWatcher.isEnabled(this);
         homeStatus.setText(home ? "\u2714 tak" : watcher ? "\u2714 przez usługę" : "\u2716 nie");
