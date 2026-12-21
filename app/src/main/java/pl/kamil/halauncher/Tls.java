@@ -26,13 +26,17 @@ public final class Tls {
     private Tls() { }
 
     private static X509TrustManager combined;
+    /** Do wyświetlenia w Ustawieniach. */
+    public static volatile String status = "nie wczytano";
     private static SSLContext ctx;
 
     public static synchronized OkHttpClient.Builder apply(OkHttpClient.Builder b) {
         try {
             if (combined == null) init(App.I);
             if (combined != null) b.sslSocketFactory(ctx.getSocketFactory(), combined);
-        } catch (Throwable ignored) { }
+        } catch (Throwable e) {
+            status = "błąd: " + e;
+        }
         return b;
     }
 
@@ -41,12 +45,34 @@ public final class Tls {
 
         KeyStore ks = KeyStore.getInstance(KeyStore.getDefaultType());
         ks.load(null, null);
+        // każdy certyfikat osobno – jeden uszkodzony nie psuje reszty
+        String all;
         try (InputStream in = c.getResources().openRawResource(R.raw.extra_roots)) {
-            Collection<? extends java.security.cert.Certificate> certs =
-                    CertificateFactory.getInstance("X.509").generateCertificates(in);
-            int i = 0;
-            for (java.security.cert.Certificate cert : certs) ks.setCertificateEntry("extra" + (i++), cert);
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            all = bo.toString("US-ASCII");
         }
+        CertificateFactory cf = CertificateFactory.getInstance("X.509");
+        int ok = 0, bad = 0, from = 0;
+        while (true) {
+            int a = all.indexOf("-----BEGIN CERTIFICATE-----", from);
+            if (a < 0) break;
+            int z = all.indexOf("-----END CERTIFICATE-----", a);
+            if (z < 0) break;
+            z += "-----END CERTIFICATE-----".length();
+            from = z;
+            try {
+                String b64 = all.substring(a + 27, z - 25).replaceAll("\\s", "");
+                byte[] der = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                ks.setCertificateEntry("extra" + ok, cf.generateCertificate(new java.io.ByteArrayInputStream(der)));
+                ok++;
+            } catch (Exception e) {
+                bad++;
+            }
+        }
+        status = "system + " + ok + " dołączonych" + (bad > 0 ? " (" + bad + " pominiętych)" : "");
         final X509TrustManager extra = tm(ks);
 
         combined = new X509TrustManager() {
