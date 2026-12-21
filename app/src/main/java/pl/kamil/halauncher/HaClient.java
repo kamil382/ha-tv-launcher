@@ -61,12 +61,12 @@ public class HaClient {
 
     public HaClient(Context c, Config cfg) {
         this.cfg = cfg;
-        http = new OkHttpClient.Builder()
+        http = Tls.apply(new OkHttpClient.Builder())
                 .connectTimeout(10, TimeUnit.SECONDS)
                 .readTimeout(0, TimeUnit.SECONDS)
                 .pingInterval(30, TimeUnit.SECONDS)
                 .build();
-        rest = new OkHttpClient.Builder()
+        rest = Tls.apply(new OkHttpClient.Builder())
                 .connectTimeout(6, TimeUnit.SECONDS)
                 .readTimeout(10, TimeUnit.SECONDS)
                 .callTimeout(15, TimeUnit.SECONDS)

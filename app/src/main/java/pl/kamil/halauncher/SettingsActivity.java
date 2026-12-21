@@ -422,6 +422,13 @@ public class SettingsActivity extends Activity {
                 if (pi != null) { active = pi.packageName; activeVer = pi.versionName; }
             } catch (Throwable ignored) { }
         }
+        if (active == null && gv == null) {
+            // Android < 8: silnikiem bywa Chrome albo systemowy WebView producenta
+            for (String alt : new String[]{"com.android.chrome", "com.android.webview", "com.google.android.webview"}) {
+                String v = AppInstaller.installedVersion(this, alt);
+                if (v != null) { active = alt; activeVer = v; break; }
+            }
+        }
         String ver = activeVer != null ? activeVer : gv;
         if (ver == null) {
             webviewStatus.setText("\u2716 brak");
