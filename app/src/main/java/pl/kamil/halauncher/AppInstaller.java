@@ -16,8 +16,13 @@ import java.util.List;
 public final class AppInstaller {
     private AppInstaller() { }
 
-    public static final String DEFAULT =
-            "Delta Media Player | https://www.deltamediaplayer.com/playercode/download/DeltaMediaPlayer-4.2.4.apk | com.dmp";
+    /** Wbudowane pozycje; nowe dopisywane raz do zapisanych list (wersja DEFAULTS_VERSION). */
+    public static final String[] DEFAULT_LINES = {
+            "Delta Media Player | https://www.deltamediaplayer.com/playercode/download/DeltaMediaPlayer-4.2.4.apk | com.dmp",
+            "SmartTube | https://github.com/yuliskov/SmartTube/releases/download/latest/smarttube_stable.apk | org.smarttube.stable",
+    };
+    public static final int DEFAULTS_VERSION = 2;
+    public static final String DEFAULT = android.text.TextUtils.join("\n", DEFAULT_LINES);
     static final String OLD_DEFAULT_SRC = "{HA}/local/apk/DeltaMediaPlayer-4_2_4.apk";
 
     public static class Entry {

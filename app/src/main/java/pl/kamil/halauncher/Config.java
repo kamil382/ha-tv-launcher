@@ -112,6 +112,17 @@ public class Config {
         // stara domyślna lokalizacja Delty (folder www w HA) → oficjalny link producenta
         if (v.contains(AppInstaller.OLD_DEFAULT_SRC))
             v = v.replace(AppInstaller.OLD_DEFAULT_SRC, "https://www.deltamediaplayer.com/playercode/download/DeltaMediaPlayer-4.2.4.apk");
+        // nowe wbudowane aplikacje dopisz raz do zapisanej listy (usunięte przez użytkownika nie wracają)
+        if (p.contains(INSTALL) && p.getInt("install_defaults_v", 1) < AppInstaller.DEFAULTS_VERSION) {
+            StringBuilder sb = new StringBuilder(v.trim());
+            for (String line : AppInstaller.DEFAULT_LINES) {
+                String[] parts = line.split("\\|");
+                String pkg = parts.length >= 3 ? parts[2].trim() : parts[1].trim();
+                if (!v.contains(pkg)) sb.append(sb.length() > 0 ? "\n" : "").append(line);
+            }
+            v = sb.toString();
+            p.edit().putString(INSTALL, v).putInt("install_defaults_v", AppInstaller.DEFAULTS_VERSION).apply();
+        }
         return v;
     }
 
