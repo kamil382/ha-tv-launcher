@@ -20,8 +20,9 @@ public final class AppInstaller {
     public static final String[] DEFAULT_LINES = {
             "Delta Media Player | https://www.deltamediaplayer.com/playercode/download/DeltaMediaPlayer-4.2.4.apk | com.dmp",
             "SmartTube | https://github.com/yuliskov/SmartTube/releases/download/latest/smarttube_stable.apk | org.smarttube.stable",
+            "Aurora Store (aktualizacje bez konta Google) | https://f-droid.org/repo/com.aurora.store_76.apk | com.aurora.store",
     };
-    public static final int DEFAULTS_VERSION = 2;
+    public static final int DEFAULTS_VERSION = 3;
     public static final String DEFAULT = android.text.TextUtils.join("\n", DEFAULT_LINES);
     static final String OLD_DEFAULT_SRC = "{HA}/local/apk/DeltaMediaPlayer-4_2_4.apk";
 
