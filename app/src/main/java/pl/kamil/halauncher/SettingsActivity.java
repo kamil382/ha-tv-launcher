@@ -163,16 +163,6 @@ public class SettingsActivity extends Activity {
         col.addView(installBox);
         buildInstaller();
 
-        // --- Android System WebView
-        webviewStatus = Ui.text(this, "", 15, Color.WHITE, false);
-        LinearLayout wvb = new LinearLayout(this);
-        wvb.setClipChildren(false);
-        wvb.addView(button("Sprawdź wersję", v -> checkWebView()), btnLp());
-        wvb.addView(button("Aktualizuj w Sklepie Play", v -> AppInstaller.openPlay(this, "com.google.android.webview")), btnLp());
-        col.addView(permRow("Android System WebView", "silnik stron WWW używany przez wiele aplikacji (np. logowanie, przeglądarki)",
-                webviewStatus, wvb));
-        checkWebView();
-
         // --- aktualizacja
         col.addView(section("Aktualizacja"));
         updStatus = Ui.text(this, "", 15, Color.WHITE, false);
@@ -449,10 +439,6 @@ public class SettingsActivity extends Activity {
     private void buildInstaller() {
         installBox.removeAllViews();
         List<AppInstaller.Entry> list = AppInstaller.list(App.I.cfg);
-        if (list.isEmpty()) {
-            installBox.addView(Ui.text(this, "Lista jest pusta.", 15, GREY, false));
-            return;
-        }
         for (final AppInstaller.Entry e : list) {
             String ver = AppInstaller.installedVersion(this, e.pkg);
             final TextView status = Ui.text(this, ver != null ? "\u2714 zainstalowana " + ver : "\u2716 nie zainstalowana", 15,
@@ -476,6 +462,11 @@ public class SettingsActivity extends Activity {
             String src = e.play() ? "Google Play: " + e.pkg : e.url(App.I.cfg);
             installBox.addView(permRow(e.name, src, status, btn[0]));
         }
+        // Android System WebView – wersja + aktualizacja w Sklepie Play
+        webviewStatus = Ui.text(this, "", 15, Color.WHITE, false);
+        installBox.addView(permRow("Android System WebView", "Google Play: com.google.android.webview", webviewStatus,
+                button("Aktualizuj w sklepie", v -> AppInstaller.openPlay(this, "com.google.android.webview"))));
+        checkWebView();
     }
 
     private void buildIcons() {
@@ -845,7 +836,6 @@ public class SettingsActivity extends Activity {
     private void refreshPerms() {
         loadUsage();
         if (installBox != null) buildInstaller();
-        if (webviewStatus != null) checkWebView();
         boolean home = isDefaultHome();
         boolean watcher = HomeWatcher.isEnabled(this);
         homeStatus.setText(home ? "\u2714 tak" : watcher ? "\u2714 przez usługę" : "\u2716 nie");
