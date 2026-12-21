@@ -107,7 +107,13 @@ public class Config {
     public boolean mqttConfigured() { return !mqttUser().isEmpty() && mqttHost() != null && !mqttHost().isEmpty(); }
 
     /** Lista aplikacji do instalacji (domyślnie Delta Media Player z folderu www w HA). */
-    public String installList() { return p.getString(INSTALL, AppInstaller.DEFAULT); }
+    public String installList() {
+        String v = p.getString(INSTALL, AppInstaller.DEFAULT);
+        // stara domyślna lokalizacja Delty (folder www w HA) → oficjalny link producenta
+        if (v.contains(AppInstaller.OLD_DEFAULT_SRC))
+            v = v.replace(AppInstaller.OLD_DEFAULT_SRC, "https://www.deltamediaplayer.com/playercode/download/DeltaMediaPlayer-4.2.4.apk");
+        return v;
+    }
 
     public boolean configured() { return !url().isEmpty() && !token().isEmpty(); }
 

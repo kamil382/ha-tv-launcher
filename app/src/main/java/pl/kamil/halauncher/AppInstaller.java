@@ -17,7 +17,8 @@ public final class AppInstaller {
     private AppInstaller() { }
 
     public static final String DEFAULT =
-            "Delta Media Player | {HA}/local/apk/DeltaMediaPlayer-4_2_4.apk | com.dmp";
+            "Delta Media Player | https://www.deltamediaplayer.com/playercode/download/DeltaMediaPlayer-4.2.4.apk | com.dmp";
+    static final String OLD_DEFAULT_SRC = "{HA}/local/apk/DeltaMediaPlayer-4_2_4.apk";
 
     public static class Entry {
         public String name, src, pkg;

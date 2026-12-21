@@ -235,7 +235,7 @@ public class ConfigServer extends Thread {
          .append("<div style='display:flex;gap:8px;margin-top:8px'><input name=mqtt_user placeholder=\"użytkownik MQTT\" value=\"").append(esc(c.mqttUser()))
          .append("\"><input name=mqtt_pass type=password placeholder=\"").append(c.mqttPass().isEmpty() ? "hasło MQTT" : "••• zapisane – zostaw puste").append("\"></div>")
          .append("<label>Instalator aplikacji – jedna na linię: <code>Nazwa | link do APK albo play:pakiet | pakiet</code></label>")
-         .append("<p class=s><code>{HA}</code> = adres Home Assistant. Plik APK wrzuć do folderu <code>/config/www/apk/</code> w HA – będzie pod <code>{HA}/local/apk/…</code></p>")
+         .append("<p class=s>Link do APK (np. ze strony producenta) albo <code>{HA}/local/…</code> dla pliku z folderu <code>/config/www</code> w Home Assistant.</p>")
          .append("<textarea name=install_list>").append(esc(c.installList())).append("</textarea>")
          .append("<label>Pogoda – miasto (puste = lokalizacja domu z Home Assistant)</label><input name=weather_city value=\"").append(esc(c.weatherName())).append("\" placeholder=\"np. Kraków\">")
          .append("<label>Nazwa zdarzenia powiadomień</label><input name=event value=\"").append(esc(c.event())).append("\">")
