@@ -36,3 +36,5 @@ Success
 21:26:16   przybylo 79 s, powinno 16 s  ZLE
 21:26:18 --- F. druga aplikacja o tej samej nazwie 40 s, potem odinstalowana
 21:27:05   przybylo 40 s, powinno 40 s  OK
+21:27:09   czasy: film_testowy=346 s  
+21:27:39   przybylo 0 s, powinno 0 s  OK
