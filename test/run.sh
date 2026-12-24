@@ -67,7 +67,7 @@ pub; say "--- kamery"
 adb shell am force-stop $P; adb shell am start -n $P/.MainActivity; sleep 7
 curl -s -X POST -d '{"command":"all_cameras"}' http://127.0.0.1:8123/fire/tv_launcher_command; shot 07-wszystkie-kamery 25
 say "  na wierzchu: $(top)"
-key 22 22 23; shot 07b-go2rtc-3s 2; shot 07c-go2rtc-14s 10; shot 07d-go2rtc-34s 19; curl -s http://127.0.0.1:1984/api/streams > $O/streams.json; key 4; shot 07e-siatka-po-powrocie 12; key 20 20 21; key 23; shot 07f-rtsp-przez-go2rtc 14; key 4; sleep 2; key 19 21 21 22; key 23; shot 08-kamera-4na3 10
+key 22 22 23; shot 07b-go2rtc-3s 2; shot 07c-go2rtc-14s 10; shot 07d-go2rtc-45s 28; curl -s http://127.0.0.1:1984/api/streams > $O/streams.json; key 4; shot 07e-siatka-po-powrocie 12; key 20 20 21; key 23; shot 07f-rtsp-przez-go2rtc 14; key 4; sleep 2; key 19 21 21 22; key 23; shot 08-kamera-4na3 10
 key 20; shot 09-pip 10
 crash kamery
 curl -s -X POST -d '{"title":"Dzwonek","message":"Ktos jest przy furtce","duration":8}' http://127.0.0.1:8123/fire/tv_launcher_notify >/dev/null
