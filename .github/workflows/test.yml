@@ -15,10 +15,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with: { gradle-version: '8.9' }
       - run: |
-          gradle :app:assembleRelease -Pvc=900 --no-daemon -q 2>&1 | tee build.txt; s=${PIPESTATUS[0]}
-          grep -E "error:|warning: \[" build.txt | head -9 | while read l; do echo "::error::$l"; done; exit $s
+          gradle :app:assembleRelease :film:assembleDebug -Pvc=900 --no-daemon -q 2>&1 | tee build.txt; s=${PIPESTATUS[0]}
+          grep -E "error:|warning: \[" build.txt | head -9 | while read l; do echo "::error::$l"; done
+          mkdir -p apk; cp app/build/outputs/apk/release/app-release.apk apk/; cp $(find film/build/outputs/apk -name '*.apk') apk/; ls -l apk; exit $s
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: app/build/outputs/apk/release/app-release.apk }
+        with: { name: apk, path: apk }
   emulator:
     needs: apk
     runs-on: ubuntu-latest
@@ -52,4 +53,4 @@ jobs:
           profile: tv_1080p
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash test/licznik.sh
+          script: bash test/wygaszacz.sh

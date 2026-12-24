@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "ha-tv-launcher"
 include ':app'
+include ':film'

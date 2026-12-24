@@ -176,10 +176,12 @@ public final class UsageTracker {
             String label;
             try { label = String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0))); }
             catch (Exception ex) { label = known.optString(pkg, pkg); } // odinstalowana: zostaje nazwa, pod którą zna ją HA
+            try { known.put(pkg, label); } catch (JSONException ignored) { }
             Entry e = byName.get(slug(pkg, label));
             if (e != null) e.ms += t.getValue(); // dwie aplikacje o tej samej nazwie mają w HA jeden czujnik
             else byName.put(slug(pkg, label), new Entry(pkg, label, t.getValue()));
         }
+        App.I.cfg.setUsageKnown(known);
         List<Entry> out = new ArrayList<>(byName.values());
         Collections.sort(out, (a, b) -> Long.compare(b.ms, a.ms));
         return out;
@@ -216,9 +218,8 @@ public final class UsageTracker {
     /** Aplikacje, które mają mieć czujnik: dzisiejsze oraz używane wcześniej, te z zerem (reset o północy). */
     static Map<String, Entry> sensors(Context c, List<Entry> today) {
         Map<String, Entry> m = new LinkedHashMap<>();
+        for (Entry e : today) m.put(slug(e.pkg, e.label), e);
         JSONObject known = App.I.cfg.usageKnown();
-        try { for (Entry e : today) { m.put(slug(e.pkg, e.label), e); known.put(e.pkg, e.label); } } catch (JSONException ignored) { }
-        App.I.cfg.setUsageKnown(known);
         for (Iterator<String> it = known.keys(); it.hasNext(); ) {
             String pkg = it.next(), label = known.optString(pkg, pkg), s = slug(pkg, label);
             if (!m.containsKey(s) && !leftover(c, pkg, label)) m.put(s, new Entry(pkg, label, 0));
