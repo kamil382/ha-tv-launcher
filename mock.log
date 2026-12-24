@@ -35,3 +35,9 @@
 21:26:27 AUTH ok
 21:30:13 AUTH ok
 21:32:05 AUTH ok
+21:32:46 AUTH ok
+21:32:47 DELETE binary_sensor.ha_launcher_tv_test_ekran
+21:32:47 DELETE sensor.ha_launcher_tv_test_aplikacja
+21:32:53 AUTH ok
+21:32:53 DELETE sensor.ha_launcher_tv_test_aplikacja
+21:32:53 DELETE binary_sensor.ha_launcher_tv_test_ekran

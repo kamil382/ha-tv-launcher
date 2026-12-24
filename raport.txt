@@ -46,3 +46,6 @@ Success
 21:31:19 --- 9. Wi-Fi i komorka wylaczone na 40 s
 21:32:45   powrot MQTT: 21:32:05, HA: 21:32:05 (od 21:32:00)
 21:32:45   awarie=0 anr=0 (siec)
+21:32:46 --- 10. otwarcie launchera po aktualizacji z Ustawien
+Success
+21:33:05   po: pl.kamil.halauncher/.MainActivity
