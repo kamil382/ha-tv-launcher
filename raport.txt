@@ -38,3 +38,9 @@ Success
 21:27:05   przybylo 40 s, powinno 40 s  OK
 21:27:09   czasy: film_testowy=346 s  
 21:27:39   przybylo 0 s, powinno 0 s  OK
+21:27:44   czasy po odinstalowaniu: film_testowy=346 s  
+21:27:47   encje: czas_film_testowy/config 
+21:27:58 --- G. zmiana nazwy telewizora: stare stany maja zniknac z HA
+21:28:18   usuniete z REST:  1 DELETE binary_sensor.ha_launcher_tv_test_ekran 1 DELETE sensor.ha_launcher_tv_test_aplikacja 1 DELETE sensor.ha_launcher_tv_test_com_android_dreams_basic 1 DELETE sensor.ha_launcher_tv_test_czas_korzystania 1 DELETE sensor.ha_launcher_tv_test_film_testowy 
+21:28:21   encje MQTT wg urzadzen:  10 ha_launcher_tv_inny 
+21:28:24   status: stary= nowy=online aplikacja=Ekran główny

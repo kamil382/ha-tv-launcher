@@ -322,3 +322,54 @@
 21:27:10 0 halauncher/tv_test/screen ON
 21:27:10 0 halauncher/tv_test/volume 3
 21:27:10 0 halauncher/tv_test/mute OFF
+21:27:58 0 halauncher/tv_test/status offline
+21:27:58 0 halauncher/tv_inny/status online
+21:27:58 0 halauncher/tv_test/usage/film_testowy 
+21:27:58 0 halauncher/tv_test/usage/film_testowy/attr 
+21:27:58 0 halauncher/tv_test/usage/com_android_dreams_basic 
+21:27:58 0 halauncher/tv_test/usage/com_android_dreams_basic/attr 
+21:27:58 0 halauncher/tv_test/usage/film_testowy 
+21:27:58 0 halauncher/tv_test/usage/film_testowy/attr 
+21:27:58 0 homeassistant/sensor/ha_launcher_tv_test/aplikacja/config 
+21:27:58 0 homeassistant/binary_sensor/ha_launcher_tv_test/ekran/config 
+21:27:58 0 homeassistant/select/ha_launcher_tv_test/uruchom/config 
+21:27:58 0 homeassistant/number/ha_launcher_tv_test/glosnosc/config 
+21:27:58 0 homeassistant/switch/ha_launcher_tv_test/wycisz/config 
+21:27:58 0 homeassistant/button/ha_launcher_tv_test/home/config 
+21:27:58 0 homeassistant/button/ha_launcher_tv_test/wstecz/config 
+21:27:58 0 homeassistant/button/ha_launcher_tv_test/usypij/config 
+21:27:58 0 homeassistant/button/ha_launcher_tv_test/kamery/config 
+21:27:58 0 homeassistant/sensor/ha_launcher_tv_test/czas/config 
+21:27:58 0 homeassistant/sensor/ha_launcher_tv_test/czas_film_testowy/config 
+21:27:58 0 homeassistant/sensor/ha_launcher_tv_test/czas_com_android_dreams_basic/config 
+21:27:58 0 homeassistant/sensor/ha_launcher_tv_test/czas_film_testowy/config 
+21:27:58 0 halauncher/tv_test/app 
+21:27:58 0 halauncher/tv_test/app_attr 
+21:27:58 0 halauncher/tv_test/app_select 
+21:27:58 0 halauncher/tv_test/screen 
+21:27:58 0 halauncher/tv_test/volume 
+21:27:58 0 halauncher/tv_test/mute 
+21:27:58 0 halauncher/tv_test/usage 
+21:27:58 0 halauncher/tv_test/status 
+21:27:58 0 homeassistant/sensor/ha_launcher_tv_inny/aplikacja/config {"name":"Aplikacja","unique_id":"ha_launcher_tv_inny_aplikacja","availability_topic":"halauncher\/tv_inny\/status","device":{"identifiers":["ha_launcher_tv_inny"],"name":"Tv inny","manufacturer":"iHomeTech","model":"HA TV Launcher (AOSP TV on x86)","sw_version":"1.0.900"},"icon":"mdi:application","state_topic":"halauncher\/tv_inny\/app","json_attributes_topic":"halauncher\/tv_inny\/app_attr"}
+21:27:58 0 homeassistant/binary_sensor/ha_launcher_tv_inny/ekran/config {"name":"Ekran","unique_id":"ha_launcher_tv_inny_ekran","availability_topic":"halauncher\/tv_inny\/status","device":{"identifiers":["ha_launcher_tv_inny"],"name":"Tv inny","manufacturer":"iHomeTech","model":"HA TV Launcher (AOSP TV on x86)","sw_version":"1.0.900"},"device_class":"power","state_topic":"halauncher\/tv_inny\/screen","payload_on":"ON","payload_off":"OFF"}
+21:27:58 0 homeassistant/select/ha_launcher_tv_inny/uruchom/config {"name":"Uruchom aplikację","unique_id":"ha_launcher_tv_inny_uruchom","availability_topic":"halauncher\/tv_inny\/status","device":{"identifiers":["ha_launcher_tv_inny"],"name":"Tv inny","manufacturer":"iHomeTech","model":"HA TV Launcher (AOSP TV on x86)","sw_version":"1.0.900"},"icon":"mdi:apps","command_topic":"halauncher\/tv_inny\/app\/set","state_topic":"halauncher\/tv_inny\/app_select","options":["Ekran główny","Live TV","Play Games","Play Store","Settings","YouTube","YouTube Music"]}
+21:27:58 0 homeassistant/number/ha_launcher_tv_inny/glosnosc/config {"name":"Głośność","unique_id":"ha_launcher_tv_inny_glosnosc","availability_topic":"halauncher\/tv_inny\/status","device":{"identifiers":["ha_launcher_tv_inny"],"name":"Tv inny","manufacturer":"iHomeTech","model":"HA TV Launcher (AOSP TV on x86)","sw_version":"1.0.900"},"icon":"mdi:volume-high","command_topic":"halauncher\/tv_inny\/volume\/set","state_topic":"halauncher\/tv_inny\/volume","min":0,"max":15,"step":1,"mode":"slider"}
+21:27:58 0 homeassistant/switch/ha_launcher_tv_inny/wycisz/config {"name":"Wyciszenie","unique_id":"ha_launcher_tv_inny_wycisz","availability_topic":"halauncher\/tv_inny\/status","device":{"identifiers":["ha_launcher_tv_inny"],"name":"Tv inny","manufacturer":"iHomeTech","model":"HA TV Launcher (AOSP TV on x86)","sw_version":"1.0.900"},"icon":"mdi:volume-off","command_topic":"halauncher\/tv_inny\/mute\/set","state_topic":"halauncher\/tv_inny\/mute","payload_on":"ON","payload_off":"OFF"}
+21:27:58 0 homeassistant/button/ha_launcher_tv_inny/home/config {"name":"Ekran główny","unique_id":"ha_launcher_tv_inny_home","availability_topic":"halauncher\/tv_inny\/status","device":{"identifiers":["ha_launcher_tv_inny"],"name":"Tv inny","manufacturer":"iHomeTech","model":"HA TV Launcher (AOSP TV on x86)","sw_version":"1.0.900"},"icon":"mdi:home","command_topic":"halauncher\/tv_inny\/cmd","payload_press":"home"}
+21:27:58 0 homeassistant/button/ha_launcher_tv_inny/wstecz/config {"name":"Wstecz","unique_id":"ha_launcher_tv_inny_wstecz","availability_topic":"halauncher\/tv_inny\/status","device":{"identifiers":["ha_launcher_tv_inny"],"name":"Tv inny","manufacturer":"iHomeTech","model":"HA TV Launcher (AOSP TV on x86)","sw_version":"1.0.900"},"icon":"mdi:arrow-left","command_topic":"halauncher\/tv_inny\/cmd","payload_press":"back"}
+21:27:58 0 homeassistant/button/ha_launcher_tv_inny/usypij/config {"name":"Uśpij","unique_id":"ha_launcher_tv_inny_usypij","availability_topic":"halauncher\/tv_inny\/status","device":{"identifiers":["ha_launcher_tv_inny"],"name":"Tv inny","manufacturer":"iHomeTech","model":"HA TV Launcher (AOSP TV on x86)","sw_version":"1.0.900"},"icon":"mdi:power-sleep","command_topic":"halauncher\/tv_inny\/cmd","payload_press":"sleep"}
+21:27:58 0 homeassistant/sensor/ha_launcher_tv_inny/czas/config {"name":"Czas korzystania dziś","unique_id":"ha_launcher_tv_inny_czas","availability_topic":"halauncher\/tv_inny\/status","device":{"identifiers":["ha_launcher_tv_inny"],"name":"Tv inny","manufacturer":"iHomeTech","model":"HA TV Launcher (AOSP TV on x86)","sw_version":"1.0.900"},"icon":"mdi:television-play","state_topic":"halauncher\/tv_inny\/usage","unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing"}
+21:27:58 0 halauncher/tv_inny/app Ekran główny
+21:27:58 0 halauncher/tv_inny/app_attr {"pakiet":"pl.kamil.halauncher","urzadzenie":"Tv inny"}
+21:27:58 0 halauncher/tv_inny/app_select Ekran główny
+21:27:58 0 halauncher/tv_inny/screen ON
+21:27:58 0 halauncher/tv_inny/volume 3
+21:27:58 0 halauncher/tv_inny/mute OFF
+21:27:58 0 halauncher/tv_inny/usage 5
+21:27:58 0 homeassistant/sensor/ha_launcher_tv_inny/czas_film_testowy/config {"name":"Czas – Film testowy","unique_id":"ha_launcher_tv_inny_czas_film_testowy","availability_topic":"halauncher\/tv_inny\/status","device":{"identifiers":["ha_launcher_tv_inny"],"name":"Tv inny","manufacturer":"iHomeTech","model":"HA TV Launcher (AOSP TV on x86)","sw_version":"1.0.900"},"icon":"mdi:timer-outline","state_topic":"halauncher\/tv_inny\/usage\/film_testowy","json_attributes_topic":"halauncher\/tv_inny\/usage\/film_testowy\/attr","unit_of_measurement":"h","device_class":"duration","state_class":"total_increasing","suggested_display_precision":2}
+21:27:58 0 halauncher/tv_inny/usage/film_testowy 0.096
+21:27:58 0 halauncher/tv_inny/usage/film_testowy/attr {"minuty":5,"czytelnie":"5 min","aplikacja":"Film testowy","pakiet":"pl.test.film"}
+21:27:58 0 homeassistant/sensor/ha_launcher_tv_inny/czas_com_android_dreams_basic/config 
+21:27:58 0 halauncher/tv_inny/usage/com_android_dreams_basic 
+21:27:58 0 halauncher/tv_inny/usage/com_android_dreams_basic/attr 
