@@ -35,3 +35,6 @@ Success
 21:27:02   po aktualizacji: versionName=1.0.900 proces=4844 usluga=1 status=online aplikacja=Film testowy ekran=ON
 21:27:02   na wierzchu: pl.test.film/.Film
 21:27:09   przybylo 47 s, powinno 51 s  OK
+21:27:11 --- 7. zerwana siec na 70 s (broker i HA milcza), potem powrot
+21:29:26   powrot MQTT: 21:28:33, HA: 21:28:23 (od 21:28:21)
+21:30:26   status po kolejnej minucie: online; historia: 21:28:32=offline 21:28:33=online 
