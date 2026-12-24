@@ -30,3 +30,7 @@ Success
 21:23:40   mWakefulness=Asleep, aplikacja=wyłączony, ekran=OFF
 21:25:47   , aplikacja=Film testowy, ekran=ON
 21:27:03   przybylo 151 s, powinno 105 s  ZLE
+21:27:04 --- 6. aktualizacja launchera w trakcie ogladania (przerwa w pracy uslugi)
+21:35:54   po aktualizacji:  proces= usluga=0 status=online aplikacja=Film testowy ekran=ON
+21:36:54   na wierzchu: 
+21:38:01   przybylo 630 s, powinno 590 s  ZLE
