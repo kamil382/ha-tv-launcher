@@ -43,3 +43,5 @@ Success
 21:28:12   usuniete z REST:  1 DELETE binary_sensor.ha_launcher_tv_test_ekran 1 DELETE sensor.ha_launcher_tv_test_aplikacja 1 DELETE sensor.ha_launcher_tv_test_czas_korzystania 1 DELETE sensor.ha_launcher_tv_test_film_testowy 
 21:28:15   encje MQTT wg urzadzen:  10 ha_launcher_tv_inny 
 21:28:18   status: stary= nowy=online aplikacja=Ekran główny
+21:28:20   awarie=0 anr=0 (koniec)
+21:28:20 KONIEC

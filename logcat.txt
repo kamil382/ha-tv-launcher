@@ -1,0 +1,200 @@
+12-24 21:17:29.727  3331  3331 D AndroidRuntime: CheckJNI is OFF
+12-24 21:17:29.760  3331  3331 D AndroidRuntime: Calling main entry com.android.commands.settings.SettingsCmd
+12-24 21:17:29.762  3331  3331 D AndroidRuntime: Shutting down VM
+12-24 21:18:46.168  3397  3397 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:18:46.169  3397  3397 D AndroidRuntime: CheckJNI is OFF
+12-24 21:18:46.292  3397  3397 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:18:46.309  3397  3397 D AndroidRuntime: Shutting down VM
+12-24 21:18:46.863  3407  3407 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:18:46.864  3407  3407 D AndroidRuntime: CheckJNI is OFF
+12-24 21:18:46.897  3407  3407 D AndroidRuntime: Calling main entry com.android.commands.settings.SettingsCmd
+12-24 21:18:46.900  3407  3407 D AndroidRuntime: Shutting down VM
+12-24 21:19:02.082  3422  3422 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:19:02.083  3422  3422 D AndroidRuntime: CheckJNI is OFF
+12-24 21:19:02.117  3422  3422 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 21:19:02.118  1500  1514 I ActivityManager: START u0 {flg=0x10000000 cmp=pl.kamil.halauncher/.MainActivity} from uid 0 on display 0
+12-24 21:19:02.121  3422  3422 D AndroidRuntime: Shutting down VM
+12-24 21:19:16.772  1500  1552 I PackageManager.DexOptimizer: Running dexopt (dex2oat) on: /data/app/vmdl1114619918.tmp/base.apk pkg=pl.kamil.halauncher isa=x86 vmSafeMode=false debuggable=false target-filter=interpret-only oatDir = /data/app/vmdl1114619918.tmp/oat sharedLibraries=null
+12-24 21:19:16.864  1500  1524 I ActivityManager: Force stopping pl.kamil.halauncher appid=10044 user=-1: installPackageLI
+12-24 21:19:16.864  1500  1524 I ActivityManager: Killing 2928:pl.kamil.halauncher/u0a44 (adj 0): stop pl.kamil.halauncher
+12-24 21:19:16.864  1500  1524 W ActivityManager: Scheduling restart of crashed service pl.kamil.halauncher/.HaService in 1000ms
+12-24 21:19:16.867  1500  1644 W InputDispatcher: channel 'c274258 pl.kamil.halauncher/pl.kamil.halauncher.MainActivity (server)' ~ Consumer closed input channel or an error occurred.  events=0x9
+12-24 21:19:16.867  1500  1644 E InputDispatcher: channel 'c274258 pl.kamil.halauncher/pl.kamil.halauncher.MainActivity (server)' ~ Channel is unrecoverably broken and will be disposed!
+12-24 21:19:16.868  1500  2944 I WindowManager: WIN DEATH: Window{c274258 u0 pl.kamil.halauncher/pl.kamil.halauncher.MainActivity}
+12-24 21:19:16.868  1500  2944 W InputDispatcher: Attempted to unregister already unregistered input channel 'c274258 pl.kamil.halauncher/pl.kamil.halauncher.MainActivity (server)'
+12-24 21:19:16.869  1500  1524 E ActivityManager: Failure starting process pl.kamil.halauncher
+12-24 21:19:16.869  1500  1524 E ActivityManager: java.lang.SecurityException: Package pl.kamil.halauncher is currently frozen!
+12-24 21:19:16.869  1500  1524 I ActivityManager: Force stopping pl.kamil.halauncher appid=10044 user=0: start failure
+12-24 21:19:16.869  1500  1524 I ActivityManager:   Force finishing activity ActivityRecord{4b11d0d u0 pl.kamil.halauncher/.MainActivity t4}
+12-24 21:19:16.870  1500  1524 I ActivityManager:   Force stopping service ServiceRecord{fd34b40 u0 pl.kamil.halauncher/.HaService}
+12-24 21:19:16.871  1500  1524 I ActivityManager:   Force finishing activity ActivityRecord{4b11d0d u0 pl.kamil.halauncher/.MainActivity t4 f}
+12-24 21:19:16.871  1500  1524 W ActivityManager: Duplicate finish request for ActivityRecord{4b11d0d u0 pl.kamil.halauncher/.MainActivity t4 f}
+12-24 21:19:16.874  1500  1524 I ActivityManager: Exiting empty application process 0:pl.kamil.halauncher/u0a44 (null)
+12-24 21:19:16.898  1500  1552 I PackageManager: Package pl.kamil.halauncher codePath changed from /data/app/pl.kamil.halauncher-1 to /data/app/pl.kamil.halauncher-2; Retaining data and using new
+12-24 21:19:16.898  1500  1552 W PackageManager: Code path for pl.kamil.halauncher changing from /data/app/pl.kamil.halauncher-1 to /data/app/pl.kamil.halauncher-2
+12-24 21:19:16.898  1500  1552 W PackageManager: Resource path for pl.kamil.halauncher changing from /data/app/pl.kamil.halauncher-1 to /data/app/pl.kamil.halauncher-2
+12-24 21:19:16.932  1500  1552 W PackageManager: Unknown permission android.permission.FOREGROUND_SERVICE in package pl.kamil.halauncher
+12-24 21:19:16.933  1500  1552 W PackageManager: Unknown permission android.permission.FOREGROUND_SERVICE_SPECIAL_USE in package pl.kamil.halauncher
+12-24 21:19:16.933  1500  1552 W PackageManager: Unknown permission android.permission.POST_NOTIFICATIONS in package pl.kamil.halauncher
+12-24 21:19:16.993  1500  1552 I ActivityManager: Force stopping pl.kamil.halauncher appid=10044 user=0: pkg removed
+12-24 21:19:16.993  1500  1552 I ActivityManager:   Force finishing activity ActivityRecord{4b11d0d u0 pl.kamil.halauncher/.MainActivity t4 f}
+12-24 21:19:16.993  1500  1552 W ActivityManager: Duplicate finish request for ActivityRecord{4b11d0d u0 pl.kamil.halauncher/.MainActivity t4 f}
+12-24 21:19:17.031  2072  2072 D Ranker  : onAction: key=pl.kamil.halauncher, component=null, group=null, actionType=ACTION_ADD (0)
+12-24 21:19:17.097  1500  2515 I ActivityManager: Start proc 3465:pl.kamil.halauncher/u0a44 for broadcast pl.kamil.halauncher/.BootReceiver
+12-24 21:19:17.129  2158  3490 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pl.kamil.halauncher flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-24 21:19:17.139  2158  3492 I FontLog : Package pl.kamil.halauncher has no metadata [CONTEXT service_id=132 ]
+12-24 21:19:17.141  2158  3490 I ChromeSync: [Persistence,AffiliationManager] One of affiliation or grouping data for android://ygnbWRV1qPzE_-xzx3N15CEqzaP9RweHGyKOyNKU1-hksUkzsZV48zA_vlIm96n50vfhgAc-c0BQFcOZs7XB5w==@pl.kamil.halauncher/ was not found. Marking affiliation data as stale...
+12-24 21:19:17.221  3450  3450 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:19:17.222  3450  3450 D AndroidRuntime: CheckJNI is OFF
+12-24 21:19:17.259  3465  3465 W System  : ClassLoader referenced unknown path: /data/app/pl.kamil.halauncher-2/lib/x86
+12-24 21:19:17.290  3450  3450 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 21:19:17.290  1500  2518 I ActivityManager: START u0 {flg=0x10000000 cmp=pl.kamil.halauncher/.MainActivity} from uid 0 on display 0
+12-24 21:19:17.292  3450  3450 D AndroidRuntime: Shutting down VM
+12-24 21:19:17.483  1500  1500 D ZenLog  : intercepted: 0|pl.kamil.halauncher|1|null|10044,alarmsOnly
+12-24 21:19:17.483  1500  1500 V NotificationService: pkg=pl.kamil.halauncher canInterrupt=false intercept=true
+12-24 21:19:18.187  1500  1541 I ActivityManager: Displayed pl.kamil.halauncher/.MainActivity: +894ms (total +1s317ms)
+12-24 21:20:30.102  3559  3559 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:20:30.103  3559  3559 D AndroidRuntime: CheckJNI is OFF
+12-24 21:20:30.136  3559  3559 D AndroidRuntime: Calling main entry com.android.commands.settings.SettingsCmd
+12-24 21:20:30.139  3559  3559 D AndroidRuntime: Shutting down VM
+12-24 21:21:57.017  3633  3633 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:21:57.018  3633  3633 D AndroidRuntime: CheckJNI is OFF
+12-24 21:21:57.122  3633  3633 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:21:57.201  3633  3633 D AndroidRuntime: Shutting down VM
+12-24 21:21:57.748  3643  3643 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:21:57.749  3643  3643 D AndroidRuntime: CheckJNI is OFF
+12-24 21:21:57.781  3643  3643 D AndroidRuntime: Calling main entry com.android.commands.settings.SettingsCmd
+12-24 21:21:57.783  3643  3643 D AndroidRuntime: Shutting down VM
+12-24 21:22:12.997  3666  3666 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:22:12.998  3666  3666 D AndroidRuntime: CheckJNI is OFF
+12-24 21:22:13.030  3666  3666 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 21:22:13.032  1500  2517 I ActivityManager: START u0 {flg=0x10000000 cmp=pl.kamil.halauncher/.MainActivity} from uid 0 on display 0
+12-24 21:22:13.034  3666  3666 D AndroidRuntime: Shutting down VM
+12-24 21:22:46.727  3675  3675 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:22:46.728  3675  3675 D AndroidRuntime: CheckJNI is OFF
+12-24 21:22:46.761  3675  3675 D AndroidRuntime: Calling main entry com.android.commands.settings.SettingsCmd
+12-24 21:22:46.766  3675  3675 D AndroidRuntime: Shutting down VM
+12-24 21:22:46.776  3675  3684 I AndroidRuntime: NOTE: attach of thread 'Binder:3675_2' failed
+12-24 21:23:05.616  1500  1552 I PackageManager.DexOptimizer: Running dexopt (dex2oat) on: /data/app/vmdl1568200850.tmp/base.apk pkg=pl.kamil.halauncher isa=x86 vmSafeMode=false debuggable=false target-filter=interpret-only oatDir = /data/app/vmdl1568200850.tmp/oat sharedLibraries=null
+12-24 21:23:05.896  1500  1524 I ActivityManager: Force stopping pl.kamil.halauncher appid=10044 user=-1: installPackageLI
+12-24 21:23:05.896  1500  1524 I ActivityManager: Killing 3465:pl.kamil.halauncher/u0a44 (adj 200): stop pl.kamil.halauncher
+12-24 21:23:05.897  1500  1524 W ActivityManager: Scheduling restart of crashed service pl.kamil.halauncher/.HaService in 1000ms
+12-24 21:23:05.900  1500  1644 W InputDispatcher: channel '71d92c6 pl.kamil.halauncher/pl.kamil.halauncher.MainActivity (server)' ~ Consumer closed input channel or an error occurred.  events=0x9
+12-24 21:23:05.900  1500  1644 E InputDispatcher: channel '71d92c6 pl.kamil.halauncher/pl.kamil.halauncher.MainActivity (server)' ~ Channel is unrecoverably broken and will be disposed!
+12-24 21:23:05.901  1500  1631 I WindowManager: WIN DEATH: Window{71d92c6 u0 pl.kamil.halauncher/pl.kamil.halauncher.MainActivity}
+12-24 21:23:05.901  1500  1631 W InputDispatcher: Attempted to unregister already unregistered input channel '71d92c6 pl.kamil.halauncher/pl.kamil.halauncher.MainActivity (server)'
+12-24 21:23:05.903  1500  1524 I ActivityManager:   Force finishing activity ActivityRecord{4444ac0 u0 pl.kamil.halauncher/.MainActivity t6}
+12-24 21:23:05.903  1500  1524 I ActivityManager:   Force stopping service ServiceRecord{5647fa2 u0 pl.kamil.halauncher/.HaService}
+12-24 21:23:05.948  1500  1552 I PackageManager: Package pl.kamil.halauncher codePath changed from /data/app/pl.kamil.halauncher-2 to /data/app/pl.kamil.halauncher-1; Retaining data and using new
+12-24 21:23:05.948  1500  1552 W PackageManager: Code path for pl.kamil.halauncher changing from /data/app/pl.kamil.halauncher-2 to /data/app/pl.kamil.halauncher-1
+12-24 21:23:05.948  1500  1552 W PackageManager: Resource path for pl.kamil.halauncher changing from /data/app/pl.kamil.halauncher-2 to /data/app/pl.kamil.halauncher-1
+12-24 21:23:05.988  1500  1552 W PackageManager: Unknown permission android.permission.FOREGROUND_SERVICE in package pl.kamil.halauncher
+12-24 21:23:05.988  1500  1552 W PackageManager: Unknown permission android.permission.FOREGROUND_SERVICE_SPECIAL_USE in package pl.kamil.halauncher
+12-24 21:23:05.988  1500  1552 W PackageManager: Unknown permission android.permission.POST_NOTIFICATIONS in package pl.kamil.halauncher
+12-24 21:23:06.080  1500  1552 I ActivityManager: Force stopping pl.kamil.halauncher appid=10044 user=0: pkg removed
+12-24 21:23:06.113  2072  2072 D Ranker  : onAction: key=pl.kamil.halauncher, component=null, group=null, actionType=ACTION_ADD (0)
+12-24 21:23:06.183  1500  2436 I ActivityManager: Start proc 3728:pl.kamil.halauncher/u0a44 for broadcast pl.kamil.halauncher/.BootReceiver
+12-24 21:23:06.213  2158  3755 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pl.kamil.halauncher flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-24 21:23:06.220  2158  3756 I FontLog : Package pl.kamil.halauncher has no metadata [CONTEXT service_id=132 ]
+12-24 21:23:06.265  2158  3755 I ChromeSync: [Persistence,AffiliationManager] One of affiliation or grouping data for android://ygnbWRV1qPzE_-xzx3N15CEqzaP9RweHGyKOyNKU1-hksUkzsZV48zA_vlIm96n50vfhgAc-c0BQFcOZs7XB5w==@pl.kamil.halauncher/ was not found. Marking affiliation data as stale...
+12-24 21:23:06.305  3728  3728 W System  : ClassLoader referenced unknown path: /data/app/pl.kamil.halauncher-1/lib/x86
+12-24 21:23:06.661  1500  1500 D ZenLog  : intercepted: 0|pl.kamil.halauncher|1|null|10044,alarmsOnly
+12-24 21:23:06.661  1500  1500 V NotificationService: pkg=pl.kamil.halauncher canInterrupt=false intercept=true
+12-24 21:23:46.715  3803  3803 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:23:46.716  3803  3803 D AndroidRuntime: CheckJNI is OFF
+12-24 21:23:46.822  3803  3803 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:23:46.861  3803  3803 D AndroidRuntime: Shutting down VM
+12-24 21:23:47.394  3813  3813 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:23:47.395  3813  3813 D AndroidRuntime: CheckJNI is OFF
+12-24 21:23:47.428  3813  3813 D AndroidRuntime: Calling main entry com.android.commands.settings.SettingsCmd
+12-24 21:23:47.433  3813  3813 D AndroidRuntime: Shutting down VM
+12-24 21:23:47.435  3813  3821 I AndroidRuntime: NOTE: attach of thread 'Binder:3813_1' failed
+12-24 21:24:01.755  3831  3831 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:24:01.756  3831  3831 D AndroidRuntime: CheckJNI is OFF
+12-24 21:24:01.789  3831  3831 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 21:24:01.790  1500  2363 I ActivityManager: START u0 {flg=0x10000000 cmp=pl.kamil.halauncher/.MainActivity} from uid 0 on display 0
+12-24 21:24:01.793  3831  3831 D AndroidRuntime: Shutting down VM
+12-24 21:24:01.795  3831  3839 I AndroidRuntime: NOTE: attach of thread 'Binder:3831_1' failed
+12-24 21:24:02.530  1500  1541 I ActivityManager: Displayed pl.kamil.halauncher/.MainActivity: +737ms
+12-24 21:24:30.324  3851  3851 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:24:30.325  3851  3851 D AndroidRuntime: CheckJNI is OFF
+12-24 21:24:30.358  3851  3851 D AndroidRuntime: Calling main entry com.android.commands.settings.SettingsCmd
+12-24 21:24:30.363  3851  3851 D AndroidRuntime: Shutting down VM
+12-24 21:25:09.096  3922  3922 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:25:09.098  3922  3922 D AndroidRuntime: CheckJNI is OFF
+12-24 21:25:09.239  3922  3922 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:25:09.253  3922  3922 D AndroidRuntime: Shutting down VM
+12-24 21:25:45.542  3936  3936 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:25:45.543  3936  3936 D AndroidRuntime: CheckJNI is OFF
+12-24 21:25:45.575  3936  3936 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:25:45.581  3936  3936 D AndroidRuntime: Shutting down VM
+12-24 21:25:45.754  3945  3945 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:25:45.755  3945  3945 D AndroidRuntime: CheckJNI is OFF
+12-24 21:25:45.787  3945  3945 D AndroidRuntime: Calling main entry com.android.commands.settings.SettingsCmd
+12-24 21:25:45.789  3945  3945 D AndroidRuntime: Shutting down VM
+12-24 21:25:45.804  3945  3953 I AndroidRuntime: NOTE: attach of thread 'Binder:3945_1' failed
+12-24 21:26:02.066  3960  3960 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:26:02.067  3960  3960 D AndroidRuntime: CheckJNI is OFF
+12-24 21:26:02.109  3960  3960 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 21:26:02.110  1500  2944 I ActivityManager: START u0 {flg=0x10000000 cmp=pl.kamil.halauncher/.MainActivity} from uid 0 on display 0
+12-24 21:26:02.115  3960  3960 D AndroidRuntime: Shutting down VM
+12-24 21:26:50.692  3987  3987 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:26:50.693  3987  3987 D AndroidRuntime: CheckJNI is OFF
+12-24 21:26:50.725  3987  3987 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 21:26:50.738  1500  2485 I ActivityManager: START u0 {flg=0x10000000 cmp=pl.kamil.halauncher/.MainActivity} from uid 0 on display 0
+12-24 21:26:50.740  3987  3987 D AndroidRuntime: Shutting down VM
+12-24 21:27:02.612  4044  4044 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:27:02.613  4044  4044 D AndroidRuntime: CheckJNI is OFF
+12-24 21:27:02.653  4044  4044 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 21:27:02.654  1500  2515 I ActivityManager: Force stopping pl.kamil.halauncher appid=10044 user=0: from pid 4044
+12-24 21:27:02.654  1500  2515 I ActivityManager: Killing 3728:pl.kamil.halauncher/u0a44 (adj 0): stop pl.kamil.halauncher
+12-24 21:27:02.655  1500  2515 W ActivityManager: Scheduling restart of crashed service pl.kamil.halauncher/.HaService in 1000ms
+12-24 21:27:02.658  1500  1644 W InputDispatcher: channel 'a8125cb pl.kamil.halauncher/pl.kamil.halauncher.MainActivity (server)' ~ Consumer closed input channel or an error occurred.  events=0x9
+12-24 21:27:02.658  1500  1644 E InputDispatcher: channel 'a8125cb pl.kamil.halauncher/pl.kamil.halauncher.MainActivity (server)' ~ Channel is unrecoverably broken and will be disposed!
+12-24 21:27:02.659  1500  2485 I WindowManager: WIN DEATH: Window{a8125cb u0 pl.kamil.halauncher/pl.kamil.halauncher.MainActivity}
+12-24 21:27:02.659  1500  2485 W InputDispatcher: Attempted to unregister already unregistered input channel 'a8125cb pl.kamil.halauncher/pl.kamil.halauncher.MainActivity (server)'
+12-24 21:27:02.665  1500  2515 I ActivityManager: Start proc 4054:pl.kamil.halauncher/u0a44 for activity pl.kamil.halauncher/.MainActivity
+12-24 21:27:02.665  1500  2515 I ActivityManager:   Force finishing activity ActivityRecord{cca00d5 u0 pl.kamil.halauncher/.MainActivity t7}
+12-24 21:27:02.666  1500  2515 I ActivityManager:   Force finishing activity ActivityRecord{cca00d5 u0 pl.kamil.halauncher/.MainActivity t7 f}
+12-24 21:27:02.666  1500  2515 W ActivityManager: Duplicate finish request for ActivityRecord{cca00d5 u0 pl.kamil.halauncher/.MainActivity t7 f}
+12-24 21:27:02.666  1500  2515 I ActivityManager:   Force stopping service ServiceRecord{3b2cbcf u0 pl.kamil.halauncher/.HaService}
+12-24 21:27:02.667  4044  4044 D AndroidRuntime: Shutting down VM
+12-24 21:27:02.690  4054  4054 W System  : ClassLoader referenced unknown path: /data/app/pl.kamil.halauncher-1/lib/x86
+12-24 21:27:02.873  4070  4070 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:27:02.874  4070  4070 D AndroidRuntime: CheckJNI is OFF
+12-24 21:27:02.939  4070  4070 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 21:27:02.941  1500  2518 I ActivityManager: START u0 {flg=0x10000000 cmp=pl.kamil.halauncher/.MainActivity} from uid 0 on display 0
+12-24 21:27:02.977  4070  4070 D AndroidRuntime: Shutting down VM
+12-24 21:27:03.191  1500  1500 D ZenLog  : intercepted: 0|pl.kamil.halauncher|1|null|10044,alarmsOnly
+12-24 21:27:03.191  1500  1500 V NotificationService: pkg=pl.kamil.halauncher canInterrupt=false intercept=true
+12-24 21:27:03.875  1500  1541 I ActivityManager: Displayed pl.kamil.halauncher/.MainActivity: +757ms
+12-24 21:27:40.629  4128  4128 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:27:40.630  4128  4128 D AndroidRuntime: CheckJNI is OFF
+12-24 21:27:40.663  4128  4128 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:27:40.665  1500  1862 I ActivityManager: START u0 {cmp=pl.kamil.halauncher/.SettingsActivity} from uid 10044 on display 0
+12-24 21:27:40.776  4128  4128 D AndroidRuntime: Shutting down VM
+12-24 21:27:40.882  1500  1541 I ActivityManager: Displayed pl.kamil.halauncher/.SettingsActivity: +215ms
+12-24 21:27:44.322  4145  4145 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:27:44.323  4145  4145 D AndroidRuntime: CheckJNI is OFF
+12-24 21:27:44.355  4145  4145 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:27:44.358  4145  4145 D AndroidRuntime: Shutting down VM
+12-24 21:27:44.892  4154  4154 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:27:44.893  4154  4154 D AndroidRuntime: CheckJNI is OFF
+12-24 21:27:44.932  4154  4154 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:27:44.934  4154  4154 D AndroidRuntime: Shutting down VM
+12-24 21:27:45.460  4164  4164 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:27:45.462  4164  4164 D AndroidRuntime: CheckJNI is OFF
+12-24 21:27:45.493  4164  4164 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:27:45.498  4164  4164 D AndroidRuntime: Shutting down VM
+12-24 21:27:46.030  4174  4174 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:27:46.031  4174  4174 D AndroidRuntime: CheckJNI is OFF
+12-24 21:27:46.063  4174  4174 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:27:46.065  4174  4174 D AndroidRuntime: Shutting down VM
+12-24 21:27:46.597  4184  4184 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:27:46.598  4184  4184 D AndroidRuntime: CheckJNI is OFF
+12-24 21:27:46.631  4184  4184 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:27:46.636  4184  4184 D AndroidRuntime: Shutting down VM
+12-24 21:27:50.321  4199  4199 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:27:50.322  4199  4199 D AndroidRuntime: CheckJNI is OFF
+12-24 21:27:50.353  4199  4199 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:27:50.363  4199  4199 D AndroidRuntime: Shutting down VM
