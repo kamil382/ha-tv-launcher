@@ -23,3 +23,9 @@ Success
 21:21:00   mWakefulness=Dreaming, aplikacja=Wygaszacz ekranu, ekran=ON, wybor=None
 21:21:55   po przycisku: mWakefulness=Awake, aplikacja=Film testowy
 21:22:12   przybylo 44 s, powinno 46 s  OK
+21:22:14 --- D. usluga zaczyna prace w trakcie wygaszacza
+21:23:10   wygaszacz: NIE WSTAL (mWakefulness=Awake)  mIsPowered=true mStayOn=false mDreamsEnabledSetting=true mDreamsActivateOnSleepSetting=true SCREEN_BRIGHT_WAKE_LOCK 'UndimDetectorWakeLock' ON_AFTER_RELEASE ACQ=-2m17s401ms (uid=1000 pid=448) mIsPowered=true 
+Success
+21:23:30   w trakcie wygaszacza: versionName=1.0.900 proces=4986 usluga=1 status=online aplikacja=Film testowy ekran=ON
+21:24:02   po przycisku: versionName=1.0.900 proces=4986 usluga=1 status=online aplikacja=Film testowy ekran=ON
+21:24:17   przybylo 115 s, powinno 14 s  ZLE
