@@ -11,3 +11,9 @@ Success
 21:19:00   po przycisku: mWakefulness=Awake pl.test.film/.Film
 21:19:10   stara wersja: film_testowy=68 s   (czujnik: film_testowy; naprawde 61 s + proba przy wyborze ok. 7 s)
 21:19:13   encje przed: czas_film_testowy/config 
+21:19:14 --- B. aktualizacja
+Success
+21:19:50   po aktualizacji: versionName=1.0.900 proces=4170 usluga=1 status=online aplikacja=Ekran główny ekran=ON
+21:19:53   czasy: film_testowy=68 s  
+21:19:56   encje po: czas_film_testowy/config 
+21:19:56   usuniete z REST:  1 DELETE binary_sensor.ha_launcher_sdk_google_atv_x86_ekran 1 DELETE binary_sensor.ha_launcher_tv_test_ekran 1 DELETE sensor.ha_launcher_sdk_google_atv_x86_aplikacja 1 DELETE sensor.ha_launcher_sdk_google_atv_x86_czas_korzystania 1 DELETE sensor.ha_launcher_sdk_google_atv_x86_film_testowy 1 DELETE sensor.ha_launcher_tv_test_aplikacja 
