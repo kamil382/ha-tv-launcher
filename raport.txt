@@ -54,3 +54,13 @@ Success
 21:35:34   po starcie: versionName=1.0.900 proces=2897 usluga=1 status=online aplikacja=Android TV Home ekran=ON
 21:35:34   powrot MQTT: 21:35:21, HA: 21:35:21 (od 21:34:23)
 21:35:42   przybylo 61 s, powinno 71 s  ZLE
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="ms">{&quot;com.google.android.tvlauncher&quot;:61012,&quot;com.google.android.tungsten.setupwraith&quot;:621,&quot;com.android.tv.settings&quot;:2022,&quot;pl.test.film&quot;:278052,&quot;com.android.sdksetup&quot;:364,&quot;pl.kamil.halauncher&quot;:512952}</string>
+    <int name="boots" value="2" />
+    <long name="run" value="63591" />
+    <string name="day">2026-12-24</string>
+</map>
+
+21:35:58   awarie=0 anr=0 (koniec)
+21:35:59 KONIEC

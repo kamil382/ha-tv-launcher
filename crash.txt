@@ -1,0 +1,60 @@
+12-24 21:34:36.176  1670  1670 F libc    : Fatal signal 6 (SIGABRT), code -6 (SI_TKILL) in tid 1670 (surfaceflinger), pid 1670 (surfaceflinger)
+12-24 21:34:36.187  1724  1724 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-24 21:34:36.187  1724  1724 F DEBUG   : Build fingerprint: 'google/sdk_google_atv_x86/generic_x86:9/PSR1.180720.121/6695059:userdebug/test-keys'
+12-24 21:34:36.187  1724  1724 F DEBUG   : Revision: '0'
+12-24 21:34:36.187  1724  1724 F DEBUG   : ABI: 'x86'
+12-24 21:34:36.187  1724  1724 F DEBUG   : pid: 1670, tid: 1670, name: surfaceflinger  >>> /system/bin/surfaceflinger <<<
+12-24 21:34:36.187  1724  1724 F DEBUG   : signal 6 (SIGABRT), code -6 (SI_TKILL), fault addr --------
+12-24 21:34:36.187  1724  1724 F DEBUG   : Abort message: 'Status.cpp:149] Failed HIDL return status not checked: Status(EX_TRANSACTION_FAILED): 'DEAD_OBJECT: ''
+12-24 21:34:36.187  1724  1724 F DEBUG   :     eax 00000000  ebx 00000686  ecx 00000686  edx 00000006
+12-24 21:34:36.187  1724  1724 F DEBUG   :     edi 00000686  esi efe30048
+12-24 21:34:36.187  1724  1724 F DEBUG   :     ebp ffb784f8  esp ffb78478  eip f0351b39
+12-24 21:34:36.190  1724  1724 F DEBUG   : 
+12-24 21:34:36.190  1724  1724 F DEBUG   : backtrace:
+12-24 21:34:36.190  1724  1724 F DEBUG   :     #00 pc 00000b39  [vdso:f0351000] (__kernel_vsyscall+9)
+12-24 21:34:36.190  1724  1724 F DEBUG   :     #01 pc 0001fdf8  /system/lib/libc.so (syscall+40)
+12-24 21:34:36.190  1724  1724 F DEBUG   :     #02 pc 00022ed3  /system/lib/libc.so (abort+115)
+12-24 21:34:36.190  1724  1724 F DEBUG   :     #03 pc 00006f85  /system/lib/libbase.so (android::base::DefaultAborter(char const*)+37)
+12-24 21:34:36.190  1724  1724 F DEBUG   :     #04 pc 00008433  /system/lib/libbase.so (_ZNSt3__110__function6__funcIPFvPKcENS_9allocatorIS5_EES4_EclEOS3_+35)
+12-24 21:34:36.190  1724  1724 F DEBUG   :     #05 pc 00007ccc  /system/lib/libbase.so (android::base::LogMessage::~LogMessage()+828)
+12-24 21:34:36.190  1724  1724 F DEBUG   :     #06 pc 0001bbf2  /system/lib/libhidlbase.so (android::hardware::details::return_status::~return_status()+290)
+12-24 21:34:36.190  1724  1724 F DEBUG   :     #07 pc 0004f386  /system/lib/libsurfaceflinger.so (android::Hwc2::impl::Composer::getActiveConfig(unsigned long long, unsigned int*)+118)
+12-24 21:34:36.190  1724  1724 F DEBUG   :     #08 pc 0005afe4  /system/lib/libsurfaceflinger.so (HWC2::Display::getActiveConfig(std::__1::shared_ptr<HWC2::Display::Config const>*) const+68)
+12-24 21:34:36.191  1724  1724 F DEBUG   :     #09 pc 00061d7b  /system/lib/libsurfaceflinger.so (android::HWComposer::getActiveConfig(int) const+107)
+12-24 21:34:36.191  1724  1724 F DEBUG   :     #10 pc 00098ce5  /system/lib/libsurfaceflinger.so (android::SurfaceFlinger::resyncToHardwareVsync(bool)+117)
+12-24 21:34:36.191  1724  1724 F DEBUG   :     #11 pc 0009959e  /system/lib/libsurfaceflinger.so (android::SurfaceFlinger::setPowerModeInternal(android::sp<android::DisplayDevice> const&, int, bool)+526)
+12-24 21:34:36.191  1724  1724 F DEBUG   :     #12 pc 000aa00f  /system/lib/libsurfaceflinger.so (_ZZN7android14SurfaceFlinger18initializeDisplaysEvEN24MessageScreenInitialized7handlerEv$a1e772df544eb70392f465385be0ee60+495)
+12-24 21:34:36.191  1724  1724 F DEBUG   :     #13 pc 00086182  /system/lib/libsurfaceflinger.so (android::MessageBase::handleMessage(android::Message const&)+34)
+12-24 21:34:36.191  1724  1724 F DEBUG   :     #14 pc 0001364e  /system/lib/libutils.so (android::Looper::pollInner(int)+414)
+12-24 21:34:36.191  1724  1724 F DEBUG   :     #15 pc 0001340b  /system/lib/libutils.so (android::Looper::pollOnce(int, int*, int*, void**)+43)
+12-24 21:34:36.191  1724  1724 F DEBUG   :     #16 pc 0008662d  /system/lib/libsurfaceflinger.so (android::impl::MessageQueue::waitMessage()+109)
+12-24 21:34:36.191  1724  1724 F DEBUG   :     #17 pc 00098c6d  /system/lib/libsurfaceflinger.so (android::SurfaceFlinger::run()+45)
+12-24 21:34:36.191  1724  1724 F DEBUG   :     #18 pc 00002884  /system/bin/surfaceflinger (main+1172)
+12-24 21:34:36.191  1724  1724 F DEBUG   :     #19 pc 000c0f54  /system/lib/libc.so (__libc_init+100)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: FATAL EXCEPTION: AsyncDvrDbTask-0
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: Process: com.android.tv, PID: 2600
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: java.lang.RuntimeException: An error occurred while executing doInBackground()
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at android.os.AsyncTask$3.done(AsyncTask.java:354)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at java.util.concurrent.FutureTask.finishCompletion(FutureTask.java:383)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at java.util.concurrent.FutureTask.setException(FutureTask.java:252)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at java.util.concurrent.FutureTask.run(FutureTask.java:271)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:764)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: Caused by: android.database.sqlite.SQLiteException: no such column: failed_reason (code 1 SQLITE_ERROR): , while compiling: SELECT _id, priority, type, input_id, channel_id, program_id, program_title, start_time_utc_millis, end_time_utc_millis, season_number, episode_number, episode_title, program_description, program_long_description, program_poster_art_uri, program_thumbnail_uri, state, failed_reason, series_recording_id FROM schedules
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.nativePrepareStatement(Native Method)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.acquirePreparedStatement(SQLiteConnection.java:903)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.prepare(SQLiteConnection.java:514)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at android.database.sqlite.SQLiteSession.prepare(SQLiteSession.java:588)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at android.database.sqlite.SQLiteProgram.<init>(SQLiteProgram.java:58)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at android.database.sqlite.SQLiteQuery.<init>(SQLiteQuery.java:37)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at android.database.sqlite.SQLiteDirectCursorDriver.query(SQLiteDirectCursorDriver.java:46)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at android.database.sqlite.SQLiteDatabase.rawQueryWithFactory(SQLiteDatabase.java:1408)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at android.database.sqlite.SQLiteQueryBuilder.query(SQLiteQueryBuilder.java:399)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at android.database.sqlite.SQLiteQueryBuilder.query(SQLiteQueryBuilder.java:294)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at com.android.tv.dvr.provider.DvrDatabaseHelper.query(DvrDatabaseHelper.java:276)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask$AsyncDvrQueryScheduleTask.doInDvrBackground(AsyncDvrDbTask.java:128)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask$AsyncDvrQueryScheduleTask.doInDvrBackground(AsyncDvrDbTask.java:115)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask.doInBackground(AsyncDvrDbTask.java:65)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at android.os.AsyncTask$2.call(AsyncTask.java:333)
+12-24 21:34:44.317  2600  2654 E AndroidRuntime: 	at java.util.concurrent.FutureTask.run(FutureTask.java:266)

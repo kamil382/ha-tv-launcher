@@ -1,0 +1,8 @@
+    time="2026-12-24 21:34:41" type=SCREEN_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:34:41" type=MOVE_TO_FOREGROUND package=com.android.tv.settings class=com.android.tv.settings.system.FallbackHome flags=0x0 
+    time="2026-12-24 21:34:42" type=MOVE_TO_BACKGROUND package=com.android.tv.settings class=com.android.tv.settings.system.FallbackHome flags=0x0 
+    time="2026-12-24 21:34:43" type=MOVE_TO_FOREGROUND package=com.google.android.tvlauncher class=com.google.android.tvlauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:35:33" type=MOVE_TO_BACKGROUND package=com.google.android.tvlauncher class=com.google.android.tvlauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:35:33" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:35:43" type=MOVE_TO_BACKGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:35:43" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.SettingsActivity flags=0x0 
