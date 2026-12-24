@@ -39,3 +39,5 @@ Success
 21:25:14 --- 7. zerwana siec na 70 s (broker i HA milcza), potem powrot
 21:27:29   powrot MQTT: 21:26:37, HA: 21:26:27 (od 21:26:24)
 21:28:29   status po kolejnej minucie: online; historia: 21:26:34=offline 21:26:37=online 
+21:28:31 --- 8. zerwana siec w uspieniu; powrot liczony od obudzenia
+21:30:43   powrot MQTT: 21:30:14, HA: 21:30:13 (od 21:30:13)
