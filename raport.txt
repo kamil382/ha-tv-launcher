@@ -26,3 +26,7 @@ Success
 21:23:03   mWakefulness=Dreaming, aplikacja=Wygaszacz ekranu, ekran=ON, wybor=None
 21:23:59   po przycisku: mWakefulness=Awake, aplikacja=Film testowy
 21:24:16   przybylo 44 s, powinno 47 s  OK
+21:24:17 --- 5. aplikacja 30 s, uspienie 60 s, aplikacja 15 s
+21:24:53   mWakefulness=Asleep, aplikacja=wyłączony, ekran=OFF
+21:25:54   mWakefulness=Awake, aplikacja=Film testowy, ekran=ON
+21:26:10   przybylo 50 s, powinno 45 s  OK
