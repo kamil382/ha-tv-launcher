@@ -1,0 +1,200 @@
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at java.util.concurrent.FutureTask.setException(FutureTask.java:252)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at java.util.concurrent.FutureTask.run(FutureTask.java:271)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:764)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: Caused by: android.database.sqlite.SQLiteException: no such column: failed_reason (code 1 SQLITE_ERROR): , while compiling: SELECT _id, priority, type, input_id, channel_id, program_id, program_title, start_time_utc_millis, end_time_utc_millis, season
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.nativePrepareStatement(Native Method)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.acquirePreparedStatement(SQLiteConnection.java:903)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.prepare(SQLiteConnection.java:514)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at android.database.sqlite.SQLiteSession.prepare(SQLiteSession.java:588)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at android.database.sqlite.SQLiteProgram.<init>(SQLiteProgram.java:58)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at android.database.sqlite.SQLiteQuery.<init>(SQLiteQuery.java:37)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at android.database.sqlite.SQLiteDirectCursorDriver.query(SQLiteDirectCursorDriver.java:46)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at android.database.sqlite.SQLiteDatabase.rawQueryWithFactory(SQLiteDatabase.java:1408)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at android.database.sqlite.SQLiteQueryBuilder.query(SQLiteQueryBuilder.java:399)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at android.database.sqlite.SQLiteQueryBuilder.query(SQLiteQueryBuilder.java:294)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at com.android.tv.dvr.provider.DvrDatabaseHelper.query(DvrDatabaseHelper.java:276)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask$AsyncDvrQueryScheduleTask.doInDvrBackground(AsyncDvrDbTask.java:128)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask$AsyncDvrQueryScheduleTask.doInDvrBackground(AsyncDvrDbTask.java:115)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask.doInBackground(AsyncDvrDbTask.java:65)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at android.os.AsyncTask$2.call(AsyncTask.java:333)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+12-24 21:21:14.849  4279  4297 E AndroidRuntime: 	... 3 more
+12-24 21:21:24.308  4312  4312 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:21:24.408  4312  4312 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:21:24.447  4312  4312 D AndroidRuntime: Shutting down VM
+12-24 21:21:40.003  1864  4310 I ActivityManager: START u0 {flg=0x10000000 cmp=pl.kamil.halauncher/.MainActivity} from uid 0
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: FATAL EXCEPTION: AsyncDvrDbTask-0
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: Process: com.android.tv, PID: 4343
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: java.lang.RuntimeException: An error occurred while executing doInBackground()
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at android.os.AsyncTask$3.done(AsyncTask.java:354)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at java.util.concurrent.FutureTask.finishCompletion(FutureTask.java:383)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at java.util.concurrent.FutureTask.setException(FutureTask.java:252)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at java.util.concurrent.FutureTask.run(FutureTask.java:271)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:764)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: Caused by: android.database.sqlite.SQLiteException: no such column: failed_reason (code 1 SQLITE_ERROR): , while compiling: SELECT _id, priority, type, input_id, channel_id, program_id, program_title, start_time_utc_millis, end_time_utc_millis, season
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.nativePrepareStatement(Native Method)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.acquirePreparedStatement(SQLiteConnection.java:903)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.prepare(SQLiteConnection.java:514)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at android.database.sqlite.SQLiteSession.prepare(SQLiteSession.java:588)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at android.database.sqlite.SQLiteProgram.<init>(SQLiteProgram.java:58)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at android.database.sqlite.SQLiteQuery.<init>(SQLiteQuery.java:37)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at android.database.sqlite.SQLiteDirectCursorDriver.query(SQLiteDirectCursorDriver.java:46)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at android.database.sqlite.SQLiteDatabase.rawQueryWithFactory(SQLiteDatabase.java:1408)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at android.database.sqlite.SQLiteQueryBuilder.query(SQLiteQueryBuilder.java:399)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at android.database.sqlite.SQLiteQueryBuilder.query(SQLiteQueryBuilder.java:294)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at com.android.tv.dvr.provider.DvrDatabaseHelper.query(DvrDatabaseHelper.java:276)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask$AsyncDvrQueryScheduleTask.doInDvrBackground(AsyncDvrDbTask.java:128)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask$AsyncDvrQueryScheduleTask.doInDvrBackground(AsyncDvrDbTask.java:115)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask.doInBackground(AsyncDvrDbTask.java:65)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at android.os.AsyncTask$2.call(AsyncTask.java:333)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+12-24 21:21:44.978  4343  4372 E AndroidRuntime: 	... 3 more
+12-24 21:22:20.697  1864  1888 I ActivityManager: Force stopping pl.kamil.halauncher appid=10051 user=-1: installPackageLI
+12-24 21:22:20.702  1864  1888 I ActivityManager: Killing 4170:pl.kamil.halauncher/u0a51 (adj 200): stop pl.kamil.halauncher
+12-24 21:22:20.702  1864  1888 W ActivityManager: Scheduling restart of crashed service pl.kamil.halauncher/.HaService in 1000ms
+12-24 21:22:20.737  1864  1888 I ActivityManager:   Force finishing activity ActivityRecord{e91de22 u0 pl.kamil.halauncher/.MainActivity t7}
+12-24 21:22:20.740  1864  1888 I ActivityManager:   Force stopping service ServiceRecord{3cd3e5d u0 pl.kamil.halauncher/.HaService}
+12-24 21:22:20.753  2392  2392 D TVNotifService: skipped remove notification StatusBarNotification(pkg=pl.kamil.halauncher user=UserHandle{0} id=1 tag=null key=0|pl.kamil.halauncher|1|null|10051: Notification(channel=ha pri=0 contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x0
+12-24 21:22:20.753  1724  1747 W SurfaceFlinger: Attempting to destroy on removed layer: AppWindowToken{2d4a670 token=Token{61620b3 ActivityRecord{e91de22 u0 pl.kamil.halauncher/.MainActivity t7}}}#0
+12-24 21:22:20.850  1864  1902 I PackageManager: Update package pl.kamil.halauncher code path from /data/app/pl.kamil.halauncher-CF2fqswoIJapgx6ROjJLqQ== to /data/app/pl.kamil.halauncher-cQbSAE4cWPKlANpRxoKCAw==; Retain data and using new
+12-24 21:22:20.850  1864  1902 I PackageManager: Update package pl.kamil.halauncher resource path from /data/app/pl.kamil.halauncher-CF2fqswoIJapgx6ROjJLqQ== to /data/app/pl.kamil.halauncher-cQbSAE4cWPKlANpRxoKCAw==; Retain data and using new
+12-24 21:22:20.937  1864  1902 I PackageManager.DexOptimizer: Running dexopt (dexoptNeeded=1) on: /data/app/pl.kamil.halauncher-cQbSAE4cWPKlANpRxoKCAw==/base.apk pkg=pl.kamil.halauncher isa=x86 dexoptFlags=boot_complete,profile_guided,public,enable_hidden_api_checks targetFilter=speed-profile oatDir
+12-24 21:22:20.937  1729  1928 V installed: DexInv: --- BEGIN '/data/app/pl.kamil.halauncher-cQbSAE4cWPKlANpRxoKCAw==/base.apk' ---
+12-24 21:22:20.985  4404  4404 W dex2oat : /system/bin/dex2oat --zip-fd=8 --zip-location=base.apk --input-vdex-fd=-1 --output-vdex-fd=10 --oat-fd=9 --oat-location=/data/app/pl.kamil.halauncher-cQbSAE4cWPKlANpRxoKCAw==/oat/x86/base.odex --instruction-set=x86 --instruction-set-variant=x86 --instructio
+12-24 21:22:20.985  4404  4404 I dex2oat : /system/bin/dex2oat --input-vdex-fd=-1 --output-vdex-fd=10 --compiler-filter=speed-profile --classpath-dir=/data/app/pl.kamil.halauncher-cQbSAE4cWPKlANpRxoKCAw== --class-loader-context=PCL[] --generate-mini-debug-info --compact-dex-level=none --compilation-
+12-24 21:22:21.761  1729  1928 V installed: DexInv: --- END '/data/app/pl.kamil.halauncher-cQbSAE4cWPKlANpRxoKCAw==/base.apk' (success) ---
+12-24 21:22:21.840  1864  1902 I ActivityManager: Force stopping pl.kamil.halauncher appid=10051 user=0: pkg removed
+12-24 21:22:21.864  1864  1888 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:pl.kamil.halauncher flg=0x4000010 (has extras) } to com.android.tv/.receiver.PackageIntentsReceiver
+12-24 21:22:21.880  1864  1888 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:pl.kamil.halauncher flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-24 21:22:21.881  1864  1888 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:pl.kamil.halauncher flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 21:22:21.881  1864  1888 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pl.kamil.halauncher flg=0x4000010 (has extras) } to com.android.tv/.receiver.PackageIntentsReceiver
+12-24 21:22:21.892  1864  1888 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pl.kamil.halauncher flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-24 21:22:21.892  1864  1888 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pl.kamil.halauncher flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-24 21:22:21.893  1864  1888 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pl.kamil.halauncher flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 21:22:21.893  1864  1888 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:pl.kamil.halauncher flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-24 21:22:21.893  1864  1888 W BroadcastQueue: Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:pl.kamil.halauncher flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-24 21:22:21.919  2392  2552 D TVNotifService.RecMgr: Skipped update channel for package: pl.kamil.halauncher
+12-24 21:22:21.919  2392  2552 D TVNotifService.RecMgr: Skipped update channel for package: pl.kamil.halauncher
+12-24 21:22:21.921  1864  3428 I ActivityManager: Start proc 4410:pl.kamil.halauncher/u0a51 for broadcast pl.kamil.halauncher/.BootReceiver
+12-24 21:22:21.995  2696  4425 I ChromeSync: [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:pl.kamil.halauncher flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-24 21:22:22.002  2696  4443 I FontLog : Package pl.kamil.halauncher has no metadata [CONTEXT service_id=132 ]
+12-24 21:22:22.110  2696  4425 I ChromeSync: [Persistence,AffiliationManager] One of affiliation or grouping data for android://ygnbWRV1qPzE_-xzx3N15CEqzaP9RweHGyKOyNKU1-hksUkzsZV48zA_vlIm96n50vfhgAc-c0BQFcOZs7XB5w==@pl.kamil.halauncher/ was not found. Marking affiliation data as stale...
+12-24 21:22:22.358  2392  2392 D TVNotifService: skipped notification StatusBarNotification(pkg=pl.kamil.halauncher user=UserHandle{0} id=1 tag=null key=0|pl.kamil.halauncher|1|null|10051: Notification(channel=ha pri=0 contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: FATAL EXCEPTION: AsyncDvrDbTask-0
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: Process: com.android.tv, PID: 4488
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: java.lang.RuntimeException: An error occurred while executing doInBackground()
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at android.os.AsyncTask$3.done(AsyncTask.java:354)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at java.util.concurrent.FutureTask.finishCompletion(FutureTask.java:383)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at java.util.concurrent.FutureTask.setException(FutureTask.java:252)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at java.util.concurrent.FutureTask.run(FutureTask.java:271)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:764)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: Caused by: android.database.sqlite.SQLiteException: no such column: failed_reason (code 1 SQLITE_ERROR): , while compiling: SELECT _id, priority, type, input_id, channel_id, program_id, program_title, start_time_utc_millis, end_time_utc_millis, season
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.nativePrepareStatement(Native Method)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.acquirePreparedStatement(SQLiteConnection.java:903)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.prepare(SQLiteConnection.java:514)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at android.database.sqlite.SQLiteSession.prepare(SQLiteSession.java:588)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at android.database.sqlite.SQLiteProgram.<init>(SQLiteProgram.java:58)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at android.database.sqlite.SQLiteQuery.<init>(SQLiteQuery.java:37)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at android.database.sqlite.SQLiteDirectCursorDriver.query(SQLiteDirectCursorDriver.java:46)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at android.database.sqlite.SQLiteDatabase.rawQueryWithFactory(SQLiteDatabase.java:1408)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at android.database.sqlite.SQLiteQueryBuilder.query(SQLiteQueryBuilder.java:399)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at android.database.sqlite.SQLiteQueryBuilder.query(SQLiteQueryBuilder.java:294)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at com.android.tv.dvr.provider.DvrDatabaseHelper.query(DvrDatabaseHelper.java:276)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask$AsyncDvrQueryScheduleTask.doInDvrBackground(AsyncDvrDbTask.java:128)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask$AsyncDvrQueryScheduleTask.doInDvrBackground(AsyncDvrDbTask.java:115)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask.doInBackground(AsyncDvrDbTask.java:65)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at android.os.AsyncTask$2.call(AsyncTask.java:333)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+12-24 21:22:45.251  4488  4517 E AndroidRuntime: 	... 3 more
+12-24 21:23:02.333  4528  4528 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:23:02.440  4528  4528 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:23:02.521  4528  4528 D AndroidRuntime: Shutting down VM
+12-24 21:23:17.211  1864  4043 I ActivityManager: START u0 {flg=0x10000000 cmp=pl.kamil.halauncher/.MainActivity} from uid 0
+12-24 21:23:18.061  1864  1896 I ActivityManager: Displayed pl.kamil.halauncher/.MainActivity: +824ms
+12-24 21:23:18.151  1724  1900 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen pl.kamil.halauncher#0
+12-24 21:23:18.151  1724  1900 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen pl.kamil.halauncher#0
+12-24 21:23:55.481  4583  4583 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:23:55.584  4583  4583 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:23:55.607  4583  4583 D AndroidRuntime: Shutting down VM
+12-24 21:24:31.871  4604  4604 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:24:31.913  4604  4604 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:24:31.919  4604  4604 D AndroidRuntime: Shutting down VM
+12-24 21:24:48.160  1864  3428 I ActivityManager: START u0 {flg=0x10000000 cmp=pl.kamil.halauncher/.MainActivity} from uid 0
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: FATAL EXCEPTION: AsyncDvrDbTask-0
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: Process: com.android.tv, PID: 4630
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: java.lang.RuntimeException: An error occurred while executing doInBackground()
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at android.os.AsyncTask$3.done(AsyncTask.java:354)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at java.util.concurrent.FutureTask.finishCompletion(FutureTask.java:383)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at java.util.concurrent.FutureTask.setException(FutureTask.java:252)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at java.util.concurrent.FutureTask.run(FutureTask.java:271)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:764)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: Caused by: android.database.sqlite.SQLiteException: no such column: failed_reason (code 1 SQLITE_ERROR): , while compiling: SELECT _id, priority, type, input_id, channel_id, program_id, program_title, start_time_utc_millis, end_time_utc_millis, season
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.nativePrepareStatement(Native Method)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.acquirePreparedStatement(SQLiteConnection.java:903)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at android.database.sqlite.SQLiteConnection.prepare(SQLiteConnection.java:514)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at android.database.sqlite.SQLiteSession.prepare(SQLiteSession.java:588)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at android.database.sqlite.SQLiteProgram.<init>(SQLiteProgram.java:58)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at android.database.sqlite.SQLiteQuery.<init>(SQLiteQuery.java:37)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at android.database.sqlite.SQLiteDirectCursorDriver.query(SQLiteDirectCursorDriver.java:46)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at android.database.sqlite.SQLiteDatabase.rawQueryWithFactory(SQLiteDatabase.java:1408)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at android.database.sqlite.SQLiteQueryBuilder.query(SQLiteQueryBuilder.java:399)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at android.database.sqlite.SQLiteQueryBuilder.query(SQLiteQueryBuilder.java:294)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at com.android.tv.dvr.provider.DvrDatabaseHelper.query(DvrDatabaseHelper.java:276)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask$AsyncDvrQueryScheduleTask.doInDvrBackground(AsyncDvrDbTask.java:128)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask$AsyncDvrQueryScheduleTask.doInDvrBackground(AsyncDvrDbTask.java:115)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at com.android.tv.dvr.provider.AsyncDvrDbTask.doInBackground(AsyncDvrDbTask.java:65)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at android.os.AsyncTask$2.call(AsyncTask.java:333)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+12-24 21:24:51.992  4630  4659 E AndroidRuntime: 	... 3 more
+12-24 21:25:36.544  1864  3259 I ActivityManager: START u0 {flg=0x10000000 cmp=pl.kamil.halauncher/.MainActivity} from uid 0
+12-24 21:25:48.322  1864  2481 I ActivityManager: Force stopping pl.kamil.halauncher appid=10051 user=0: from pid 4752
+12-24 21:25:48.322  1864  2481 I ActivityManager: Killing 4410:pl.kamil.halauncher/u0a51 (adj 0): stop pl.kamil.halauncher
+12-24 21:25:48.322  1864  2481 W ActivityManager: Scheduling restart of crashed service pl.kamil.halauncher/.HaService in 1000ms
+12-24 21:25:48.326  2392  2392 D TVNotifService: skipped remove notification StatusBarNotification(pkg=pl.kamil.halauncher user=UserHandle{0} id=1 tag=null key=0|pl.kamil.halauncher|1|null|10051: Notification(channel=ha pri=0 contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x0
+12-24 21:25:48.329  1864  2481 W ActivityManager: Stopping service due to app idle: u0a51 -3m26s14ms pl.kamil.halauncher/.HaService
+12-24 21:25:48.330  1864  2481 I ActivityManager:   Force finishing activity ActivityRecord{420ecd9 u0 pl.kamil.halauncher/.MainActivity t8}
+12-24 21:25:48.345  1864  2481 I ActivityManager:   Force finishing activity ActivityRecord{420ecd9 u0 pl.kamil.halauncher/.MainActivity t8 f}
+12-24 21:25:48.345  1864  2481 W ActivityManager: Duplicate finish request for ActivityRecord{420ecd9 u0 pl.kamil.halauncher/.MainActivity t8 f}
+12-24 21:25:48.361  1864  1937 W InputDispatcher: channel '326f605 pl.kamil.halauncher/pl.kamil.halauncher.MainActivity (server)' ~ Consumer closed input channel or an error occurred.  events=0x9
+12-24 21:25:48.361  1864  1937 E InputDispatcher: channel '326f605 pl.kamil.halauncher/pl.kamil.halauncher.MainActivity (server)' ~ Channel is unrecoverably broken and will be disposed!
+12-24 21:25:48.364  1864  1890 I ActivityManager: Start proc 4756:pl.kamil.halauncher/u0a51 for activity pl.kamil.halauncher/.MainActivity
+12-24 21:25:48.373  1864  4043 I WindowManager: WIN DEATH: Window{326f605 u0 pl.kamil.halauncher/pl.kamil.halauncher.MainActivity}
+12-24 21:25:48.373  1864  4043 W InputDispatcher: Attempted to unregister already unregistered input channel '326f605 pl.kamil.halauncher/pl.kamil.halauncher.MainActivity (server)'
+12-24 21:25:48.451  1724  2217 W SurfaceFlinger: Attempting to destroy on removed layer: AppWindowToken{729c57f token=Token{305269e ActivityRecord{420ecd9 u0 pl.kamil.halauncher/.MainActivity t8}}}#0
+12-24 21:25:48.472  1864  4099 I ActivityManager: START u0 {flg=0x10000000 cmp=pl.kamil.halauncher/.MainActivity} from uid 0
+12-24 21:25:48.860  2392  2392 D TVNotifService: skipped notification StatusBarNotification(pkg=pl.kamil.halauncher user=UserHandle{0} id=1 tag=null key=0|pl.kamil.halauncher|1|null|10051: Notification(channel=ha pri=0 contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000
+12-24 21:25:49.605  1724  1747 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen pl.kamil.halauncher#0
+12-24 21:25:49.605  1724  1747 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen pl.kamil.halauncher#0
+12-24 21:25:49.612  1864  1896 I ActivityManager: Displayed pl.kamil.halauncher/.MainActivity: +1s34ms (total +1s266ms)
+12-24 21:26:25.966  4825  4825 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:26:26.008  4825  4825 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:26:26.012  1864  3302 I ActivityManager: START u0 {cmp=pl.kamil.halauncher/.SettingsActivity} from uid 10051
+12-24 21:26:26.116  4825  4825 D AndroidRuntime: Shutting down VM
+12-24 21:26:26.234  1864  1896 I ActivityManager: Displayed pl.kamil.halauncher/.SettingsActivity: +193ms
+12-24 21:26:26.061  4756  4756 I chatty  : uid=10051(pl.kamil.halauncher) identical 4 lines
+12-24 21:26:29.614  4844  4844 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:26:29.656  4844  4844 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:26:29.662  4844  4844 D AndroidRuntime: Shutting down VM
+12-24 21:26:30.154  4854  4854 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:26:30.197  4854  4854 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:26:30.202  4854  4854 D AndroidRuntime: Shutting down VM
+12-24 21:26:30.724  4864  4864 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:26:30.766  4864  4864 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:26:30.772  4864  4864 D AndroidRuntime: Shutting down VM
+12-24 21:26:31.273  4874  4874 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:26:31.315  4874  4874 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:26:31.318  4874  4874 D AndroidRuntime: Shutting down VM
+12-24 21:26:31.810  4884  4884 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:26:31.854  4884  4884 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:26:31.860  4884  4884 D AndroidRuntime: Shutting down VM
+12-24 21:26:35.531  4898  4898 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 21:26:35.575  4898  4898 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-24 21:26:35.597  4898  4898 D AndroidRuntime: Shutting down VM

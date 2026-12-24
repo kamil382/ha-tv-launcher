@@ -1,0 +1,61 @@
+    time="2026-12-24 21:16:01" type=SCREEN_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:16:01" type=MOVE_TO_FOREGROUND package=com.android.tv.settings class=com.android.tv.settings.system.FallbackHome flags=0x0 
+    time="2026-12-24 21:16:03" type=MOVE_TO_BACKGROUND package=com.android.tv.settings class=com.android.tv.settings.system.FallbackHome flags=0x0 
+    time="2026-12-24 21:16:03" type=MOVE_TO_FOREGROUND package=com.google.android.tungsten.setupwraith class=com.google.android.tungsten.setupwraith.MainActivity flags=0x0 
+    time="2026-12-24 21:16:04" type=MOVE_TO_BACKGROUND package=com.google.android.tungsten.setupwraith class=com.google.android.tungsten.setupwraith.MainActivity flags=0x0 
+    time="2026-12-24 21:16:04" type=MOVE_TO_FOREGROUND package=com.android.sdksetup class=com.android.sdksetup.DefaultActivity flags=0x0 
+    time="2026-12-24 21:16:05" type=MOVE_TO_FOREGROUND package=com.google.android.tvlauncher class=com.google.android.tvlauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:16:18" type=MOVE_TO_BACKGROUND package=com.google.android.tvlauncher class=com.google.android.tvlauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:16:18" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:16:36" type=MOVE_TO_BACKGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:16:37" type=MOVE_TO_FOREGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:16:43" type=MOVE_TO_BACKGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:16:43" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:16:53" type=MOVE_TO_BACKGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:16:54" type=MOVE_TO_FOREGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:17:39" type=SCREEN_NON_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:17:39" type=MOVE_TO_BACKGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:18:42" type=SCREEN_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:18:43" type=MOVE_TO_FOREGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:18:58" type=MOVE_TO_BACKGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:18:58" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:19:13" type=MOVE_TO_FOREGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:19:13" type=MOVE_TO_BACKGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:19:13" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:19:56" type=MOVE_TO_BACKGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:19:56" type=MOVE_TO_FOREGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:20:27" type=SCREEN_NON_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:20:27" type=MOVE_TO_BACKGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:21:24" type=SCREEN_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:21:24" type=MOVE_TO_FOREGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:21:40" type=MOVE_TO_BACKGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:21:40" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:21:48" type=MOVE_TO_BACKGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:21:48" type=MOVE_TO_FOREGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:22:14" type=SCREEN_NON_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:22:14" type=MOVE_TO_BACKGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:23:02" type=SCREEN_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:23:02" type=MOVE_TO_FOREGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:23:17" type=MOVE_TO_BACKGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:23:17" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:23:25" type=MOVE_TO_BACKGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:23:25" type=MOVE_TO_FOREGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:23:46" type=SCREEN_NON_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:23:46" type=MOVE_TO_BACKGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:23:55" type=MOVE_TO_FOREGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:23:56" type=MOVE_TO_BACKGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:24:31" type=SCREEN_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:24:31" type=MOVE_TO_FOREGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:24:48" type=MOVE_TO_BACKGROUND package=pl.test.film class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:24:48" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:24:56" type=MOVE_TO_BACKGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:24:56" type=MOVE_TO_FOREGROUND package=pl.test.film2 class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:25:36" type=MOVE_TO_BACKGROUND package=pl.test.film2 class=pl.test.film.Film flags=0x0 
+    time="2026-12-24 21:25:36" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:25:48" type=MOVE_TO_FOREGROUND package=com.google.android.tvlauncher class=com.google.android.tvlauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:25:48" type=MOVE_TO_BACKGROUND package=com.google.android.tvlauncher class=com.google.android.tvlauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:25:48" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:26:26" type=MOVE_TO_BACKGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
+    time="2026-12-24 21:26:26" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.SettingsActivity flags=0x0 
+    time="2026-12-24 21:26:35" type=MOVE_TO_BACKGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.SettingsActivity flags=0x0 
+    time="2026-12-24 21:26:35" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity flags=0x0 
