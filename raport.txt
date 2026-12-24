@@ -22,3 +22,9 @@ Success
 21:21:06   mWakefulness=Dreaming, aplikacja=Wygaszacz ekranu, ekran=ON, wybor=None
 21:22:02   po przycisku: mWakefulness=Awake, aplikacja=Film testowy
 21:22:20   przybylo 79 s, powinno 76 s  OK
+21:22:21 --- D. usluga zaczyna prace w trakcie wygaszacza
+21:23:00   wygaszacz: jest
+Success
+21:23:21   w trakcie wygaszacza: versionName=1.0.900 proces=3728 usluga=1 status=online aplikacja=Film testowy ekran=ON
+21:23:53   po przycisku: versionName=1.0.900 proces=3728 usluga=1 status=online aplikacja=Film testowy ekran=ON
+21:24:08   przybylo 90 s, powinno 53 s  ZLE
