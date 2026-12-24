@@ -1,0 +1,42 @@
+    time="2026-12-24 21:16:27" type=SCREEN_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:16:27" type=ACTIVITY_RESUMED package=com.android.systemui class=com.android.systemui.sensorprivacy.television.TvSensorPrivacyChangedActivity instanceId=216876829 taskRootPackag
+    time="2026-12-24 21:16:27" type=ACTIVITY_PAUSED package=com.android.systemui class=com.android.systemui.sensorprivacy.television.TvSensorPrivacyChangedActivity instanceId=216876829 taskRootPackage
+    time="2026-12-24 21:16:27" type=ACTIVITY_RESUMED package=com.android.tv.settings class=com.android.tv.settings.system.FallbackHome instanceId=81315623 taskRootPackage=com.android.tv.settings taskR
+    time="2026-12-24 21:16:27" type=DEVICE_SHUTDOWN package=android flags=0x0 
+    time="2026-12-24 21:16:27" type=DEVICE_STARTUP package=android flags=0x0 
+    time="2026-12-24 21:16:27" type=ACTIVITY_PAUSED package=com.android.tv.settings class=com.android.tv.settings.system.FallbackHome instanceId=81315623 taskRootPackage=com.android.tv.settings taskRo
+    time="2026-12-24 21:16:28" type=ACTIVITY_RESUMED package=com.android.tv.provision class=com.android.tv.provision.DefaultActivity instanceId=122396997 taskRootPackage=com.android.tv.provision taskR
+    time="2026-12-24 21:16:28" type=ACTIVITY_PAUSED package=com.android.tv.provision class=com.android.tv.provision.DefaultActivity instanceId=122396997 taskRootPackage=com.android.tv.provision taskRo
+    time="2026-12-24 21:16:28" type=ACTIVITY_RESUMED package=com.google.android.tvlauncher class=com.google.android.tvlauncher.MainActivity instanceId=151097705 taskRootPackage=com.google.android.tvla
+    time="2026-12-24 21:16:45" type=ACTIVITY_PAUSED package=com.google.android.tvlauncher class=com.google.android.tvlauncher.MainActivity instanceId=151097705 taskRootPackage=com.google.android.tvlau
+    time="2026-12-24 21:16:45" type=ACTIVITY_RESUMED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=12286363 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.h
+    time="2026-12-24 21:17:04" type=ACTIVITY_PAUSED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=12286363 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.ha
+    time="2026-12-24 21:17:11" type=ACTIVITY_RESUMED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=12286363 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.h
+    time="2026-12-24 21:17:21" type=ACTIVITY_PAUSED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=12286363 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.ha
+    time="2026-12-24 21:18:06" type=SCREEN_NON_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:18:06" type=ACTIVITY_RESUMED package=com.android.dreams.basic class=android.service.dreams.DreamActivity instanceId=155890691 taskRootPackage=com.android.dreams.basic taskRootC
+    time="2026-12-24 21:19:08" type=ACTIVITY_PAUSED package=com.android.dreams.basic class=android.service.dreams.DreamActivity instanceId=155890691 taskRootPackage=com.android.dreams.basic taskRootCl
+    time="2026-12-24 21:19:08" type=SCREEN_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:19:24" type=ACTIVITY_RESUMED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=12286363 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.h
+    time="2026-12-24 21:19:39" type=ACTIVITY_RESUMED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=20563250 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.h
+    time="2026-12-24 21:20:22" type=ACTIVITY_PAUSED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=20563250 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.ha
+    time="2026-12-24 21:20:52" type=SCREEN_NON_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:20:52" type=ACTIVITY_RESUMED package=com.android.dreams.basic class=android.service.dreams.DreamActivity instanceId=108083435 taskRootPackage=com.android.dreams.basic taskRootC
+    time="2026-12-24 21:21:50" type=ACTIVITY_PAUSED package=com.android.dreams.basic class=android.service.dreams.DreamActivity instanceId=108083435 taskRootPackage=com.android.dreams.basic taskRootCl
+    time="2026-12-24 21:21:50" type=SCREEN_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:22:05" type=ACTIVITY_RESUMED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=20563250 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.h
+    time="2026-12-24 21:22:14" type=ACTIVITY_PAUSED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=20563250 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.ha
+    time="2026-12-24 21:24:10" type=ACTIVITY_RESUMED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=34820340 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.h
+    time="2026-12-24 21:24:18" type=ACTIVITY_PAUSED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=34820340 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.ha
+    time="2026-12-24 21:25:17" type=SCREEN_NON_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:25:53" type=SCREEN_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:26:09" type=ACTIVITY_RESUMED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=34820340 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.h
+    time="2026-12-24 21:26:17" type=ACTIVITY_PAUSED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=34820340 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.ha
+    time="2026-12-24 21:26:57" type=ACTIVITY_RESUMED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=34820340 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.h
+    time="2026-12-24 21:27:09" type=ACTIVITY_RESUMED package=com.google.android.tvlauncher class=com.google.android.tvlauncher.MainActivity instanceId=151097705 taskRootPackage=com.google.android.tvla
+    time="2026-12-24 21:27:09" type=ACTIVITY_PAUSED package=com.google.android.tvlauncher class=com.google.android.tvlauncher.MainActivity instanceId=151097705 taskRootPackage=com.google.android.tvlau
+    time="2026-12-24 21:27:09" type=ACTIVITY_RESUMED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=208936712 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.
+    time="2026-12-24 21:27:47" type=ACTIVITY_PAUSED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=208936712 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.h
+    time="2026-12-24 21:27:47" type=ACTIVITY_RESUMED package=pl.kamil.halauncher class=pl.kamil.halauncher.SettingsActivity instanceId=95086355 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kam
+    time="2026-12-24 21:27:55" type=ACTIVITY_PAUSED package=pl.kamil.halauncher class=pl.kamil.halauncher.SettingsActivity instanceId=95086355 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kami
+    time="2026-12-24 21:27:55" type=ACTIVITY_RESUMED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=208936712 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.
