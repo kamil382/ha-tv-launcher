@@ -49,3 +49,8 @@ Success
 21:32:46 --- 10. otwarcie launchera po aktualizacji z Ustawien
 Success
 21:33:05   po: pl.kamil.halauncher/.MainActivity
+21:33:06 --- 11. ponowny start urzadzenia: licznik ma zostac
+21:34:44   wystartowal po 1 probach
+21:35:34   po starcie: versionName=1.0.900 proces=2897 usluga=1 status=online aplikacja=Android TV Home ekran=ON
+21:35:34   powrot MQTT: 21:35:21, HA: 21:35:21 (od 21:34:23)
+21:35:42   przybylo 61 s, powinno 71 s  ZLE
