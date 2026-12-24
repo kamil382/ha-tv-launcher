@@ -3,6 +3,7 @@
 Prosty, lekki launcher dla Android TV / Google TV połączony z Home Assistant.
 
 - zegar i data, pasek stanu (temperatury, pogoda, PV, bateria…)
+- sieć w prawym górnym rogu: Wi-Fi z siłą sygnału w %, kabel albo brak sieci (szczegóły: Ustawienia aplikacji → Połączenie)
 - kafelki sterowania (światła, rolety, sceny, skrypty, przełączniki) – OK na pilocie przełącza
 - podgląd kamer (zrzut co 5 s, po kliknięciu pełny ekran co 1 s)
 - powiadomienia z HA wyświetlane nad dowolną aplikacją (też podczas oglądania)
