@@ -1,0 +1,18 @@
+    time="2026-12-24 21:18:33" type=SCREEN_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:18:33" type=ACTIVITY_RESUMED package=com.android.tv.settings class=com.android.tv.settings.system.FallbackHome instanceId=265780694 taskRootPackage=com.android.tv.settings task
+    time="2026-12-24 21:18:33" type=DEVICE_SHUTDOWN package=android flags=0x0 
+    time="2026-12-24 21:18:33" type=DEVICE_STARTUP package=android flags=0x0 
+    time="2026-12-24 21:18:33" type=DEVICE_SHUTDOWN package=android flags=0x0 
+    time="2026-12-24 21:36:19" type=SCREEN_INTERACTIVE package=android flags=0x0 
+    time="2026-12-24 21:36:19" type=ACTIVITY_RESUMED package=com.android.systemui class=com.android.systemui.sensorprivacy.television.TvSensorPrivacyChangedActivity instanceId=86599472 taskRootPackage
+    time="2026-12-24 21:36:19" type=ACTIVITY_PAUSED package=com.android.systemui class=com.android.systemui.sensorprivacy.television.TvSensorPrivacyChangedActivity instanceId=86599472 taskRootPackage=
+    time="2026-12-24 21:36:19" type=ACTIVITY_RESUMED package=com.android.tv.settings class=com.android.tv.settings.system.FallbackHome instanceId=123108806 taskRootPackage=com.android.tv.settings task
+    time="2026-12-24 21:36:19" type=ACTIVITY_PAUSED package=com.android.tv.settings class=com.android.tv.settings.system.FallbackHome instanceId=123108806 taskRootPackage=com.android.tv.settings taskR
+    time="2026-12-24 21:36:19" type=ACTIVITY_RESUMED package=com.google.android.tvlauncher class=com.google.android.tvlauncher.MainActivity instanceId=51077903 taskRootPackage=com.google.android.tvlau
+    time="2026-12-24 21:36:19" type=DEVICE_STARTUP package=android flags=0x0 
+    time="2026-12-24 21:36:21" type=ACTIVITY_PAUSED package=com.google.android.tvlauncher class=com.google.android.tvlauncher.MainActivity instanceId=51077903 taskRootPackage=com.google.android.tvlaun
+    time="2026-12-24 21:36:21" type=ACTIVITY_RESUMED package=com.google.android.tvlauncher class=com.google.android.tvlauncher.dialog.ShowDialogsActivity instanceId=61286797 taskRootPackage=com.google
+    time="2026-12-24 21:37:11" type=ACTIVITY_PAUSED package=com.google.android.tvlauncher class=com.google.android.tvlauncher.dialog.ShowDialogsActivity instanceId=61286797 taskRootPackage=com.google.
+    time="2026-12-24 21:37:11" type=ACTIVITY_RESUMED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=154045259 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.
+    time="2026-12-24 21:37:20" type=ACTIVITY_PAUSED package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity instanceId=154045259 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kamil.h
+    time="2026-12-24 21:37:20" type=ACTIVITY_RESUMED package=pl.kamil.halauncher class=pl.kamil.halauncher.SettingsActivity instanceId=96118103 taskRootPackage=pl.kamil.halauncher taskRootClass=pl.kam
