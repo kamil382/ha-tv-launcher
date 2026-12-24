@@ -23,9 +23,10 @@ for n in szeroka stara; do ffmpeg -nostdin -loglevel error -re -loop 1 -framerat
 python3 test/mock_ha.py & MOCK=$!
 python3 test/evil.py &
 ( cd /tmp/mtx && ./mediamtx >/tmp/mtx.log 2>&1 ) & sleep 2
-printf 'api:\n  listen: ":1984"\nrtsp:\n  listen: ":8555"\nwebrtc:\n  listen: ":8556"\nstreams:\n  podjazd: rtsp://127.0.0.1:8554/ogrod\n' > /tmp/go2rtc.yaml
+printf 'api:\n  listen: ":1984"\nrtsp:\n  listen: ":8555"\nwebrtc:\n  listen: ":8556"\nstreams:\n  podjazd: rtsp://127.0.0.1:8554/alaw\n' > /tmp/go2rtc.yaml
 /tmp/go2rtc -config /tmp/go2rtc.yaml >/tmp/go2rtc.log 2>&1 &
 ffmpeg -nostdin -loglevel error -re -f lavfi -i "testsrc2=size=1280x720:rate=15" -f lavfi -i "sine=frequency=440" -c:v libx264 -profile:v baseline -preset ultrafast -pix_fmt yuv420p -g 15 -bsf:v dump_extra -c:a aac -ar 44100 -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/ogrod &
+ffmpeg -nostdin -loglevel error -re -f lavfi -i "testsrc=size=640x360:rate=15" -f lavfi -i "sine=frequency=440" -c:v libx264 -profile:v baseline -preset ultrafast -pix_fmt yuv420p -g 15 -bsf:v dump_extra -c:a pcm_alaw -ar 8000 -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/alaw &
 mosquitto_sub -h 127.0.0.1 -p 1883 -u tv -P haslo -v -t '#' > /tmp/mqtt.log &
 timeout 300 $ADB install -r app/build/outputs/apk/release/app-release.apk
 for o in SYSTEM_ALERT_WINDOW GET_USAGE_STATS REQUEST_INSTALL_PACKAGES; do adb shell appops set $P $o allow; done
@@ -65,7 +66,7 @@ pub; say "--- kamery"
 adb shell am force-stop $P; adb shell am start -n $P/.MainActivity; sleep 7
 curl -s -X POST -d '{"command":"all_cameras"}' http://127.0.0.1:8123/fire/tv_launcher_command; shot 07-wszystkie-kamery 25
 say "  na wierzchu: $(top)"
-key 22 22 23; shot 07b-go2rtc-pelny 15; key 4; sleep 8; key 21 23; shot 08-kamera-4na3 10
+key 22 22 23; shot 07b-go2rtc-3s 2; shot 07c-go2rtc-14s 10; shot 07d-go2rtc-34s 19; curl -s http://127.0.0.1:1984/api/streams > $O/streams.json; key 4; shot 07e-siatka-po-powrocie 12; key 22 21 21; key 23; shot 07f-rtsp-przez-go2rtc 14; key 4; sleep 2; key 19 21 21 22; key 23; shot 08-kamera-4na3 10
 key 20; shot 09-pip 10
 crash kamery
 curl -s -X POST -d '{"title":"Dzwonek","message":"Ktos jest przy furtce","duration":8}' http://127.0.0.1:8123/fire/tv_launcher_notify >/dev/null

@@ -38,23 +38,10 @@ public final class PipManager {
 
     private static class Win {
         CamSrc cam; View view; TextureView video; ImageView img; TextView info; int slot;
-        boolean snapshots, prepared, triedDirect, closed;
-        MediaPlayer mp; Surface surface; String pendingUrl, currentUrl; int session;
-        long lastFrame; Runnable watchdog, liveRetry; int retries;
+        boolean snapshots, prepared, closed; LivePath path;
+        MediaPlayer mp; Surface surface; String pendingUrl; int session, resolving;
+        long lastFrame; Runnable watchdog, liveRetry, again;
         Runnable closeTimer, snapTick, timeout;
-    }
-
-    /** Adres strumienia na żywo (dla encji HA pytamy HA o HLS). url == null → brak. */
-    public static void resolveLive(CamSrc cam, UrlCallback cb) {
-        Config c = App.I.cfg;
-        if (cam.type == CamSrc.HA) {
-            App.I.ha.requestStream(cam.src, (res, err) -> {
-                String p = res != null ? res.optString("url", "") : "";
-                cb.onUrl(p.isEmpty() ? null : (p.startsWith("http") ? p : c.url() + p));
-            });
-        } else {
-            cb.onUrl(cam.liveUrl(c));
-        }
     }
 
     /** Szuka kamery z konfiguracji po nazwie albo źródle; inaczej traktuje tekst jako źródło. */
@@ -87,6 +74,8 @@ public final class PipManager {
 
         final Win w = new Win();
         w.cam = cam;
+        w.path = new LivePath(cam, false);
+        w.again = () -> { if (!w.closed && !w.snapshots) resolve(w); };
         w.slot = freeSlot();
 
         FrameLayout box = new FrameLayout(c);
@@ -106,7 +95,9 @@ public final class PipManager {
             @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) { release(w); return true; }
             @Override public void onSurfaceTextureUpdated(SurfaceTexture st) {
                 w.lastFrame = System.currentTimeMillis();
-                if (w.prepared && !w.snapshots && (w.img.getVisibility() == View.VISIBLE || w.info.getVisibility() == View.VISIBLE)) showLive(w);
+                if (!w.prepared || w.snapshots) return;
+                if (!w.path.worked()) w.path.ok();
+                if (w.img.getVisibility() == View.VISIBLE || w.info.getVisibility() == View.VISIBLE) showLive(w);
             }
         });
         w.img = new ImageView(c);
@@ -143,18 +134,38 @@ public final class PipManager {
         OPEN.put(cam.src, w);
         Bg.activePlayers++;
 
-        resolveLive(cam, url -> {
-            if (OPEN.get(cam.src) != w) return;
-            if (url == null) fail(w); else play(w, url);
-        });
+        stills(w, "Łączenie…");
+        resolve(w);
         schedule(w, seconds);
     }
 
-    /** Komunikat w okienku – ale nie na zdjęciach, które właśnie zastępują obraz. */
-    private static void say(Win w, String s) {
-        if (w.img.getVisibility() == View.VISIBLE && w.img.getDrawable() != null) return;
-        w.info.setText(s);
-        w.info.setVisibility(View.VISIBLE);
+    private static void resolve(final Win w) {
+        final int my = ++w.resolving;
+        w.path.resolve(url -> { if (w.closed || my != w.resolving) return; if (url == null) fail(w); else play(w, url); });
+    }
+
+    /** Zanim ruszy obraz na żywo: zdjęcia co 2 s; komunikat tylko dopóki nie ma żadnego zdjęcia. */
+    private static void stills(final Win w, String s) {
+        w.img.setVisibility(View.VISIBLE);
+        if (w.img.getDrawable() == null) {
+            w.info.setText(s);
+            w.info.setVisibility(View.VISIBLE);
+        }
+        final String u = w.cam.thumbUrl(App.I.cfg);
+        if (w.snapTick != null) H.removeCallbacks(w.snapTick);
+        if (u == null) return;
+        w.snapTick = new Runnable() {
+            @Override public void run() {
+                if (w.closed || w.img.getVisibility() != View.VISIBLE) return;
+                App.I.ha.fetchImage(u, w.cam.thumbNeedsAuth(), Ui.dp(w.view.getContext(), 384), b -> {
+                    if (w.closed || w.img.getVisibility() != View.VISIBLE) return;
+                    w.img.setImageBitmap(b);
+                    w.info.setVisibility(View.GONE);
+                });
+                H.postDelayed(this, 2000);
+            }
+        };
+        H.post(w.snapTick);
     }
 
     /** Pierwsza klatka obrazu na żywo: schowaj zdjęcie i komunikat. */
@@ -165,12 +176,11 @@ public final class PipManager {
         w.info.setVisibility(View.GONE);
     }
 
-    /** Odtwarza strumień w okienku (wyciszony); 15 s bez obrazu = następna metoda. */
+    /** Odtwarza strumień w okienku (wyciszony); długo bez obrazu = następna droga. */
     private static void play(final Win w, String url) {
         if (w.closed) return;
         release(w);
         w.prepared = false;
-        w.currentUrl = url;
         if (!w.video.isAvailable()) { w.pendingUrl = url; return; }
         try {
             w.surface = new Surface(w.video.getSurfaceTexture());
@@ -184,7 +194,6 @@ public final class PipManager {
                 if (my != w.session || w.closed) return;
                 Ui.fitVideo(w.video, p.getVideoWidth(), p.getVideoHeight());
                 w.prepared = true;
-                w.retries = 0;
                 w.lastFrame = System.currentTimeMillis();
                 p.start();
                 startWatchdog(w);
@@ -197,7 +206,7 @@ public final class PipManager {
         }
         if (w.timeout != null) H.removeCallbacks(w.timeout);
         w.timeout = () -> { if (!w.prepared) fail(w); };
-        H.postDelayed(w.timeout, 15000);
+        H.postDelayed(w.timeout, LivePath.START_MS);
     }
 
     /** Co 3 s: brak nowej klatki od 8 s → ponowne połączenie (RTSP/HLS potrafią stanąć bez błędu). */
@@ -207,18 +216,13 @@ public final class PipManager {
             @Override public void run() {
                 if (w.closed || w.snapshots) return;
                 if (w.prepared && System.currentTimeMillis() - w.lastFrame > 8000) {
+                    if (!w.path.worked()) { fail(w); return; }
                     w.prepared = false;
-                    say(w, "Łączę ponownie…");
                     release(w);
-                    final String u = w.currentUrl;
-                    H.postDelayed(() -> {
-                        if (w.closed) return;
-                        if (w.cam.type == CamSrc.HA || u == null) {
-                            resolveLive(w.cam, url -> { if (!w.closed) { if (url == null) fail(w); else play(w, url); } });
-                        } else {
-                            play(w, u);
-                        }
-                    }, 2000);
+                    stills(w, "Łączę ponownie…");
+                    H.removeCallbacks(w.again);
+                    H.postDelayed(w.again, 2000);
+                    return;
                 }
                 H.postDelayed(this, 3000);
             }
@@ -226,30 +230,29 @@ public final class PipManager {
         H.postDelayed(w.watchdog, 3000);
     }
 
-    /** go2rtc nie odpowiada → bezpośredni RTSP → zdjęcia. */
+    /** Następna droga do obrazu, a gdy wszystkie zawiodą – zdjęcia i co jakiś czas próba od nowa. */
     private static void fail(final Win w) {
         if (w.closed || w.snapshots) return;
         if (w.timeout != null) H.removeCallbacks(w.timeout);
         release(w);
-        if (w.currentUrl != null && w.retries < 3) {
-            w.retries++;
-            say(w, "Ponawiam (" + w.retries + "/3)…");
-            final String u = w.currentUrl;
-            H.postDelayed(() -> {
-                if (w.closed || w.snapshots) return;
-                if (w.cam.type == CamSrc.HA)
-                    resolveLive(w.cam, url -> { if (!w.closed) { if (url == null) fail(w); else play(w, url); } });
-                else play(w, u);
-            }, 2500);
+        w.prepared = false;
+        if (w.path.failed()) {
+            stills(w, "Łączenie…");
+            H.removeCallbacks(w.again);
+            H.postDelayed(w.again, 2000);
             return;
         }
-        w.retries = 0;
-        if (w.cam.type == CamSrc.RTSP && !w.triedDirect && !App.I.cfg.go2rtc().isEmpty()) {
-            w.triedDirect = true;
-            play(w, w.cam.src);
-            return;
-        }
-        snapshots(w);
+        w.snapshots = true;
+        w.video.setVisibility(View.GONE);
+        stills(w, "Kamera nie odpowiada");
+        w.liveRetry = () -> {
+            if (w.closed) return;
+            w.snapshots = false;
+            w.path.reset();
+            w.video.setVisibility(View.VISIBLE); // zdjęcia zostają na wierzchu do pierwszej klatki
+            resolve(w);
+        };
+        H.postDelayed(w.liveRetry, w.cam.thumbUrl(App.I.cfg) == null ? 10000 : 20000);
     }
 
     private static void release(Win w) {
@@ -257,40 +260,6 @@ public final class PipManager {
         Bg.release(w.mp, w.surface);
         w.mp = null;
         w.surface = null;
-    }
-
-    private static void snapshots(final Win w) {
-        if (w.snapshots) return;
-        w.snapshots = true;
-        release(w);
-        w.video.setVisibility(View.GONE);
-        w.img.setVisibility(View.VISIBLE);
-        // co jakiś czas spróbuj znów obrazu na żywo
-        w.liveRetry = () -> {
-            if (w.closed) return;
-            w.snapshots = false;
-            w.triedDirect = false;
-            w.retries = 0;
-            w.video.setVisibility(View.VISIBLE); // zdjęcia zostają na wierzchu do pierwszej klatki
-            say(w, "Łączenie…");
-            resolveLive(w.cam, url -> { if (!w.closed) { if (url == null) fail(w); else play(w, url); } });
-        };
-        final String u = w.cam.thumbUrl(App.I.cfg);
-        H.postDelayed(w.liveRetry, u == null ? 10000 : 20000);
-        if (u == null) { say(w, "Kamera nie odpowiada"); return; }
-        if (w.snapTick != null) H.removeCallbacks(w.snapTick);
-        w.snapTick = new Runnable() {
-            @Override public void run() {
-                if (OPEN.get(w.cam.src) != w || w.img.getVisibility() != View.VISIBLE) return;
-                App.I.ha.fetchImage(u, w.cam.thumbNeedsAuth(), Ui.dp(w.view.getContext(), 384), b -> {
-                    if (w.closed || w.img.getVisibility() != View.VISIBLE) return;
-                    w.img.setImageBitmap(b);
-                    w.info.setVisibility(View.GONE);
-                });
-                H.postDelayed(this, 2000);
-            }
-        };
-        H.post(w.snapTick);
     }
 
     private static void schedule(final Win w, int seconds) {
@@ -319,6 +288,7 @@ public final class PipManager {
         if (w.timeout != null) H.removeCallbacks(w.timeout);
         if (w.watchdog != null) H.removeCallbacks(w.watchdog);
         if (w.liveRetry != null) H.removeCallbacks(w.liveRetry);
+        H.removeCallbacks(w.again);
         w.closed = true;
         Bg.activePlayers = Math.max(0, Bg.activePlayers - 1);
         release(w);

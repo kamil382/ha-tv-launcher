@@ -82,9 +82,13 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         }
     };
 
+    private int camTicks;
     private final Runnable camTick = new Runnable() {
         @Override public void run() {
+            final String g = App.I.cfg.go2rtc();
+            boolean ensure = !g.isEmpty() && camTicks++ % 12 == 0; // co minutę: go2rtc mógł się uruchomić ponownie
             for (Map.Entry<CamSrc, ImageView> e : cams.entrySet()) {
+                if (ensure && e.getKey().type == CamSrc.RTSP) ha.go2rtcEnsure(g, e.getKey().src, () -> { });
                 final ImageView iv = e.getValue();
                 CamSrc c = e.getKey();
                 ha.fetchImage(c.thumbUrl(App.I.cfg), c.thumbNeedsAuth(), Ui.dp(MainActivity.this, 320), iv::setImageBitmap);

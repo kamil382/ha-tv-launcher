@@ -351,6 +351,47 @@ public class HaClient {
         fetchImage(cfg.url() + "/api/camera_proxy/" + entityId, true, maxWidth, cb);
     }
 
+    // ---------- go2rtc ----------
+
+    public interface BoolCallback { void on(boolean v); }
+
+    /**
+     * go2rtc odtwarza po adresie (rtsp://…) tylko strumienie, które zna. Nieznany dopisujemy
+     * tymczasowo (PATCH – bez zapisu w jego konfiguracji). „then” zawsze wraca w wątku głównym.
+     */
+    public void go2rtcEnsure(final String base, final String src, final Runnable then) {
+        final String q = CamSrc.enc(src);
+        go2rtcGet(base + "/api/streams?src=" + q, false, (code, body) -> {
+            if (code != 404) { main.post(then); return; }
+            go2rtcGet(base + "/api/streams?name=" + q + "&src=" + q, true, (c2, b2) -> main.post(then));
+        });
+    }
+
+    /** Czy kamera ma dźwięk (w jakimkolwiek formacie) – działa, gdy strumień jest właśnie otwarty. */
+    public void go2rtcHasSound(String base, String src, final BoolCallback cb) {
+        go2rtcGet(base + "/api/streams?src=" + CamSrc.enc(src), false,
+                (code, body) -> main.post(() -> cb.on(code == 200 && body.contains("\"audio, recvonly"))));
+    }
+
+    private interface TextCallback { void on(int code, String body); }
+
+    private void go2rtcGet(String url, boolean patch, final TextCallback cb) {
+        Request req;
+        try {
+            Request.Builder b = new Request.Builder().url(url);
+            if (patch) b.patch(okhttp3.RequestBody.create(null, new byte[0]));
+            req = b.build();
+        } catch (Exception e) { cb.on(0, ""); return; }
+        rest.newCall(req).enqueue(new Callback() {
+            @Override public void onFailure(Call call, IOException e) { cb.on(0, ""); }
+            @Override public void onResponse(Call call, Response response) {
+                String s = "";
+                try (ResponseBody b = response.body()) { if (b != null) s = b.string(); } catch (Exception ignored) { }
+                cb.on(response.code(), s);
+            }
+        });
+    }
+
     public void fetchImage(final String url, boolean auth, final int maxWidth, final BitmapCallback cb) {
         if (url == null || (auth && !cfg.configured())) return;
         if (!inFlight.add(url)) return; // poprzednie pobranie jeszcze trwa

@@ -76,9 +76,10 @@ Ogród | rtsp://admin:haslo@192.168.100.50:554/Streaming/Channels/102
 
 - `camera.*` – miniatura z HA, po kliknięciu obraz na żywo (HLS z integracji `stream` w HA),
 - `go2rtc:nazwa` – strumień z go2rtc (WebRTC Camera), adres go2rtc ustawiasz na stronie konfiguracji (domyślnie `http://192.168.100.180:1984`),
-- `rtsp://…` – przez go2rtc (bez transkodowania), a bez go2rtc bezpośrednio przez odtwarzacz telewizora.
+- `rtsp://…` – przez go2rtc (obraz bez transkodowania; dźwięk inny niż AAC go2rtc przelicza na AAC), a bez go2rtc bezpośrednio przez odtwarzacz telewizora.
 
-Obraz dekoduje sprzętowo telewizor. Na miniatury warto dać strumień podrzędny (np. `/102` w Hikvision).
+Zanim ruszy obraz na żywo (zwykle kilka–kilkanaście sekund), widać zdjęcia z kamery. Launcher sam wybiera
+drogę, która działa, i ją zapamiętuje. Obraz dekoduje sprzętowo telewizor. Na miniatury warto dać strumień podrzędny (np. `/102` w Hikvision).
 
 ### Okienka kamer (obraz w obrazie)
 

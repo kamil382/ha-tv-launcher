@@ -9,7 +9,7 @@ import java.util.List;
 /**
  * Źródło kamery z konfiguracji. Jedna linia = jedna kamera, opcjonalnie "Nazwa | źródło":
  *   camera.brama                       – encja HA (miniatura z HA, na żywo przez HLS z HA)
- *   go2rtc:brama                       – strumień z go2rtc (WebRTC Camera), HLS bez transkodowania
+ *   go2rtc:brama                       – strumień z go2rtc (WebRTC Camera), bez transkodowania obrazu
  *   Podjazd | rtsp://user:pass@ip/...  – RTSP; przez go2rtc jeśli ustawiony, inaczej bezpośrednio
  */
 public class CamSrc {
@@ -79,9 +79,9 @@ public class CamSrc {
         return out.toString();
     }
 
-    private String go2rtcSrc() { return type == GO2RTC ? src.substring(7) : src; }
+    String go2rtcSrc() { return type == GO2RTC ? src.substring(7) : src; }
 
-    private static String enc(String s) {
+    static String enc(String s) {
         try { return URLEncoder.encode(s, "UTF-8"); } catch (Exception e) { return s; }
     }
 
@@ -90,14 +90,6 @@ public class CamSrc {
         if (type == HA) return c.url() + "/api/camera_proxy/" + src;
         String g = c.go2rtc();
         return g.isEmpty() ? null : g + "/api/frame.jpeg?src=" + enc(go2rtcSrc());
-    }
-
-    /** Adres strumienia na żywo dla odtwarzacza (HA zwraca go przez WebSocket – wtedy null). */
-    public String liveUrl(Config c) {
-        if (type == HA) return null;
-        String g = c.go2rtc();
-        if (!g.isEmpty()) return g + "/api/stream.m3u8?src=" + enc(go2rtcSrc());
-        return type == RTSP ? src : null;
     }
 
     public boolean thumbNeedsAuth() { return type == HA; }

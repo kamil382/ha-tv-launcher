@@ -41,10 +41,10 @@ jobs:
           pip install -q aiohttp pillow
       - uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 30
         env:
           GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
-          GH_BR: test-proba-${{ matrix.api }}
+          GH_BR: test-nowe-${{ matrix.api }}
         with:
           api-level: ${{ matrix.api }}
           target: android-tv
@@ -52,4 +52,4 @@ jobs:
           profile: tv_1080p
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash test/proba.sh
+          script: bash test/run.sh

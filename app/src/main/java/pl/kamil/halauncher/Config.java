@@ -26,6 +26,9 @@ public class Config {
         return u;
     }
 
+    public java.util.Set<String> aacCams() { return new java.util.HashSet<>(p.getStringSet("aac_cams", new java.util.HashSet<>())); }
+    public void setAacCams(java.util.Set<String> v) { p.edit().putStringSet("aac_cams", new java.util.HashSet<>(v)).apply(); }
+
     public String go2rtc() {
         String u = p.getString(GO2RTC, "http://192.168.100.180:1984").trim();
         while (u.endsWith("/")) u = u.substring(0, u.length() - 1);
