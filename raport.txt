@@ -12,3 +12,9 @@ Success
 21:19:24   po przycisku: mWakefulness=Awake pl.test.film/.Film
 21:19:34   stara wersja: film_testowy=68 s  com_android_dreams_basic=61 s   (czujnik: film_testowy; naprawde 62 s + proba przy wyborze ok. 7 s)
 21:19:37   encje przed: czas_film_testowy/config czas_com_android_dreams_basic/config 
+21:19:39 --- B. aktualizacja
+Success
+21:20:14   po aktualizacji: versionName=1.0.900 proces=4704 usluga=1 status=online aplikacja=Ekran główny ekran=ON
+21:20:17   czasy: film_testowy=68 s  
+21:20:20   encje po: czas_film_testowy/config 
+21:20:20   usuniete z REST:  1 DELETE binary_sensor.ha_launcher_aosp_tv_on_x86_ekran 1 DELETE binary_sensor.ha_launcher_tv_test_ekran 1 DELETE sensor.ha_launcher_aosp_tv_on_x86_aplikacja 1 DELETE sensor.ha_launcher_aosp_tv_on_x86_com_android_dreams_basic 1 DELETE sensor.ha_launcher_aosp_tv_on_x86_czas_korzystania 1 DELETE sensor.ha_launcher_aosp_tv_on_x86_film_testowy 1 DELETE sensor.ha_launcher_tv_test_aplikacja 1 DELETE sensor.ha_launcher_tv_test_com_android_dreams_basic 
