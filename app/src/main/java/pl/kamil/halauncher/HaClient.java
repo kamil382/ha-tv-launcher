@@ -45,7 +45,7 @@ public class HaClient {
     /** Lista encji przyszła z HA – brak encji na liście znaczy, że HA jej nie zna. */
     public volatile boolean statesLoaded;
     private volatile boolean freshStates, authFailed;
-    private volatile long connectingSince;
+    private volatile long connectingSince, heard;
     private String lastUrl = "";
 
     public final ConcurrentHashMap<String, JSONObject> states = new ConcurrentHashMap<>();
@@ -111,6 +111,23 @@ public class HaClient {
         connect();
     }
 
+    /** Sieć wróciła albo telewizor się obudził: łącz od razu, a gdy połączenie niby jest – sprawdź, czy HA odpowiada. */
+    public void wake() {
+        main.post(() -> {
+            if (!connected) {
+                backoff = 2000;
+                ensureConnected();
+                return;
+            }
+            final WebSocket w = ws;
+            final int g = gen;
+            final long asked = android.os.SystemClock.elapsedRealtime();
+            if (w == null) return;
+            try { send(w, new JSONObject().put("type", "ping"), null); } catch (JSONException e) { return; }
+            main.postDelayed(() -> { if (g == gen && heard < asked) connect(); }, 8000);
+        });
+    }
+
     /** Zerwane połączenie: kto czekał na odpowiedź (np. kamera), dostaje błąd zamiast czekać bez końca. */
     private void failPending() {
         for (Integer id : pending.keySet()) {
@@ -145,6 +162,7 @@ public class HaClient {
 
         @Override public void onMessage(WebSocket w, String text) {
             if (g != gen) return;
+            heard = android.os.SystemClock.elapsedRealtime();
             try { handle(w, text); } catch (JSONException ignored) { }
         }
 
@@ -427,17 +445,26 @@ public class HaClient {
     public void postState(String entityId, JSONObject body) {
         if (!cfg.configured()) return;
         try {
-            Request req = new Request.Builder()
-                    .url(cfg.url() + "/api/states/" + entityId)
-                    .header("Authorization", "Bearer " + cfg.token())
+            rest.newCall(stateUrl(entityId)
                     .post(okhttp3.RequestBody.create(okhttp3.MediaType.parse("application/json"), body.toString()))
-                    .build();
-            rest.newCall(req).enqueue(new Callback() {
-                @Override public void onFailure(Call call, IOException e) { }
-                @Override public void onResponse(Call call, Response response) { response.close(); }
-            });
+                    .build()).enqueue(IGNORE);
         } catch (Exception ignored) { }
     }
+
+    /** Usuwa z HA stan założony wcześniej przez postState (DELETE /api/states/<id>). */
+    public void deleteState(String entityId) {
+        if (!cfg.configured()) return;
+        try { rest.newCall(stateUrl(entityId).delete().build()).enqueue(IGNORE); } catch (Exception ignored) { }
+    }
+
+    private Request.Builder stateUrl(String entityId) {
+        return new Request.Builder().url(cfg.url() + "/api/states/" + entityId).header("Authorization", "Bearer " + cfg.token());
+    }
+
+    private static final Callback IGNORE = new Callback() {
+        @Override public void onFailure(Call call, IOException e) { }
+        @Override public void onResponse(Call call, Response response) { response.close(); }
+    };
 
     /** Historia encji z HA (REST /api/history/period) jako strumień – czytać na bieżąco i zamknąć. Tylko z wątku tła. */
     public Response openHistory(String entityId, String startIso, String endIso) {
