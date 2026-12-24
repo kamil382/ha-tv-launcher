@@ -176,13 +176,15 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
     }
 
     /** Co jakiś czas wróć do obrazu na żywo; zdjęcia zostają na wierzchu do pierwszej klatki. */
-    private final Runnable liveRetry = () -> {
+    private final Runnable liveRetry = this::retryLive;
+
+    private void retryLive() {
         if (!active) return;
         snapshot = false;
         path.reset();
         video.setVisibility(View.VISIBLE);
         resolve();
-    };
+    }
 
     private final Runnable snapTick = new Runnable() {
         @Override public void run() {
