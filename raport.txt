@@ -40,3 +40,8 @@ Success
 21:30:26   status po kolejnej minucie: online; historia: 21:28:32=offline 21:28:33=online 
 21:30:27 --- 8. zerwana siec w uspieniu; powrot liczony od obudzenia
 21:32:39   powrot MQTT: 21:32:10, HA: 21:32:09 (od 21:32:09)
+21:32:41 --- 8b. uspienie i pobudka przy dobrej sieci: polaczenia maja zostac
+21:33:16   nowych logowan do HA: 0, zmian statusu MQTT: 0
+21:33:16 --- 9. Wi-Fi i komorka wylaczone na 40 s
+21:34:41   powrot MQTT: brak, HA: brak (od 21:33:56)
+21:34:41   awarie=0 anr=0 (siec)
