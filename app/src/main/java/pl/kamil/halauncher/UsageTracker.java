@@ -56,25 +56,27 @@ public final class UsageTracker {
         Map<String, Long> started = new HashMap<>();
         try {
             UsageStatsManager usm = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
-            UsageEvents ev = usm.queryEvents(from, now);
+            // od 6 h wcześniej – film włączony przed północą też liczy się od północy
+            UsageEvents ev = usm.queryEvents(from - 6 * 3600_000L, now);
             UsageEvents.Event e = new UsageEvents.Event();
             while (ev.hasNextEvent()) {
                 ev.getNextEvent(e);
                 int t = e.getEventType();
                 String p = e.getPackageName();
+                long at = Math.max(from, e.getTimeStamp()); // to, co przed północą, daje 0
                 if (t == UsageEvents.Event.MOVE_TO_FOREGROUND) {
                     // nowa aplikacja na wierzchu kończy poprzednią
                     for (Map.Entry<String, Long> s : started.entrySet())
-                        add(total, s.getKey(), e.getTimeStamp() - s.getValue());
+                        add(total, s.getKey(), at - s.getValue());
                     started.clear();
-                    started.put(p, e.getTimeStamp());
+                    started.put(p, at);
                 } else if (t == UsageEvents.Event.MOVE_TO_BACKGROUND) {
                     Long s = started.remove(p);
-                    if (s != null) add(total, p, e.getTimeStamp() - s);
+                    if (s != null) add(total, p, at - s);
                 } else if (Build.VERSION.SDK_INT >= 28 && (t == UsageEvents.Event.SCREEN_NON_INTERACTIVE
                         || t == 26 /* DEVICE_SHUTDOWN */)) {
                     for (Map.Entry<String, Long> s : started.entrySet())
-                        add(total, s.getKey(), e.getTimeStamp() - s.getValue());
+                        add(total, s.getKey(), at - s.getValue());
                     started.clear();
                 }
             }

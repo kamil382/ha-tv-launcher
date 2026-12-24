@@ -170,8 +170,10 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
             mp = new MediaPlayer();
             mp.setSurface(surface);
             mp.setDataSource(this, Uri.parse(url));
+            mp.setOnVideoSizeChangedListener((p, vw, vh) -> { if (my == session) Ui.fitVideo(video, vw, vh); });
             mp.setOnPreparedListener(p -> {
                 if (my != session || !active) return;
+                Ui.fitVideo(video, p.getVideoWidth(), p.getVideoHeight());
                 prepared = true;
                 retries = 0;
                 lastFrame = System.currentTimeMillis();

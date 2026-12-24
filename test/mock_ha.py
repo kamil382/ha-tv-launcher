@@ -55,6 +55,13 @@ async def ws(req):
             if os.path.exists("/tmp/hold"): log("wstrzymano odpowiedz"); continue
             f = "stara" if "stara" in m["entity_id"] else "szeroka"
             await w.send_json({"id": i, "type": "result", "success": True, "result": {"url": f"/hls/{f}/index.m3u8"}})
+        elif t == "recorder/statistics_during_period":
+            e = m["statistic_ids"][0]; res = {}
+            if e == "sensor.kominek":
+                a = datetime.datetime.fromisoformat(m["start_time"]).timestamp(); a -= a % 3600
+                import math
+                res[e] = [{"start": int((a+h*3600)*1000), "end": int((a+h*3600+3600)*1000), "mean": 40+25*math.sin(h/4), "min": 35+25*math.sin(h/4), "max": 46+25*math.sin(h/4)} for h in range(168)]
+            log("STATS", e, len(res.get(e, []))); await w.send_json({"id": i, "type": "result", "success": True, "result": res})
         elif t == "call_service":
             log("CALL", json.dumps(m)); await w.send_json({"id": i, "type": "result", "success": True, "result": {}})
         else:

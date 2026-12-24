@@ -36,54 +36,165 @@ public class SettingsActivity extends Activity {
     private TextView webviewStatus;
     private LinearLayout sectionsBox, namesBox, usageBox, iconsBox, orderTiles, orderSensors, orderCams, installBox;
 
+    // ---------- menu po lewej + strony ----------
+
+    private LinearLayout menu;
+    private Pane menuPane, content;
+    private final List<TextView> menuItems = new ArrayList<>();
+    private final List<ScrollView> pages = new ArrayList<>();
+    private int current = -1;
+    private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+    private TextView infoHa, infoMqtt, infoTls;
+
+    /** Kolumna ekranu, z której strzałki nie uciekają w przypadkowe miejsce drugiej kolumny. */
+    private class Pane extends android.widget.FrameLayout {
+        private final boolean isMenu;
+        Pane(boolean isMenu) { super(SettingsActivity.this); this.isMenu = isMenu; }
+
+        @Override public View focusSearch(View from, int dir) {
+            View n = android.view.FocusFinder.getInstance().findNextFocus(this, from, dir);
+            if (n != null) return n;
+            if (isMenu && dir == View.FOCUS_RIGHT) {
+                List<View> f = pages.get(current).getFocusables(View.FOCUS_DOWN);
+                return f.isEmpty() ? null : f.get(0);
+            }
+            return !isMenu && dir == View.FOCUS_LEFT ? menuItems.get(current) : null;
+        }
+    }
+
+    /** Nowa strona ustawień i jej pozycja w menu. Zwraca kolumnę na zawartość. */
+    private LinearLayout page(String name) {
+        final int idx = pages.size();
+        TextView item = Ui.text(this, name, 16, 0xFFCFD8E0, false);
+        item.setPadding(dp(14), dp(11), dp(10), dp(11));
+        final GradientDrawable bg = Ui.rounded(this, 0, 10);
+        item.setBackground(bg);
+        item.setFocusable(true);
+        item.setClickable(true);
+        item.setOnFocusChangeListener((v, has) -> {
+            styleMenu();
+            // z opóźnieniem: przy przebudowie listy system na moment przerzuca tu zaznaczenie
+            if (has) h.postDelayed(() -> { if (v.hasFocus()) showPage(idx); }, 70);
+        });
+        item.setOnClickListener(v -> {
+            showPage(idx);
+            View n = menuPane.focusSearch(v, View.FOCUS_RIGHT);
+            if (n != null) n.requestFocus();
+        });
+        menuItems.add(item);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, 0, 0, dp(4));
+        menu.addView(item, lp);
+
+        ScrollView sv = new ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
+        if (Build.VERSION.SDK_INT >= 26) sv.setDefaultFocusHighlightEnabled(false);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(36), dp(24), dp(36), dp(40));
+        col.setClipChildren(false);
+        col.setClipToPadding(false);
+        TextView t = Ui.text(this, name, 26, Color.WHITE, true);
+        t.setPadding(0, 0, 0, dp(14));
+        col.addView(t);
+        sv.addView(col);
+        sv.setVisibility(View.GONE);
+        pages.add(sv);
+        content.addView(sv, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        return col;
+    }
+
+    private void showPage(int idx) {
+        if (idx == current) return;
+        if (current >= 0) pages.get(current).setVisibility(View.GONE);
+        current = idx;
+        pages.get(idx).scrollTo(0, 0);
+        pages.get(idx).setVisibility(View.VISIBLE);
+        styleMenu();
+    }
+
+    private void styleMenu() {
+        for (int i = 0; i < menuItems.size(); i++) {
+            TextView t = menuItems.get(i);
+            boolean f = t.hasFocus();
+            ((GradientDrawable) t.getBackground()).setColor(f ? 0xFFE6EDF3 : i == current ? 0xFF23384A : 0);
+            t.setTextColor(f ? 0xFF10161C : i == current ? Color.WHITE : 0xFFB8C4CF);
+        }
+    }
+
+    /** Stan połączeń na żywo, dopóki Ustawienia są otwarte. */
+    private final Runnable infoTick = new Runnable() {
+        @Override public void run() {
+            infoHa.setText(App.I.cfg.url() + "   ·   " + App.I.ha.status);
+            infoMqtt.setText(TvEntity.status);
+            infoTls.setText(Tls.status);
+            h.postDelayed(this, 2000);
+        }
+    };
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        h.removeCallbacks(infoTick);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(BG);
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(64), dp(32), dp(64), dp(32));
-        col.setClipChildren(false);
-        sv.addView(col);
+        LinearLayout root = new LinearLayout(this);
+        root.setBackgroundColor(BG);
+        menuPane = new Pane(true);
+        menuPane.setBackgroundColor(0xFF0A0F14);
+        ScrollView ms = new ScrollView(this);
+        ms.setVerticalScrollBarEnabled(false);
+        menu = new LinearLayout(this);
+        menu.setOrientation(LinearLayout.VERTICAL);
+        menu.setPadding(dp(20), dp(24), dp(14), dp(24));
+        TextView head = Ui.text(this, "Ustawienia aplikacji", 19, Color.WHITE, true);
+        head.setPadding(dp(14), 0, 0, dp(16));
+        menu.addView(head);
+        ms.addView(menu);
+        menuPane.addView(ms);
+        root.addView(menuPane, new LinearLayout.LayoutParams(dp(250), -1));
+        content = new Pane(false);
+        root.addView(content, new LinearLayout.LayoutParams(0, -1, 1f));
+        LinearLayout col;
 
-        col.addView(Ui.text(this, "Ustawienia aplikacji", 32, Color.WHITE, true));
+        // --- aktualizacja
+        col = page("Aktualizacja");
+        updStatus = Ui.text(this, "", 15, Color.WHITE, false);
+        updStatus.setPadding(0, 0, 0, dp(10));
+        col.addView(updStatus);
+        LinearLayout ub = new LinearLayout(this);
+        ub.setClipChildren(false);
+        updBtn = button("Sprawdź aktualizacje", v -> onUpdateClick());
+        ub.addView(updBtn, btnLp());
+        col.addView(ub);
 
-        // --- informacje
-        Config c = App.I.cfg;
-        String ip = Ui.localIp();
-        col.addView(section("Połączenie"));
-        col.addView(info("Home Assistant", c.url() + "   ·   " + App.I.ha.status));
-        col.addView(info("Telewizor w HA (MQTT)", TvEntity.status));
-        col.addView(info("go2rtc", c.go2rtc().isEmpty() ? "nie używany" : c.go2rtc()));
-        col.addView(info("Strona konfiguracji", "http://" + ip + ":" + ConfigServer.PORT + "   (token, kafelki, kamery)"));
-        col.addView(info("Certyfikaty HTTPS", Tls.status));
-        col.addView(info("Wersja", versionName() + "   ·   by iHomeTech"));
+        // --- aplikacje
+        col = page("Aplikacje");
+        counter = Ui.text(this, "", 14, GREY, false);
+        counter.setPadding(0, 0, 0, dp(10));
+        col.addView(counter);
 
-        // --- pogoda
-        col.addView(section("Pogoda"));
-        weatherStatus = Ui.text(this, "", 15, Color.WHITE, false);
-        weatherStatus.setPadding(0, 0, 0, dp(10));
-        col.addView(weatherStatus);
-        LinearLayout wb = new LinearLayout(this);
-        wb.setClipChildren(false);
-        wb.addView(button("Zmień lokalizację", v -> askCity()), btnLp());
-        wb.addView(button("Lokalizacja z Home Assistant", v -> {
-            App.I.cfg.setWeatherPlace(null, 0, 0);
-            refreshWeatherStatus();
+        LinearLayout actions = new LinearLayout(this);
+        actions.setClipChildren(false);
+        actions.addView(button("Pokaż wszystkie", v -> setAll(true)), btnLp());
+        actions.addView(button("Ukryj wszystkie", v -> setAll(false)), btnLp());
+        actions.addView(button("Kolejność alfabetyczna", v -> {
+            App.I.cfg.setAppOrder(new ArrayList<>());
+            loadApps();
         }), btnLp());
-        col.addView(wb);
-        refreshWeatherStatus();
+        col.addView(actions);
 
-        // --- czas korzystania
-        col.addView(section("Czas korzystania dziś"));
-        usageBox = new LinearLayout(this);
-        usageBox.setOrientation(LinearLayout.VERTICAL);
-        usageBox.setClipChildren(false);
-        col.addView(usageBox);
+        appsBox = new LinearLayout(this);
+        appsBox.setOrientation(LinearLayout.VERTICAL);
+        appsBox.setClipChildren(false);
+        appsBox.setPadding(0, dp(12), 0, 0);
+        col.addView(appsBox);
 
         // --- układ ekranu głównego
-        col.addView(section("Układ ekranu głównego"));
+        col = page("Ekran główny");
         col.addView(Ui.text(this, "Kolejność sekcji od góry · \u25B2 \u25BC – przesuń", 14, GREY, false));
         sectionsBox = new LinearLayout(this);
         sectionsBox.setOrientation(LinearLayout.VERTICAL);
@@ -102,15 +213,8 @@ public class SettingsActivity extends Activity {
         buildOrder(orderSensors, Config.SENSORS);
         buildOrder(orderCams, Config.CAMERAS);
 
-        // --- wygaszacz
-        col.addView(section("Wygaszacz ekranu"));
-        col.addView(toggleRow("Nie wygaszaj, gdy kamera jest otwarta", "pełny ekran kamery lub okienko w rogu (PiP)",
-                () -> App.I.cfg.keepOnCamera(), v -> App.I.cfg.setKeepOnCamera(v)));
-        col.addView(toggleRow("Nie wygaszaj na ekranie głównym z kamerami", "gdy w launcherze widać miniatury kamer",
-                () -> App.I.cfg.keepOnHome(), v -> App.I.cfg.setKeepOnHome(v)));
-
         // --- ikony kafelków
-        col.addView(section("Ikony kafelków i czujników"));
+        col = page("Ikony i nazwy");
         col.addView(Ui.text(this, "OK – wybierz ikonę (światło, gniazdko, roleta, brama…)", 14, GREY, false));
         iconsBox = new LinearLayout(this);
         iconsBox.setOrientation(LinearLayout.VERTICAL);
@@ -129,8 +233,37 @@ public class SettingsActivity extends Activity {
         col.addView(namesBox);
         buildNames();
 
+        // --- pogoda
+        col = page("Pogoda");
+        weatherStatus = Ui.text(this, "", 15, Color.WHITE, false);
+        weatherStatus.setPadding(0, 0, 0, dp(10));
+        col.addView(weatherStatus);
+        LinearLayout wb = new LinearLayout(this);
+        wb.setClipChildren(false);
+        wb.addView(button("Zmień lokalizację", v -> askCity()), btnLp());
+        wb.addView(button("Lokalizacja z Home Assistant", v -> {
+            App.I.cfg.setWeatherPlace(null, 0, 0);
+            refreshWeatherStatus();
+        }), btnLp());
+        col.addView(wb);
+        refreshWeatherStatus();
+
+        // --- czas korzystania
+        col = page("Czas korzystania");
+        usageBox = new LinearLayout(this);
+        usageBox.setOrientation(LinearLayout.VERTICAL);
+        usageBox.setClipChildren(false);
+        col.addView(usageBox);
+
+        // --- wygaszacz
+        col = page("Wygaszacz ekranu");
+        col.addView(toggleRow("Nie wygaszaj, gdy kamera jest otwarta", "pełny ekran kamery lub okienko w rogu (PiP)",
+                () -> App.I.cfg.keepOnCamera(), v -> App.I.cfg.setKeepOnCamera(v)));
+        col.addView(toggleRow("Nie wygaszaj na ekranie głównym z kamerami", "gdy w launcherze widać miniatury kamer",
+                () -> App.I.cfg.keepOnHome(), v -> App.I.cfg.setKeepOnHome(v)));
+
         // --- ekran startowy
-        col.addView(section("Ekran startowy"));
+        col = page("Launcher i uprawnienia");
         homeStatus = Ui.text(this, "", 15, Color.WHITE, false);
         LinearLayout hb = new LinearLayout(this);
         hb.setClipChildren(false);
@@ -155,7 +288,7 @@ public class SettingsActivity extends Activity {
                 button("Nadaj uprawnienie", v -> openPermission("android.settings.MANAGE_UNKNOWN_APP_SOURCES"))));
 
         // --- instalator aplikacji
-        col.addView(section("Instalator aplikacji"));
+        col = page("Instalator aplikacji");
         col.addView(Ui.text(this, "Aplikacje instalowane razem z launcherem · lista do edycji na stronie konfiguracji", 14, GREY, false));
         installBox = new LinearLayout(this);
         installBox.setOrientation(LinearLayout.VERTICAL);
@@ -164,40 +297,20 @@ public class SettingsActivity extends Activity {
         col.addView(installBox);
         buildInstaller();
 
-        // --- aktualizacja
-        col.addView(section("Aktualizacja"));
-        updStatus = Ui.text(this, "", 15, Color.WHITE, false);
-        updStatus.setPadding(0, 0, 0, dp(10));
-        col.addView(updStatus);
-        LinearLayout ub = new LinearLayout(this);
-        ub.setClipChildren(false);
-        updBtn = button("Sprawdź aktualizacje", v -> onUpdateClick());
-        ub.addView(updBtn, btnLp());
-        col.addView(ub);
+        // --- informacje
+        Config c = App.I.cfg;
+        String ip = Ui.localIp();
+        col = page("Połączenie");
+        col.addView(info("Home Assistant", infoHa = Ui.text(this, "", 15, Color.WHITE, false)));
+        col.addView(info("Telewizor w HA (MQTT)", infoMqtt = Ui.text(this, "", 15, Color.WHITE, false)));
+        col.addView(info("go2rtc", c.go2rtc().isEmpty() ? "nie używany" : c.go2rtc()));
+        col.addView(info("Strona konfiguracji", "http://" + ip + ":" + ConfigServer.PORT + "   (token, kafelki, kamery)"));
+        col.addView(info("Certyfikaty HTTPS", infoTls = Ui.text(this, "", 15, Color.WHITE, false)));
+        col.addView(info("Wersja", versionName() + "   ·   by iHomeTech"));
 
-        // --- aplikacje
-        col.addView(section("Aplikacje na ekranie głównym"));
-        counter = Ui.text(this, "", 14, GREY, false);
-        counter.setPadding(0, 0, 0, dp(10));
-        col.addView(counter);
-
-        LinearLayout actions = new LinearLayout(this);
-        actions.setClipChildren(false);
-        actions.addView(button("Pokaż wszystkie", v -> setAll(true)), btnLp());
-        actions.addView(button("Ukryj wszystkie", v -> setAll(false)), btnLp());
-        actions.addView(button("Kolejność alfabetyczna", v -> {
-            App.I.cfg.setAppOrder(new ArrayList<>());
-            loadApps();
-        }), btnLp());
-        col.addView(actions);
-
-        appsBox = new LinearLayout(this);
-        appsBox.setOrientation(LinearLayout.VERTICAL);
-        appsBox.setClipChildren(false);
-        appsBox.setPadding(0, dp(12), 0, 0);
-        col.addView(appsBox);
-
-        setContentView(sv);
+        setContentView(root);
+        showPage(0);
+        menuItems.get(0).requestFocus();
         loadApps();
         checkUpdate();
     }
@@ -219,6 +332,7 @@ public class SettingsActivity extends Activity {
                 updStatus.setText("Dostępna nowa wersja " + r.tag + "  (masz " + versionName() + ")");
                 updStatus.setTextColor(ON);
                 updBtn.setText("Zaktualizuj do " + r.tag);
+                menuItems.get(0).setText("Aktualizacja  \u25CF");
             } else {
                 updStatus.setText("Masz najnowszą wersję (" + versionName() + ")");
                 updStatus.setTextColor(Color.WHITE);
@@ -321,7 +435,6 @@ public class SettingsActivity extends Activity {
             rows.add(r);
         }
         refresh();
-        if (!rows.isEmpty()) appsBox.getChildAt(0).requestFocus();
     }
 
     private interface BoolGet { boolean get(); }
@@ -383,7 +496,7 @@ public class SettingsActivity extends Activity {
             name.setEllipsize(TextUtils.TruncateAt.END);
             name.setPadding(dp(16), dp(10), dp(16), dp(10));
             name.setBackground(Ui.rounded(this, CARD, 10));
-            line.addView(name, new LinearLayout.LayoutParams(dp(460), -2));
+            line.addView(name, new LinearLayout.LayoutParams(dp(440), -2));
             final TextView up = arrow("\u25B2");
             final TextView down = arrow("\u25BC");
             up.setTag(key + ":up:" + i);
@@ -444,7 +557,12 @@ public class SettingsActivity extends Activity {
         webviewStatus.setTextColor(major >= 120 ? ON : 0xFFE0A050);
     }
 
+    private final java.util.Set<String> installing = new java.util.HashSet<>();
+
     private void buildInstaller() {
+        if (!installing.isEmpty()) return; // trwa pobieranie – nie kasuj postępu
+        View foc = installBox.findFocus();
+        Object tag = foc == null ? null : foc.getTag();
         installBox.removeAllViews();
         List<AppInstaller.Entry> list = AppInstaller.list(App.I.cfg);
         for (final AppInstaller.Entry e : list) {
@@ -455,26 +573,32 @@ public class SettingsActivity extends Activity {
             btn[0] = button(ver != null ? (e.play() ? "Otwórz w sklepie" : "Zainstaluj ponownie") : "Zainstaluj", v -> {
                 if (e.play()) { AppInstaller.openPlay(this, e.pkg); return; }
                 if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                    status.setText("Najpierw nadaj uprawnienie „Instalowanie aplikacji” (sekcja Uprawnienia).");
+                    status.setText("Najpierw nadaj uprawnienie „Instalowanie aplikacji” (menu: Launcher i uprawnienia).");
                     return;
                 }
+                if (!installing.add(e.name)) return;
                 btn[0].setText("Pobieranie…");
-                Updater.installApk(this, e.url(App.I.cfg), 0, null, new Updater.ProgressCallback() {
+                Updater.installApk(this, e.url(App.I.cfg), 0, e.pkg, new Updater.ProgressCallback() {
                     @Override public void onProgress(int pct) { status.setText("Pobieranie " + pct + "%"); }
                     @Override public void onDone(String err) {
+                        installing.remove(e.name);
                         if (err != null) { status.setText("Błąd: " + err); btn[0].setText("Spróbuj ponownie"); }
                         else { status.setText("Pobrano – potwierdź instalację w oknie Androida"); btn[0].setText("Zainstaluj ponownie"); }
                     }
                 });
             });
             String src = e.play() ? "Google Play: " + e.pkg : e.url(App.I.cfg);
+            btn[0].setTag("inst:" + e.name);
             installBox.addView(permRow(e.name, src, status, btn[0]));
         }
         // Android System WebView – wersja + aktualizacja w Sklepie Play
         webviewStatus = Ui.text(this, "", 15, Color.WHITE, false);
-        installBox.addView(permRow("Android System WebView", "Google Play: com.google.android.webview", webviewStatus,
-                button("Aktualizuj w sklepie", v -> AppInstaller.openPlay(this, "com.google.android.webview"))));
+        View wv = button("Aktualizuj w sklepie", v -> AppInstaller.openPlay(this, "com.google.android.webview"));
+        wv.setTag("inst:webview");
+        installBox.addView(permRow("Android System WebView", "Google Play: com.google.android.webview", webviewStatus, wv));
         checkWebView();
+        View again = tag == null ? null : installBox.findViewWithTag(tag);
+        if (again != null) again.requestFocus();
     }
 
     private void buildIcons() {
@@ -575,7 +699,7 @@ public class SettingsActivity extends Activity {
             n.setSingleLine(true);
             n.setEllipsize(TextUtils.TruncateAt.END);
             row.addView(n);
-            String k = key.length() > 70 ? key.substring(0, 67) + "…" : key;
+            String k = CamSrc.mask(key); // bez hasła do kamery na ekranie
             TextView sub = Ui.text(this, k + (custom != null ? "   ·   oryginalnie: " + def : ""), 12, GREY, false);
             sub.setSingleLine(true);
             sub.setEllipsize(TextUtils.TruncateAt.END);
@@ -688,6 +812,8 @@ public class SettingsActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refreshPerms();
+        h.removeCallbacks(infoTick);
+        h.post(infoTick);
     }
 
     private boolean isDefaultHome() {
@@ -828,13 +954,15 @@ public class SettingsActivity extends Activity {
             TextView name = Ui.text(this, e.label, 16, Color.WHITE, false);
             name.setSingleLine(true);
             name.setEllipsize(TextUtils.TruncateAt.END);
-            row.addView(name, new LinearLayout.LayoutParams(dp(260), -2));
+            row.addView(name, new LinearLayout.LayoutParams(dp(170), -2));
             View bar = new View(this);
             bar.setBackground(Ui.rounded(this, 0xFF41BDF5, 4));
-            row.addView(bar, new LinearLayout.LayoutParams((int) (dp(420) * e.ms / max) + dp(4), dp(12)));
+            row.addView(bar, new LinearLayout.LayoutParams((int) (dp(170) * e.ms / max) + dp(4), dp(12)));
             TextView t = Ui.text(this, "  " + UsageTracker.fmt(e.ms), 15, Color.WHITE, true);
             row.addView(t);
             TextView ent = Ui.text(this, "   sensor.ha_launcher_" + App.I.cfg.deviceSlug() + "_" + Config.slug(e.label), 12, GREY, false);
+            ent.setSingleLine(true);
+            ent.setEllipsize(TextUtils.TruncateAt.END);
             row.addView(ent);
             usageBox.addView(row);
         }
@@ -874,22 +1002,32 @@ public class SettingsActivity extends Activity {
                 android.widget.Toast.LENGTH_LONG).show();
     }
 
+    /** Wiersz: tytuł i opis, stan, przycisk. Kilka przycisków trafia pod spód, żeby zmieściły się obok menu. */
     private View permRow(String title, String desc, TextView status, View btn) {
+        boolean below = btn instanceof LinearLayout;
         LinearLayout l = new LinearLayout(this);
         l.setGravity(Gravity.CENTER_VERTICAL);
         l.setClipChildren(false);
-        l.setPadding(0, dp(6), 0, dp(6));
+        l.setPadding(0, dp(7), 0, dp(7));
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
         t.addView(Ui.text(this, title, 16, Color.WHITE, false));
-        TextView dsc = Ui.text(this, desc, 13, GREY, false);
-        dsc.setMaxWidth(dp(560));
-        t.addView(dsc);
+        t.addView(Ui.text(this, desc, 13, GREY, false));
         l.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        status.setMinWidth(dp(120));
-        l.addView(status);
-        l.addView(btn);
-        return l;
+        // stała szerokość – długi komunikat (np. błąd pobierania) zawija się zamiast rozpychać wiersz
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(165), -2);
+        sp.setMargins(dp(14), 0, dp(14), 0);
+        status.setMaxLines(4);
+        status.setEllipsize(TextUtils.TruncateAt.END);
+        l.addView(status, sp);
+        if (!below) { l.addView(btn); return l; }
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setClipChildren(false);
+        v.addView(l);
+        btn.setPadding(0, dp(4), 0, dp(10));
+        v.addView(btn);
+        return v;
     }
 
     private void toggle(Row r) {
@@ -929,12 +1067,14 @@ public class SettingsActivity extends Activity {
     }
 
     private View info(String label, String value) {
+        return info(label, Ui.text(this, value, 15, Color.WHITE, false));
+    }
+
+    private View info(String label, TextView value) {
         LinearLayout l = new LinearLayout(this);
-        l.setPadding(0, dp(4), 0, dp(4));
-        TextView a = Ui.text(this, label, 15, GREY, false);
-        a.setMinWidth(dp(330));
-        l.addView(a);
-        l.addView(Ui.text(this, value, 15, Color.WHITE, false));
+        l.setPadding(0, dp(6), 0, dp(6));
+        l.addView(Ui.text(this, label, 15, GREY, false), new LinearLayout.LayoutParams(dp(200), -2));
+        l.addView(value, new LinearLayout.LayoutParams(0, -2, 1f));
         return l;
     }
 

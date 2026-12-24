@@ -119,6 +119,43 @@ public final class Ui {
         return 0xFF41BDF5;
     }
 
+    /** Obraz z kamery w zachowanych proporcjach (czarne pasy zamiast rozciągania). */
+    public static void fitVideo(final android.view.TextureView tv, final int vw, final int vh) {
+        if (vw <= 0 || vh <= 0) return;
+        final Runnable fit = () -> {
+            float w = tv.getWidth(), h = tv.getHeight();
+            if (w <= 0 || h <= 0) return;
+            float k = Math.min(w / vw, h / vh);
+            float sx = vw * k / w, sy = vh * k / h;
+            if (sx > 0.985f && sy > 0.985f) { sx = 1f; sy = 1f; } // np. 1920×1088 – bez cienkich pasów
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.setScale(sx, sy, w / 2, h / 2);
+            tv.setTransform(m);
+            tv.invalidate();
+        };
+        if (tv.getWidth() > 0) fit.run(); else tv.post(fit);
+    }
+
+    /** Stan czujnika dwustanowego wg rodzaju: drzwi → Otwarte / Zamknięte, ruch → Ruch / Brak ruchu itd. */
+    private static String binaryText(boolean on, String dc) {
+        switch (dc) {
+            case "door": case "garage_door": case "window": case "opening": return on ? "Otwarte" : "Zamknięte";
+            case "lock": return on ? "Otwarty" : "Zamknięty";
+            case "motion": case "moving": return on ? "Ruch" : "Brak ruchu";
+            case "occupancy": case "presence": return on ? "Obecność" : "Pusto";
+            case "moisture": return on ? "Zalanie!" : "Sucho";
+            case "smoke": return on ? "Dym!" : "Brak dymu";
+            case "gas": case "carbon_monoxide": return on ? "Gaz!" : "W normie";
+            case "problem": case "safety": case "tamper": return on ? "Problem" : "OK";
+            case "battery": return on ? "Słaba" : "W normie";
+            case "connectivity": return on ? "Połączono" : "Rozłączono";
+            case "plug": return on ? "Podłączone" : "Odłączone";
+            case "running": return on ? "Działa" : "Nie działa";
+            case "battery_charging": return on ? "Ładuje się" : "Nie ładuje";
+            default: return on ? "Wł." : "Wył.";
+        }
+    }
+
     // ---------- teksty stanów ----------
 
     public static boolean isOn(String s) {
@@ -147,6 +184,9 @@ public final class Ui {
                 String tgt = a.has("temperature") && !a.isNull("temperature") ? " → " + num(a.optString("temperature")) + "°" : "";
                 return (cur + tgt).isEmpty() ? tr(s) : cur + tgt;
             }
+            case "binary_sensor":
+                if ("on".equals(s) || "off".equals(s)) return binaryText("on".equals(s), a.optString("device_class", ""));
+                break;
             case "cover":
                 if (a.has("current_position")) return tr(s) + " " + a.optInt("current_position") + "%";
                 break;

@@ -10,7 +10,7 @@ import java.util.concurrent.Executors;
 public final class Bg {
     private Bg() { }
 
-    public static final ExecutorService MEDIA = Executors.newSingleThreadExecutor(r -> {
+    public static final ExecutorService MEDIA = Executors.newFixedThreadPool(4, r -> {
         Thread t = new Thread(r, "media-release");
         t.setDaemon(true);
         return t;
@@ -20,7 +20,7 @@ public final class Bg {
         if (mp == null && s == null) return;
         MEDIA.execute(() -> {
             if (mp != null) {
-                try { mp.setOnErrorListener(null); mp.setOnPreparedListener(null); } catch (Exception ignored) { }
+                try { mp.setOnErrorListener(null); mp.setOnPreparedListener(null); mp.setOnVideoSizeChangedListener(null); } catch (Exception ignored) { }
                 try { mp.reset(); } catch (Exception ignored) { }
                 try { mp.release(); } catch (Exception ignored) { }
             }

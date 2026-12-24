@@ -35,7 +35,85 @@ public class HistoryActivity extends Activity {
     private Chart chart;
     private LinearLayout changes, rangeBox;
 
-    static class Pt { long t; String s; double v = Double.NaN; }
+    static class Pt {
+        final long t; final String s; final double v;
+        Pt(long t, String s, double v) { this.t = t; this.s = s; this.v = v; }
+    }
+
+    /**
+     * Wynik zbierany w locie, w stałej pamięci: czujnik zmieniający się co sekundę daje przez 7 dni setki tysięcy
+     * punktów, a na wykresie i tak mieści się kilkaset. W każdym odcinku czasu zostaje najniższy i najwyższy.
+     */
+    static class Hist {
+        static final int BUCKETS = 500, MAX_CHANGES = 3000;
+        final long start, end;
+        final Pt[] lo = new Pt[BUCKETS], hi = new Pt[BUCKETS];
+        final java.util.ArrayDeque<Pt> changes = new java.util.ArrayDeque<>();
+        int total, numeric, nChanges;
+        double min = Double.MAX_VALUE, max = -Double.MAX_VALUE, sum, wsum;
+        long onMs;
+        private Pt prev;
+
+        Hist(long start, long end) { this.start = start; this.end = end; }
+
+        void add(long t, String s) {
+            double v;
+            try { v = Double.parseDouble(s); if (Double.isInfinite(v)) v = Double.NaN; } catch (Exception e) { v = Double.NaN; }
+            Pt p = new Pt(Math.max(start, t), s, v);
+            closePrev(p.t);
+            total++;
+            if (!Double.isNaN(v)) {
+                numeric++;
+                min = Math.min(min, v); max = Math.max(max, v);
+                put(p);
+            }
+            if (changes.isEmpty() || !changes.getLast().s.equals(s)) {
+                nChanges++;
+                changes.addLast(p);
+                if (changes.size() > MAX_CHANGES) changes.removeFirst();
+            }
+            prev = p;
+        }
+
+        /** Godzina statystyk z HA: najniższa, średnia i najwyższa wartość. */
+        void addStat(long t, double mean, double mn, double mx) {
+            t = Math.max(start, t);
+            total++; numeric++;
+            min = Math.min(min, mn); max = Math.max(max, mx);
+            sum += mean; wsum += 1;
+            put(new Pt(t, "", mn)); put(new Pt(t + 1_800_000, "", mx));
+        }
+
+        private void put(Pt p) {
+            int i = (int) Math.min(BUCKETS - 1, Math.max(0, (p.t - start) * BUCKETS / Math.max(1, end - start)));
+            if (lo[i] == null || p.v < lo[i].v) lo[i] = p;
+            if (hi[i] == null || p.v >= hi[i].v) hi[i] = p;
+        }
+
+        private void closePrev(long until) {
+            if (prev == null) return;
+            long d = Math.max(0, until - prev.t);
+            if (!Double.isNaN(prev.v)) { double w = Math.max(1, d); sum += prev.v * w; wsum += w; }
+            if (Ui.isOn(prev.s)) onMs += d;
+        }
+
+        void finish() { closePrev(end); prev = null; }
+
+        boolean isNumber() { return total > 0 && numeric >= total * 0.7; }
+
+        List<Pt> points() {
+            if (!isNumber()) return new ArrayList<>(changes);
+            List<Pt> out = new ArrayList<>();
+            for (int i = 0; i < BUCKETS; i++) {
+                Pt a = lo[i], b = hi[i];
+                if (a == null) continue;
+                if (a == b) { out.add(a); continue; }
+                out.add(a.t <= b.t ? a : b);
+                out.add(a.t <= b.t ? b : a);
+            }
+            return out;
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -105,62 +183,83 @@ public class HistoryActivity extends Activity {
         stats.setText("Wczytywanie historii…");
         final int h = hours;
         new Thread(() -> {
-            final List<Pt> pts = fetch(h);
-            runOnUiThread(() -> { if (h == hours) show(pts); });
+            Hist x;
+            try { x = fetch(h); } catch (Throwable e) { x = null; } // także brak pamięci na słabym TV
+            final Hist hist = x;
+            runOnUiThread(() -> { if (h == hours && !isFinishing()) show(hist); });
         }, "history").start();
     }
 
-    private List<Pt> fetch(int h) {
-        List<Pt> out = new ArrayList<>();
+    private Hist fetch(int h) throws Exception {
         long end = System.currentTimeMillis(), start = end - h * 3600_000L;
-        JSONArray arr = App.I.ha.fetchHistory(id, iso(start), iso(end));
-        if (arr == null || arr.length() == 0) return out;
-        JSONArray list = arr.optJSONArray(0);
-        if (list == null) return out;
-        for (int i = 0; i < list.length(); i++) {
-            JSONObject o = list.optJSONObject(i);
-            if (o == null) continue;
-            Pt p = new Pt();
-            p.s = o.optString("state");
-            p.t = Math.max(start, parse(o.optString("last_changed", o.optString("last_updated"))));
-            try { p.v = Double.parseDouble(p.s); } catch (Exception ignored) { }
-            out.add(p);
+        Hist x = new Hist(start, end);
+        // tydzień: gotowe statystyki godzinowe z HA, jeśli ten czujnik je ma
+        if (h > 24 && statistics(x, start)) return x;
+        okhttp3.Response resp = App.I.ha.openHistory(id, iso(start), iso(end));
+        if (resp == null) return null;
+        try (android.util.JsonReader r = new android.util.JsonReader(resp.body().charStream())) {
+            r.beginArray();
+            if (r.hasNext()) {
+                r.beginArray();
+                while (r.hasNext()) {
+                    String state = null, changed = null, updated = null;
+                    r.beginObject();
+                    while (r.hasNext()) {
+                        String n = r.nextName();
+                        if (r.peek() != android.util.JsonToken.STRING) r.skipValue();
+                        else if (n.equals("state")) state = r.nextString();
+                        else if (n.equals("last_changed")) changed = r.nextString();
+                        else if (n.equals("last_updated")) updated = r.nextString();
+                        else r.skipValue();
+                    }
+                    r.endObject();
+                    if (state != null) x.add(parse(changed != null ? changed : updated), state);
+                }
+            }
         }
-        return out;
+        x.finish();
+        return x;
     }
 
-    private void show(List<Pt> pts) {
+    private boolean statistics(Hist x, long start) throws InterruptedException {
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        final JSONObject[] res = new JSONObject[1];
+        App.I.ha.requestStatistics(id, iso(start), (r, err) -> { res[0] = r; done.countDown(); });
+        done.await(25, java.util.concurrent.TimeUnit.SECONDS);
+        JSONArray a = res[0] == null ? null : res[0].optJSONArray(id);
+        if (a == null) return false;
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null || o.isNull("mean")) continue; // liczniki (suma) nie mają średniej – wtedy zwykła historia
+            long t = o.opt("start") instanceof Number ? o.optLong("start") : parse(o.optString("start"));
+            double m = o.optDouble("mean");
+            x.addStat(t, m, o.optDouble("min", m), o.optDouble("max", m));
+        }
+        return x.total > 1;
+    }
+
+    private void show(Hist x) {
         JSONObject a = App.I.ha.attrs(id);
         String unit = a.optString("unit_of_measurement", "");
-        int numeric = 0;
-        for (Pt p : pts) if (!Double.isNaN(p.v)) numeric++;
-        boolean isNum = !pts.isEmpty() && numeric >= pts.size() * 0.7;
-        long end = System.currentTimeMillis(), start = end - hours * 3600_000L;
-        chart.set(pts, isNum, start, end, unit, Ui.sensorColor(id, App.I.ha.state(id), a), hours);
         changes.removeAllViews();
+        long end = System.currentTimeMillis();
+        if (x == null) {
+            chart.set(new ArrayList<>(), false, end - hours * 3600_000L, end, unit, GREY, hours);
+            stats.setText("Nie udało się pobrać historii z Home Assistant.");
+            return;
+        }
+        List<Pt> pts = x.points();
+        boolean isNum = x.isNumber();
+        chart.set(pts, isNum, x.start, x.end, unit, Ui.sensorColor(id, App.I.ha.state(id), a), hours);
         if (pts.isEmpty()) { stats.setText("Brak historii w tym okresie (albo encja nie jest zapisywana w HA)."); return; }
 
         String cur = Ui.stateText(id, App.I.ha.state(id), a);
         if (isNum) {
-            double min = Double.MAX_VALUE, max = -Double.MAX_VALUE, sum = 0, wsum = 0;
-            for (int i = 0; i < pts.size(); i++) {
-                Pt p = pts.get(i);
-                if (Double.isNaN(p.v)) continue;
-                long next = i + 1 < pts.size() ? pts.get(i + 1).t : end;
-                double w = Math.max(1, next - p.t);
-                min = Math.min(min, p.v); max = Math.max(max, p.v);
-                sum += p.v * w; wsum += w;
-            }
-            stats.setText("Teraz: " + cur + "     min " + fmt(min) + " " + unit + "     średnio " + fmt(sum / wsum) + " " + unit
-                    + "     max " + fmt(max) + " " + unit);
+            stats.setText("Teraz: " + cur + "     min " + fmt(x.min) + " " + unit + "     średnio " + fmt(x.sum / x.wsum) + " " + unit
+                    + "     max " + fmt(x.max) + " " + unit);
         } else {
             // czas w stanie „włączone” + ostatnie zmiany
-            long onMs = 0;
-            for (int i = 0; i < pts.size(); i++) {
-                long next = i + 1 < pts.size() ? pts.get(i + 1).t : end;
-                if (Ui.isOn(pts.get(i).s)) onMs += next - pts.get(i).t;
-            }
-            stats.setText("Teraz: " + cur + "     włączone łącznie: " + UsageTracker.fmt(onMs) + "     zmian: " + pts.size());
+            stats.setText("Teraz: " + cur + "     włączone łącznie: " + UsageTracker.fmt(x.onMs) + "     zmian: " + Math.max(0, x.nChanges - 1));
             SimpleDateFormat f = new SimpleDateFormat(hours > 24 ? "dd.MM HH:mm" : "HH:mm", Locale.getDefault());
             int shown = 0;
             for (int i = pts.size() - 1; i >= 0 && shown < 6; i--, shown++) {
@@ -185,22 +284,31 @@ public class HistoryActivity extends Activity {
         return f.format(new Date(ms));
     }
 
-    /** „2026-12-20T14:12:03.123+00:00” → ms. */
+    /** „2026-12-20T14:12:03.123+00:00” → ms. Ręcznie, bo SimpleDateFormat przy tysiącach punktów trwa sekundy. */
     static long parse(String s) {
         try {
-            SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
-            f.setTimeZone(TimeZone.getTimeZone("UTC"));
-            long t = f.parse(s.substring(0, 19)).getTime();
+            int y = num(s, 0, 4), mo = num(s, 5, 7), d = num(s, 8, 10);
+            long yy = mo <= 2 ? y - 1 : y, era = yy / 400, yoe = yy - era * 400;
+            long doy = (153L * (mo + (mo > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+            long days = era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468;
+            long t = ((days * 24 + num(s, 11, 13)) * 60 + num(s, 14, 16)) * 60_000 + num(s, 17, 19) * 1000L;
             int k = Math.max(s.lastIndexOf('+'), s.lastIndexOf('-'));
-            if (k > 18 && s.length() >= k + 6) {
-                int sign = s.charAt(k) == '-' ? -1 : 1;
-                int hh = Integer.parseInt(s.substring(k + 1, k + 3)), mm = Integer.parseInt(s.substring(k + 4, k + 6));
-                t -= sign * (hh * 3600_000L + mm * 60_000L);
-            }
+            if (k > 18 && s.length() >= k + 6)
+                t -= (s.charAt(k) == '-' ? -1 : 1) * (num(s, k + 1, k + 3) * 60L + num(s, k + 4, k + 6)) * 60_000;
             return t;
         } catch (Exception e) {
             return System.currentTimeMillis();
         }
+    }
+
+    private static int num(String s, int a, int b) {
+        int n = 0;
+        for (int i = a; i < b; i++) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9') throw new NumberFormatException(s);
+            n = n * 10 + c - '0';
+        }
+        return n;
     }
 
     private int dp(float v) { return Ui.dp(this, v); }

@@ -46,4 +46,4 @@ jobs:
       - run: |
           mkdir -p out; cd out; git init -q; git add -A
           git -c user.name=test -c user.email=noreply@anthropic.com commit -qm "wyniki API ${{ matrix.api }}" --allow-empty
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/test-wyniki-${{ matrix.api }}
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/test-nowe-${{ matrix.api }}

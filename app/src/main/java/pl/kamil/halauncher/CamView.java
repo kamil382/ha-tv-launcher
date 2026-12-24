@@ -103,8 +103,10 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
             mp.setSurface(surface);
             mp.setDataSource(getContext(), Uri.parse(url));
             mp.setVolume(0f, 0f);
+            mp.setOnVideoSizeChangedListener((p, vw, vh) -> { if (my == session) Ui.fitVideo(video, vw, vh); });
             mp.setOnPreparedListener(p -> {
                 if (my != session || !active) return;
+                Ui.fitVideo(video, p.getVideoWidth(), p.getVideoHeight());
                 prepared = true;
                 retries = 0;
                 lastFrame = System.currentTimeMillis();

@@ -42,6 +42,11 @@ public class HaClient {
     private final ConcurrentHashMap<Integer, ResultCallback> pending = new ConcurrentHashMap<>();
     private final java.util.Set<String> inFlight = java.util.Collections.newSetFromMap(new ConcurrentHashMap<>());
     private volatile boolean statesPosted;
+    /** Lista encji przyszła z HA – brak encji na liście znaczy, że HA jej nie zna. */
+    public volatile boolean statesLoaded;
+    private volatile boolean freshStates, authFailed;
+    private volatile long connectingSince;
+    private String lastUrl = "";
 
     public final ConcurrentHashMap<String, JSONObject> states = new ConcurrentHashMap<>();
     public volatile String status = "rozłączony";
@@ -82,9 +87,13 @@ public class HaClient {
         final int g = ++gen;
         if (ws != null) { ws.cancel(); ws = null; }
         connected = false;
-        states.clear();
-        fireStates();
+        authFailed = false;
+        failPending();
+        // krótka przerwa w sieci nie czyści kafelków – stare stany znikają dopiero po odebraniu nowych
+        if (!lastUrl.equals(cfg.url()) || !cfg.configured()) { states.clear(); statesLoaded = false; fireStates(); }
+        lastUrl = cfg.url();
         if (!cfg.configured()) { setStatus("brak konfiguracji", false); return; }
+        connectingSince = android.os.SystemClock.elapsedRealtime();
         String wsUrl = cfg.url().replaceFirst("^http", "ws") + "/api/websocket";
         setStatus("łączenie…", false);
         try {
@@ -96,7 +105,34 @@ public class HaClient {
     }
 
     public void ensureConnected() {
-        if (!connected && cfg.configured()) connect();
+        if (connected || authFailed || !cfg.configured()) return;
+        // nie przerywaj trwającego łączenia
+        if (connectingSince != 0 && android.os.SystemClock.elapsedRealtime() - connectingSince < 15_000) return;
+        connect();
+    }
+
+    /** Zerwane połączenie: kto czekał na odpowiedź (np. kamera), dostaje błąd zamiast czekać bez końca. */
+    private void failPending() {
+        for (Integer id : pending.keySet()) {
+            final ResultCallback cb = pending.remove(id);
+            if (cb != null) main.post(() -> cb.onResult(null, "brak połączenia z HA"));
+        }
+    }
+
+    /** Numer i wysyłka razem – HA wymaga rosnących numerów, a wysyłają różne wątki. */
+    private synchronized int send(WebSocket w, JSONObject msg, ResultCallback cb) throws JSONException {
+        final int id = ids.getAndIncrement();
+        msg.put("id", id);
+        if (cb != null) {
+            pending.put(id, cb);
+            main.postDelayed(() -> { ResultCallback c = pending.remove(id); if (c != null) c.onResult(null, "HA nie odpowiada"); }, 20_000);
+        }
+        w.send(msg.toString());
+        return id;
+    }
+
+    private void toast(final String s) {
+        main.post(() -> android.widget.Toast.makeText(App.I, s, android.widget.Toast.LENGTH_LONG).show());
     }
 
     private void scheduleReconnect(final int g, long delay) {
@@ -115,6 +151,9 @@ public class HaClient {
         @Override public void onFailure(WebSocket w, Throwable t, Response r) {
             if (g != gen) return;
             connected = false;
+            connectingSince = 0;
+            failPending();
+            if (authFailed) return; // zły token: bez ponawiania co kilka sekund
             setStatus("brak połączenia, ponawiam…", false);
             scheduleReconnect(g, backoff);
             backoff = Math.min(backoff * 2, 30000);
@@ -140,15 +179,18 @@ public class HaClient {
                 break;
             case "auth_invalid":
                 connected = false;
-                setStatus("nieprawidłowy token", false);
-                scheduleReconnect(gen, 60000);
+                authFailed = true;
+                setStatus("nieprawidłowy token – wklej nowy na stronie konfiguracji", false);
+                scheduleReconnect(gen, 15 * 60_000);
                 break;
             case "event": {
                 int id = m.optInt("id");
                 JSONObject ev = m.optJSONObject("event");
                 if (ev == null) break;
                 if (id == subEntitiesId) {
+                    if (freshStates) { states.clear(); freshStates = false; }
                     applyCompressed(ev);
+                    statesLoaded = true;
                     fireStates();
                 } else if (id == subCmdId) {
                     JSONObject d = ev.optJSONObject("data");
@@ -184,7 +226,7 @@ public class HaClient {
                 }
                 if (!m.optBoolean("success", true)) {
                     JSONObject err = m.optJSONObject("error");
-                    if (err != null) setStatus("błąd HA: " + err.optString("message"), true);
+                    if (err != null) toast("Home Assistant: " + err.optString("message"));
                 }
                 break;
             }
@@ -194,18 +236,15 @@ public class HaClient {
     private void subscribe(WebSocket w) throws JSONException {
         List<String> ents = cfg.allEntities();
         if (!ents.isEmpty()) {
-            subEntitiesId = ids.getAndIncrement();
             JSONArray arr = new JSONArray();
             for (String e : ents) arr.put(e);
-            w.send(new JSONObject().put("id", subEntitiesId).put("type", "subscribe_entities")
-                    .put("entity_ids", arr).toString());
+            freshStates = true;
+            subEntitiesId = send(w, new JSONObject().put("type", "subscribe_entities").put("entity_ids", arr), null);
+        } else {
+            states.clear();
         }
-        subNotifyId = ids.getAndIncrement();
-        w.send(new JSONObject().put("id", subNotifyId).put("type", "subscribe_events")
-                .put("event_type", cfg.event()).toString());
-        subCmdId = ids.getAndIncrement();
-        w.send(new JSONObject().put("id", subCmdId).put("type", "subscribe_events")
-                .put("event_type", "tv_launcher_command").toString());
+        subNotifyId = send(w, new JSONObject().put("type", "subscribe_events").put("event_type", cfg.event()), null);
+        subCmdId = send(w, new JSONObject().put("type", "subscribe_events").put("event_type", "tv_launcher_command"), null);
     }
 
     /** Format "compressed state" z subscribe_entities: a = dodane, c = zmiany (+/-), r = usunięte. */
@@ -273,15 +312,14 @@ public class HaClient {
             default:
                 d = "homeassistant"; s = "toggle";
         }
+        WebSocket w = ws;
+        if (w == null || !connected) { toast("Brak połączenia z Home Assistant"); ensureConnected(); return; }
         try {
-            JSONObject msg = new JSONObject()
-                    .put("id", ids.getAndIncrement())
+            send(w, new JSONObject()
                     .put("type", "call_service")
                     .put("domain", d)
                     .put("service", s)
-                    .put("target", new JSONObject().put("entity_id", entityId));
-            WebSocket w = ws;
-            if (w != null && connected) w.send(msg.toString());
+                    .put("target", new JSONObject().put("entity_id", entityId)), null);
         } catch (JSONException ignored) { }
     }
 
@@ -290,9 +328,20 @@ public class HaClient {
         WebSocket w = ws;
         if (w == null || !connected) { cb.onResult(null, "brak połączenia z HA"); return; }
         try {
-            int id = ids.getAndIncrement();
-            pending.put(id, cb);
-            w.send(new JSONObject().put("id", id).put("type", "camera/stream").put("entity_id", entityId).toString());
+            send(w, new JSONObject().put("type", "camera/stream").put("entity_id", entityId), cb);
+        } catch (JSONException e) {
+            cb.onResult(null, e.getMessage());
+        }
+    }
+
+    /** Statystyki godzinowe z HA (dla długich okresów – lekkie nawet przy czujniku zmieniającym się co sekundę). */
+    public void requestStatistics(String entityId, String startIso, ResultCallback cb) {
+        WebSocket w = ws;
+        if (w == null || !connected) { cb.onResult(null, "brak połączenia z HA"); return; }
+        try {
+            send(w, new JSONObject().put("type", "recorder/statistics_during_period").put("start_time", startIso)
+                    .put("period", "hour").put("statistic_ids", new JSONArray().put(entityId))
+                    .put("types", new JSONArray().put("mean").put("min").put("max")), cb);
         } catch (JSONException e) {
             cb.onResult(null, e.getMessage());
         }
@@ -349,8 +398,8 @@ public class HaClient {
         } catch (Exception ignored) { }
     }
 
-    /** Historia encji z HA (REST /api/history/period). Synchronicznie – tylko z wątku tła. */
-    public JSONArray fetchHistory(String entityId, String startIso, String endIso) {
+    /** Historia encji z HA (REST /api/history/period) jako strumień – czytać na bieżąco i zamknąć. Tylko z wątku tła. */
+    public Response openHistory(String entityId, String startIso, String endIso) {
         if (!cfg.configured()) return null;
         try {
             String url = cfg.url() + "/api/history/period/" + java.net.URLEncoder.encode(startIso, "UTF-8")
@@ -358,13 +407,11 @@ public class HaClient {
                     + java.net.URLEncoder.encode(endIso, "UTF-8");
             Request req = new Request.Builder().url(url).header("Authorization", "Bearer " + cfg.token()).build();
             OkHttpClient slow = rest.newBuilder().readTimeout(40, TimeUnit.SECONDS).callTimeout(60, TimeUnit.SECONDS).build();
-            try (Response r = slow.newCall(req).execute()) {
-                if (!r.isSuccessful() || r.body() == null) return null;
-                return new JSONArray(r.body().string());
-            }
-        } catch (Exception e) {
-            return null;
-        }
+            Response r = slow.newCall(req).execute();
+            if (r.isSuccessful() && r.body() != null) return r;
+            r.close();
+        } catch (Exception ignored) { }
+        return null;
     }
 
     /** Synchronicznie – tylko z wątku tła (strona konfiguracji). */

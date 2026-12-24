@@ -33,6 +33,14 @@ public final class TvEntity {
     public static volatile String status = "wyłączone";
     private static Context ctx;
     private static final Handler H = new Handler(Looper.getMainLooper());
+    /** Odczyt stanu co 3 s w tle – zapytania do systemu nie przycinają pilota. */
+    private static final Handler W;
+    static {
+        android.os.HandlerThread t = new android.os.HandlerThread("tv-poll", android.os.Process.THREAD_PRIORITY_BACKGROUND);
+        t.start();
+        W = new Handler(t.getLooper());
+    }
+    private static final String HOME = "Ekran główny";
     private static final ExecutorService NET = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "tv-entity");
         t.setDaemon(true);
@@ -47,8 +55,9 @@ public final class TvEntity {
     private static boolean screenOn = true;
     private static int volume = -1;
     private static boolean muted;
-    private static long lastQuery, lastFull;
-    private static Map<String, String> labelToPkg = new LinkedHashMap<>();
+    private static long lastQuery, lastFull, lastUsage;
+    private static String usagePkg = "";
+    private static volatile Map<String, String> labelToPkg = new LinkedHashMap<>();
     /** Aplikacje, dla których w tym połączeniu MQTT wysłano już konfigurację encji czasu. */
     private static final java.util.Set<String> usageDiscovered = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
@@ -61,22 +70,28 @@ public final class TvEntity {
         ctx = c.getApplicationContext();
         if (running) return;
         running = true;
-        H.post(poll);
+        W.post(poll);
         restartMqtt();
     }
 
     public static void stop() {
         running = false;
-        H.removeCallbacks(poll);
-        MqttLite m = mqtt;
-        if (m != null) NET.execute(m::close);
+        W.removeCallbacks(poll);
+        closeMqtt();
+    }
+
+    private static String openBase = "";
+
+    private static void closeMqtt() {
+        final MqttLite m = mqtt;
+        final String topic = openBase + "/status";
+        mqtt = null;
+        if (m != null) NET.execute(() -> m.close(topic));
     }
 
     /** Po zmianie ustawień MQTT / nazwy urządzenia. */
     public static void restartMqtt() {
-        MqttLite m = mqtt;
-        mqtt = null;
-        if (m != null) NET.execute(m::close);
+        closeMqtt();
         if (mqttThread != null) mqttThread.interrupt();
         lastFull = 0;
         if (!App.I.cfg.mqttConfigured()) { status = "MQTT nie ustawiony – stany przez REST"; return; }
@@ -96,6 +111,7 @@ public final class TvEntity {
                 m.connect(c.mqttHost(), c.mqttPort(), node() + "_" + Integer.toHexString((int) (Math.random() * 0xFFFF)),
                         c.mqttUser(), c.mqttPass(), base() + "/status", "offline");
                 mqtt = m;
+                openBase = base();
                 backoff = 3000;
                 status = "połączono z " + c.mqttHost();
                 m.publish(base() + "/status", "online", true);
@@ -103,7 +119,8 @@ public final class TvEntity {
                 m.subscribe(base() + "/cmd");
                 lastFull = 0;
                 usageDiscovered.clear();
-                H.post(() -> { buildAppList(); publishDiscovery(); });
+                removeOldDevice(m);
+                W.post(() -> { buildAppList(); publishDiscovery(); });
                 // ping co 30 s w osobnym wątku
                 final MqttLite pm = m;
                 Thread pinger = new Thread(() -> {
@@ -116,7 +133,7 @@ public final class TvEntity {
                 status = "MQTT: " + (e.getMessage() != null ? e.getMessage() : e.toString());
             }
             if (mqtt == m) mqtt = null;
-            m.close();
+            m.abort();
             try { Thread.sleep(backoff); } catch (InterruptedException ie) { return; }
             backoff = Math.min(backoff * 2, 60_000);
         }
@@ -126,19 +143,50 @@ public final class TvEntity {
         final MqttLite m = mqtt;
         if (m == null) return;
         NET.execute(() -> {
-            try { m.publish(topic, payload, retain); } catch (Exception e) { m.close(); }
+            try { m.publish(topic, payload, retain); } catch (Exception e) { m.abort(); }
         });
     }
 
     // ================= discovery =================
 
+    /** Po zmianie nazwy urządzenia usuwa z HA encje założone pod starą nazwą (inaczej zostałby martwy „duch” telewizora). */
+    private static void removeOldDevice(MqttLite m) throws java.io.IOException {
+        Config c = App.I.cfg;
+        String now = c.deviceSlug(), old = c.mqttSlug();
+        if (!old.isEmpty() && !old.equals(now)) {
+            String node = "/ha_launcher_" + old + "/";
+            List<String> ids = new ArrayList<>();
+            for (String x : new String[]{"sensor/aplikacja", "binary_sensor/ekran", "select/uruchom", "number/glosnosc", "switch/wycisz",
+                    "button/home", "button/wstecz", "button/usypij", "button/kamery", "sensor/czas"}) ids.add(x);
+            JSONObject known = c.usageKnown();
+            java.util.Iterator<String> it = known.keys();
+            while (it.hasNext()) {
+                String pkg = it.next(), slug = usageSlug(pkg, known.optString(pkg, pkg));
+                ids.add("sensor/czas_" + slug);
+                m.publish("halauncher/" + old + "/usage/" + slug, "", true);
+                m.publish("halauncher/" + old + "/usage/" + slug + "/attr", "", true);
+            }
+            for (String x : ids) m.publish("homeassistant/" + x.replaceFirst("/", node) + "/config", "", true);
+            for (String x : new String[]{"app", "app_attr", "app_select", "screen", "volume", "mute", "usage", "status"})
+                m.publish("halauncher/" + old + "/" + x, "", true);
+        }
+        if (!now.equals(old)) c.setMqttSlug(now);
+    }
+
+    private static String usageSlug(String pkg, String label) {
+        String slug = Config.slug(label);
+        return slug.isEmpty() ? Config.slug(pkg) : slug;
+    }
+
     private static void buildAppList() {
-        labelToPkg = new LinkedHashMap<>();
+        Map<String, String> m = new LinkedHashMap<>();
+        m.put(HOME, ctx.getPackageName());
         for (AppList.Item it : AppList.load(ctx, false)) {
             String l = it.label;
-            if (labelToPkg.containsKey(l)) l = l + " (" + it.pkg + ")";
-            labelToPkg.put(l, it.pkg);
+            if (m.containsKey(l)) l = l + " (" + it.pkg + ")";
+            m.put(l, it.pkg);
         }
+        labelToPkg = m;
     }
 
     private static JSONObject device() throws Exception {
@@ -206,7 +254,7 @@ public final class TvEntity {
         @Override public void run() {
             if (!running) return;
             try { check(); } catch (Exception ignored) { }
-            H.postDelayed(this, 3000);
+            W.postDelayed(this, 3000);
         }
     };
 
@@ -252,7 +300,7 @@ public final class TvEntity {
     }
 
     private static String labelOf(String pkg) {
-        if (pkg.equals(ctx.getPackageName())) return "Ekran główny";
+        if (pkg.equals(ctx.getPackageName())) return HOME;
         try {
             android.content.pm.PackageManager pm = ctx.getPackageManager();
             return String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)));
@@ -271,11 +319,17 @@ public final class TvEntity {
             try {
                 pub(b + "/app_attr", new JSONObject().put("pakiet", curPkg).put("urzadzenie", App.I.cfg.deviceName()).toString(), true);
             } catch (Exception ignored) { }
-            if (labelToPkg.containsKey(curLabel)) pub(b + "/app_select", curLabel, true);
+            // lista wyboru pokazuje to, co jest na ekranie – inaczej nie dałoby się ponownie wybrać ostatniej aplikacji
+            pub(b + "/app_select", labelToPkg.containsKey(curLabel) ? curLabel : "None", true);
             pub(b + "/screen", scr ? "ON" : "OFF", true);
             if (volume >= 0) pub(b + "/volume", String.valueOf(volume), true);
             pub(b + "/mute", muted ? "ON" : "OFF", true);
-            NET.execute(TvEntity::publishUsage);
+            long now = System.currentTimeMillis();
+            if (now - lastUsage > 55_000 || !usagePkg.equals(curPkg) || usageDiscovered.isEmpty()) { // nie przy każdym kroku głośności
+                lastUsage = now;
+                usagePkg = curPkg;
+                NET.execute(TvEntity::publishUsage);
+            }
         } else if (App.I.cfg.configured()) {
             // bez MQTT: same stany przez REST
             try {
@@ -311,8 +365,7 @@ public final class TvEntity {
             while (it.hasNext()) {
                 String pkg = it.next();
                 String label = known.optString(pkg, pkg);
-                String slug = Config.slug(label);
-                if (slug.isEmpty()) slug = Config.slug(pkg);
+                String slug = usageSlug(pkg, label);
                 String topic = base() + "/usage/" + slug;
                 if (usageDiscovered.add(pkg)) {
                     JSONObject cfg = ent("Czas – " + label, "czas_" + slug, "mdi:timer-outline")
@@ -334,7 +387,7 @@ public final class TvEntity {
                         .put("pakiet", pkg).toString(), true);
             }
         } catch (Exception e) {
-            m.close();
+            m.abort();
         }
     }
 
@@ -386,7 +439,7 @@ public final class TvEntity {
         } catch (Exception e) {
             Toast.makeText(ctx, "Polecenie z HA nie powiodło się: " + e.getMessage(), Toast.LENGTH_SHORT).show();
         }
-        H.postDelayed(() -> { try { check(); publishAll(); } catch (Exception ignored) { } }, 1500);
+        W.postDelayed(() -> { try { check(); publishAll(); } catch (Exception ignored) { } }, 1500);
     }
 
     private static void openApp(String nameOrPkg) {

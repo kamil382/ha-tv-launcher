@@ -159,8 +159,10 @@ public final class PipManager {
             w.mp.setDataSource(w.view.getContext(), Uri.parse(url));
             w.mp.setVolume(0f, 0f);
             final int my = w.session;
+            w.mp.setOnVideoSizeChangedListener((p, vw, vh) -> { if (my == w.session) Ui.fitVideo(w.video, vw, vh); });
             w.mp.setOnPreparedListener(p -> {
                 if (my != w.session || w.closed) return;
+                Ui.fitVideo(w.video, p.getVideoWidth(), p.getVideoHeight());
                 w.prepared = true;
                 w.retries = 0;
                 w.lastFrame = System.currentTimeMillis();

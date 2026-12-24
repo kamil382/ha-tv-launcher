@@ -24,6 +24,9 @@ public class ConfigServer extends Thread {
     private final App app;
     private volatile ServerSocket ss;
     private volatile boolean running = true;
+    /** Kilka połączeń naraz – przeglądarki otwierają zapasowe połączenia, które nie mogą blokować strony. */
+    private final java.util.concurrent.ThreadPoolExecutor pool = new java.util.concurrent.ThreadPoolExecutor(
+            0, 8, 20, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.SynchronousQueue<>());
 
     public ConfigServer(App app) {
         super("ConfigServer");
@@ -34,6 +37,7 @@ public class ConfigServer extends Thread {
     public void shutdown() {
         running = false;
         try { if (ss != null) ss.close(); } catch (IOException ignored) { }
+        pool.shutdownNow();
     }
 
     @Override
@@ -44,14 +48,31 @@ public class ConfigServer extends Thread {
                 ss.setReuseAddress(true);
                 ss.bind(new InetSocketAddress(PORT));
                 while (running) {
-                    Socket s = ss.accept();
-                    try { handle(s); } catch (Exception ignored) { } finally { try { s.close(); } catch (IOException ignored) { } }
+                    final Socket s = ss.accept();
+                    try {
+                        pool.execute(() -> {
+                            try { handle(s); } catch (Throwable ignored) { } finally { close(s); }
+                        });
+                    } catch (java.util.concurrent.RejectedExecutionException e) {
+                        close(s);
+                    }
                 }
             } catch (IOException e) {
                 try { if (ss != null) ss.close(); } catch (IOException ignored) { }
                 if (running) try { Thread.sleep(5000); } catch (InterruptedException ie) { return; }
             }
         }
+    }
+
+    private static void close(Socket s) { try { s.close(); } catch (IOException ignored) { } }
+
+    /** Formularz wysłany z cudzej strony WWW (Origin inny niż adres telewizora) jest odrzucany. */
+    private static boolean sameSite(Map<String, String> head) {
+        String from = head.get("origin");
+        if (from == null) from = head.get("referer");
+        if (from == null) return true; // np. curl
+        String f = from.replaceFirst("^[a-zA-Z]+://", "").replaceFirst("/.*$", "");
+        return f.equalsIgnoreCase(head.get("host")) || f.equalsIgnoreCase(head.get("x-forwarded-host"));
     }
 
     private static String readLine(InputStream in) throws IOException {
@@ -72,11 +93,12 @@ public class ConfigServer extends Thread {
         String method = parts[0], path = parts[1];
         int len = 0;
         String line;
+        Map<String, String> head = new HashMap<>();
         while ((line = readLine(in)) != null && !line.isEmpty()) {
             int i = line.indexOf(':');
-            if (i > 0 && line.substring(0, i).trim().equalsIgnoreCase("content-length"))
-                len = Integer.parseInt(line.substring(i + 1).trim());
+            if (i > 0) head.put(line.substring(0, i).trim().toLowerCase(), line.substring(i + 1).trim());
         }
+        if (head.containsKey("content-length")) len = Math.max(0, Integer.parseInt(head.get("content-length")));
         byte[] body = new byte[Math.min(len, 200_000)];
         int off = 0;
         while (off < body.length) {
@@ -86,7 +108,9 @@ public class ConfigServer extends Thread {
         }
         OutputStream out = s.getOutputStream();
 
-        if ("POST".equals(method) && path.startsWith("/save")) {
+        if ("POST".equals(method) && !sameSite(head)) {
+            respond(out, "403 Forbidden", "Zapis z innej strony jest zablokowany.");
+        } else if ("POST".equals(method) && path.startsWith("/save")) {
             String bodyStr = new String(body, 0, off, StandardCharsets.UTF_8);
             Map<String, String> form = parseForm(bodyStr);
             if (form.containsKey("weather_city")) {
@@ -113,7 +137,7 @@ public class ConfigServer extends Thread {
             }
             if (form.containsKey("names_form")) {
                 for (String k : app.cfg.nameableKeys()) {
-                    String v = form.get("n|" + k);
+                    String v = form.get("n|" + Integer.toHexString(k.hashCode()));
                     if (v != null) app.cfg.setCustomName(k, v);
                 }
             }
@@ -126,14 +150,15 @@ public class ConfigServer extends Thread {
             Map<String, String> v = new HashMap<>();
             for (String k : new String[]{Config.URL, Config.TOKEN, Config.TILES, Config.SENSORS, Config.CAMERAS, Config.EVENT, Config.GO2RTC, Config.DEVICE, Config.MQTT_HOST, Config.MQTT_PORT, Config.MQTT_USER, Config.MQTT_PASS, Config.INSTALL})
                 if (form.containsKey(k)) v.put(k, form.get(k));
-            app.cfg.save(v);
+            if (v.containsKey(Config.CAMERAS)) v.put(Config.CAMERAS, CamSrc.unmask(v.get(Config.CAMERAS), app.cfg.raw(Config.CAMERAS)));
+            boolean askToken = app.cfg.save(v);
             app.configChanged();
-            redirect(out, "/?saved=1");
+            redirect(out, askToken ? "/?saved=1&token=1" : "/?saved=1");
         } else if (path.startsWith("/test")) {
             app.ha.fireNotify("Test powiadomienia", "Tak będą wyglądać powiadomienia z Home Assistant.", 8);
             redirect(out, "/?test=1");
         } else if (path.equals("/") || path.startsWith("/?")) {
-            respond(out, "200 OK", page(path.contains("saved=1")));
+            respond(out, "200 OK", page(path.contains("saved=1"), path.contains("token=1")));
         } else {
             respond(out, "404 Not Found", "Nie znaleziono");
         }
@@ -182,7 +207,7 @@ public class ConfigServer extends Thread {
         return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 
-    private String page(boolean saved) {
+    private String page(boolean saved, boolean askToken) {
         Config c = app.cfg;
         StringBuilder h = new StringBuilder();
         h.append("<!doctype html><html lang=pl><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>")
@@ -215,6 +240,7 @@ public class ConfigServer extends Thread {
                 .append(esc(crash)).append("</pre></details>");
         h.append("<p class=s>Status połączenia: <b>").append(esc(app.ha.status)).append("</b></p>");
         if (saved) h.append("<p class=ok>Zapisano – launcher łączy się ponownie.</p>");
+        if (askToken) h.append("<p class=ok style='background:#5a3a14'>Adres Home Assistant się zmienił, dlatego stary token został usunięty. Wklej token dla nowego adresu.</p>");
         h.append("<form method=post action=/save>")
          .append("<label>Adres Home Assistant</label><input name=url value=\"").append(esc(c.url())).append("\">")
          .append("<label>Long-lived access token</label><input name=token type=password placeholder=\"")
@@ -225,7 +251,8 @@ public class ConfigServer extends Thread {
          .append("<label>Kamery – jedna na linię, opcjonalnie <code>Nazwa | źródło</code></label>")
          .append("<p class=s>Źródła: <code>camera.brama</code> (encja HA, na żywo przez HA) · <code>go2rtc:brama</code> (strumień z go2rtc / WebRTC Camera) · ")
          .append("<code>Podjazd | rtsp://user:hasło@192.168.100.50:554/stream1</code> (RTSP – przez go2rtc, a bez go2rtc bezpośrednio)</p>")
-         .append("<textarea id=cameras name=cameras>").append(esc(c.raw(Config.CAMERAS))).append("</textarea>")
+         .append("<textarea id=cameras name=cameras>").append(esc(CamSrc.mask(c.raw(Config.CAMERAS)))).append("</textarea>")
+         .append("<p class=s>Zapisane hasła są pokazane jako \u2022\u2022\u2022 – zostaw je tak, a się nie zmienią.</p>")
          .append("<label>Adres go2rtc (WebRTC Camera / go2rtc, port 1984) – zostaw puste, jeśli nie używasz</label><input name=go2rtc value=\"").append(esc(c.go2rtc())).append("\">")
          .append("<label>Nazwa urządzenia (czujnik w HA: sensor.ha_launcher_").append(esc(c.deviceSlug())).append("_czas_korzystania)</label><input name=device_name value=\"").append(esc(c.raw(Config.DEVICE))).append("\" placeholder=\"").append(esc(android.os.Build.MODEL)).append("\">")
          .append("<label>Telewizor jako urządzenie w HA (MQTT) – status: ").append(esc(TvEntity.status)).append("</label>")
@@ -277,9 +304,10 @@ public class ConfigServer extends Thread {
                 String def = k.contains("://") || k.startsWith("go2rtc:") ? null : app.ha.haName(k);
                 for (CamSrc cs : c.cameras()) if (cs.src.equals(k)) def = cs.defaultName();
                 String cur = c.customName(k);
-                h.append("<div class=e style='gap:12px'><span title=\"").append(esc(k)).append("\"><i class=s>")
-                 .append(esc(k.length() > 60 ? k.substring(0, 57) + "…" : k)).append("</i></span>")
-                 .append("<input style='flex:1' name=\"n|").append(esc(k)).append("\" value=\"").append(esc(cur == null ? "" : cur))
+                String shown = CamSrc.mask(k);
+                h.append("<div class=e style='gap:12px'><span title=\"").append(esc(shown)).append("\"><i class=s>")
+                 .append(esc(shown.length() > 60 ? shown.substring(0, 57) + "…" : shown)).append("</i></span>")
+                 .append("<input style='flex:1' name=\"n|").append(Integer.toHexString(k.hashCode())).append("\" value=\"").append(esc(cur == null ? "" : cur))
                  .append("\" placeholder=\"").append(esc(def == null ? "" : def)).append("\"></div>");
             }
             h.append("</div>");

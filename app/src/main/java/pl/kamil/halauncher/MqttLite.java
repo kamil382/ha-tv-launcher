@@ -85,8 +85,14 @@ public class MqttLite {
         }
     }
 
-    public void close() {
-        try { if (out != null) send(0xE0, new byte[0]); } catch (Exception ignored) { }
+    /** Celowe rozłączenie (broker nie wysyła wtedy „offline”, więc wysyłamy je sami). */
+    public void close(String statusTopic) {
+        try { if (out != null) { publish(statusTopic, "offline", true); send(0xE0, new byte[0]); } } catch (Exception ignored) { }
+        abort();
+    }
+
+    /** Zerwanie po błędzie – bez pożegnania, dzięki czemu broker sam ogłosi „offline”. */
+    public void abort() {
         try { socket.close(); } catch (Exception ignored) { }
     }
 

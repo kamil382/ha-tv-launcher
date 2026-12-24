@@ -38,6 +38,7 @@ public class HomeWatcher extends AccessibilityService {
         // znane launchery TV, na wypadek gdyby nie były widoczne w zapytaniu
         otherHomes.add("com.google.android.tvlauncher");
         otherHomes.add("com.google.android.apps.tvlauncher");
+        otherHomes.add("com.google.android.apps.tv.launcherx");
         otherHomes.add("com.oranth.tvlauncher");
         otherHomes.add("com.mitv.tvhome");
         otherHomes.add("com.amazon.tv.launcher");

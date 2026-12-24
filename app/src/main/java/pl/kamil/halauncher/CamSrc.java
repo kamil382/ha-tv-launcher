@@ -54,6 +54,31 @@ public class CamSrc {
         return out;
     }
 
+    private static final String MASK = "\u2022\u2022\u2022";
+    private static final java.util.regex.Pattern CRED = java.util.regex.Pattern.compile("(://[^:/@\\s|]*):(\\S+)@([^/:@\\s]+)");
+
+    /** Ukrywa hasło w adresie: rtsp://admin:•••@192.168.1.5/… */
+    public static String mask(String s) {
+        return s == null ? "" : CRED.matcher(s).replaceAll("$1:" + MASK + "@$3");
+    }
+
+    /** Wstawia z powrotem zapisane hasła tam, gdzie w formularzu zostało „•••” (ten sam użytkownik i ta sama kamera). */
+    public static String unmask(String edited, String saved) {
+        if (edited == null || !edited.contains(MASK)) return edited;
+        java.util.Map<String, String> known = new java.util.HashMap<>();
+        java.util.regex.Matcher m = CRED.matcher(saved);
+        while (m.find()) known.put(m.group(1) + "@" + m.group(3), m.group(2));
+        StringBuffer out = new StringBuffer();
+        m = CRED.matcher(edited);
+        while (m.find()) {
+            String pass = known.get(m.group(1) + "@" + m.group(3));
+            boolean put = MASK.equals(m.group(2)) && pass != null;
+            m.appendReplacement(out, java.util.regex.Matcher.quoteReplacement(put ? m.group(1) + ":" + pass + "@" + m.group(3) : m.group()));
+        }
+        m.appendTail(out);
+        return out.toString();
+    }
+
     private String go2rtcSrc() { return type == GO2RTC ? src.substring(7) : src; }
 
     private static String enc(String s) {

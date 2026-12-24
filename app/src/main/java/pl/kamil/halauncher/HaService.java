@@ -79,6 +79,8 @@ public class HaService extends Service implements HaClient.Listener {
         if (!App.uiVisible) showOverlay(this, title, message, seconds);
     }
 
+    private static final java.util.List<View> SHOWN = new java.util.ArrayList<>();
+
     public static void showOverlay(Context c, String title, String msg, int sec) {
         if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(c)) {
             Toast.makeText(c, title + (msg.isEmpty() ? "" : ": " + msg), Toast.LENGTH_LONG).show();
@@ -96,14 +98,18 @@ public class HaService extends Service implements HaClient.Listener {
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.END;
         lp.x = Ui.dp(c, 32);
-        lp.y = Ui.dp(c, 32);
+        int y = Ui.dp(c, 32);
+        for (View o : SHOWN) y += o.getHeight() + Ui.dp(c, 10); // kolejne pod poprzednim, nie na nim
+        lp.y = y;
         try {
             wm.addView(v, lp);
         } catch (Exception e) {
             Toast.makeText(c, title + ": " + msg, Toast.LENGTH_LONG).show();
             return;
         }
+        SHOWN.add(v);
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            SHOWN.remove(v);
             try { wm.removeView(v); } catch (Exception ignored) { }
         }, sec * 1000L);
     }

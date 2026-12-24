@@ -48,7 +48,8 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     private final Handler h = new Handler(Looper.getMainLooper());
     private HaClient ha;
 
-    private TextView clock, date, status, hint, weather;
+    private TextView clock, date, status, hint, weather, foot;
+    private ScrollView scroll;
     private long weatherAt;
     private int weatherVersionShown = -1;
     private LinearLayout sensorsRow, tilesRow, camsRow, notifyBox;
@@ -61,13 +62,13 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
 
     private final Map<String, Tile> tiles = new HashMap<>();
     private final Map<String, Chip> sensors = new HashMap<>();
-    private static class Chip { ImageView icon; TextView name, value; GradientDrawable bg; }
+    private static class Chip { ImageView icon; TextView name, value; GradientDrawable bg; String shown; }
     private final Map<CamSrc, ImageView> cams = new HashMap<>();
     private final Map<CamSrc, TextView> camLabels = new HashMap<>();
     private final RtspGrabber grabber = new RtspGrabber();
     private int appsVersionShown = -1;
 
-    private static class Tile { GradientDrawable bg, barFill; TextView name, state; ImageView icon; View bar, barTrack; }
+    private static class Tile { GradientDrawable bg; TextView name, state; ImageView icon; String shown; }
 
     private final Runnable clockTick = new Runnable() {
         @Override public void run() {
@@ -76,7 +77,8 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             date.setText(new SimpleDateFormat("EEEE, d MMMM", new Locale("pl", "PL")).format(d));
             if (System.currentTimeMillis() - weatherAt > 15 * 60_000 || weatherVersionShown != Config.weatherVersion)
                 refreshWeather();
-            h.postDelayed(this, 10_000);
+            // równo z pełną minutą, a między nimi co 10 s
+            h.postDelayed(this, Math.min(10_000, 60_000 - System.currentTimeMillis() % 60_000 + 20));
         }
     };
 
@@ -127,6 +129,16 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         super.onDestroy();
     }
 
+    /** Home, gdy launcher już jest na ekranie → wróć na górę. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (!hasWindowFocus() || !intent.hasCategory(Intent.CATEGORY_HOME)) return;
+        scroll.smoothScrollTo(0, 0);
+        ArrayList<View> f = mainCol.getFocusables(View.FOCUS_DOWN);
+        if (!f.isEmpty()) f.get(0).requestFocus();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -136,6 +148,8 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         ha.ensureConnected();
         onStatus(ha.status, ha.connected);
         onStates();
+        h.removeCallbacks(clockTick);
+        h.removeCallbacks(camTick);
         h.post(clockTick);
         h.post(camTick);
         grabber.start();
@@ -171,6 +185,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         root.setBackgroundColor(BG);
 
         ScrollView sv = new ScrollView(this);
+        scroll = sv;
         sv.setFillViewport(true);
         sv.setVerticalScrollBarEnabled(false);
         LinearLayout col = new LinearLayout(this);
@@ -232,7 +247,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         hintAnchor = hint;
         applySectionOrder();
 
-        TextView foot = Ui.text(this, "Konfiguracja: http://" + Ui.localIp() + ":" + ConfigServer.PORT, 13, 0xFF56626E, false);
+        foot = Ui.text(this, "", 13, 0xFF56626E, false);
         foot.setPadding(0, dp(24), 0, 0);
         col.addView(foot);
 
@@ -478,6 +493,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     private void updateHint() {
         Config c = App.I.cfg;
         String url = "http://" + Ui.localIp() + ":" + ConfigServer.PORT;
+        foot.setText("Konfiguracja: " + url); // tuż po starcie TV sieci jeszcze nie ma – adres uzupełnia się później
         if (!c.configured())
             hint.setText("Połącz z Home Assistant: otwórz " + url + " na telefonie lub komputerze i wklej token.");
         else if (c.allEntities().isEmpty() && c.cameras().isEmpty())
@@ -488,7 +504,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     }
 
     @Override
-    public void onConfigChanged() { rebuildHa(); loadApps(); }
+    public void onConfigChanged() { listsShown = Config.listsVersion; rebuildHa(); loadApps(); }
 
     @Override
     public void onStates() {
@@ -497,9 +513,14 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             Tile t = e.getValue();
             String s = ha.state(id);
             JSONObject a = ha.attrs(id);
-            t.name.setText(ha.name(id));
-            t.state.setText(Ui.stateText(id, s, a));
-            t.icon.setImageResource(TileIcon.resolve(id, s, a).res);
+            String name = ha.name(id), txt = s == null && ha.statesLoaded ? "Brak w HA" : Ui.stateText(id, s, a);
+            Icons.Icon ic = TileIcon.resolve(id, s, a);
+            String now = name + '\n' + txt + '\n' + s + '\n' + ic.name;
+            if (now.equals(t.shown)) continue; // bez zmian – nie przerysowuj
+            t.shown = now;
+            t.name.setText(name);
+            t.state.setText(txt);
+            t.icon.setImageResource(ic.res);
             int fill, tint, stateColor;
             if ("unavailable".equals(s) || s == null) { fill = 0xFF262C32; tint = 0xFF5C6670; stateColor = 0xFF6A7480; }
             else if (Ui.isOn(s)) { fill = 0xFFFFC14D; tint = 0xFF2B2100; stateColor = 0xFFFFC14D; }
@@ -513,13 +534,21 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             Chip ch = e.getValue();
             String st = ha.state(id);
             JSONObject a = ha.attrs(id);
-            ch.name.setText(ha.name(id));
-            ch.value.setText(Ui.valueSpan(Ui.stateText(id, st, a)));
-            ch.icon.setImageResource(TileIcon.resolve(id, st, a).res);
-            ch.icon.setColorFilter(Ui.sensorColor(id, st, a));
+            String name = ha.name(id), txt = st == null && ha.statesLoaded ? "Brak w HA" : Ui.stateText(id, st, a);
+            Icons.Icon ic = TileIcon.resolve(id, st, a);
+            int color = Ui.sensorColor(id, st, a);
+            String now = name + '\n' + txt + '\n' + ic.name + '\n' + color;
+            if (now.equals(ch.shown)) continue;
+            ch.shown = now;
+            ch.name.setText(name);
+            ch.value.setText(Ui.valueSpan(txt));
+            ch.icon.setImageResource(ic.res);
+            ch.icon.setColorFilter(color);
         }
-        for (Map.Entry<CamSrc, TextView> e : camLabels.entrySet())
-            e.getValue().setText(e.getKey().displayName());
+        for (Map.Entry<CamSrc, TextView> e : camLabels.entrySet()) {
+            String n = e.getKey().displayName();
+            if (!n.contentEquals(e.getValue().getText())) e.getValue().setText(n);
+        }
     }
 
     @Override
@@ -527,6 +556,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         status.setText("● HA: " + s);
         status.setTextColor(ok ? 0xFF5BD18B : 0xFFE0A050);
         updateHint();
+        if (ok && Weather.last == null) refreshWeather(); // po starcie TV pogoda od razu, gdy tylko jest sieć
     }
 
     @Override
@@ -554,6 +584,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
 
     private void showApps(List<AppList.Item> list) {
         boolean hadFocus = appsGrid.hasFocus();
+        int focusAt = hadFocus ? Math.max(0, appsGrid.indexOfChild(appsGrid.getFocusedChild())) : 0;
         appsGrid.removeAllViews();
         Set<String> seen = new HashSet<>();
         for (final AppList.Item it : list) {
@@ -600,7 +631,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             appsGrid.addView(f, lp);
         }
         appsGrid.addView(settingsTile(), gridLp());
-        if (hadFocus && appsGrid.getChildCount() > 0) appsGrid.getChildAt(0).requestFocus();
+        if (hadFocus) appsGrid.getChildAt(Math.min(focusAt, appsGrid.getChildCount() - 1)).requestFocus();
         else if (getCurrentFocus() == null) {
             View first = tilesRow.getChildCount() > 0 ? tilesRow.getChildAt(0)
                     : appsGrid.getChildCount() > 0 ? appsGrid.getChildAt(0) : null;
