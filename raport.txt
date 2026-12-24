@@ -17,3 +17,8 @@ Success
 21:19:55   czasy: film_testowy=83 s  
 21:19:58   encje po: czas_film_testowy/config 
 21:19:58   usuniete z REST:  1 DELETE binary_sensor.ha_launcher_sdk_google_atv_x86_ekran 1 DELETE binary_sensor.ha_launcher_tv_test_ekran 1 DELETE sensor.ha_launcher_sdk_google_atv_x86_aplikacja 1 DELETE sensor.ha_launcher_sdk_google_atv_x86_czas_korzystania 1 DELETE sensor.ha_launcher_sdk_google_atv_x86_film_testowy 1 DELETE sensor.ha_launcher_tv_test_aplikacja 
+21:19:59 --- C. aplikacja 30 s, wygaszacz 60 s, aplikacja 15 s
+21:21:00   wygaszacz: jest
+21:21:06   mWakefulness=Dreaming, aplikacja=Wygaszacz ekranu, ekran=ON, wybor=None
+21:22:02   po przycisku: mWakefulness=Awake, aplikacja=Film testowy
+21:22:20   przybylo 79 s, powinno 76 s  OK
