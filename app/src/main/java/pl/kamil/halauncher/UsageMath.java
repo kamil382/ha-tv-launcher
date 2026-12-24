@@ -28,55 +28,53 @@ final class UsageMath {
         Map<String, Long> m = new HashMap<>();
         String top = null, cls = null;
         long since = 0, last = 0;
-        boolean awake = true;
+        boolean on = true; // ekran włączony i bez wygaszacza
         for (int i = 0; i < evs.size(); i++) {
             Ev e = evs.get(i);
             if (e.at >= bootAt && last < bootAt) { // przejście przez ostatni start urządzenia
-                if (awake) add(m, top, since, last, from, to);
+                if (on) add(m, top, since, last, from, to);
                 top = null;
-                awake = true;
+                on = true;
             }
             switch (e.type) {
                 case FOREGROUND:
-                    if (awake) add(m, top, since, e.at, from, to);
-                    if (DREAM.equals(e.cls)) { top = null; awake = false; break; }
-                    top = e.pkg;
+                    if (on) add(m, top, since, e.at, from, to);
+                    top = DREAM.equals(e.cls) ? null : e.pkg;
                     cls = e.cls;
                     since = e.at;
-                    awake = true; // okno aplikacji pojawia się tylko na włączonym ekranie
                     break;
                 case BACKGROUND:
                     // inne okno tej samej aplikacji mogło już przejąć ekran
                     if (top == null || !top.equals(e.pkg) || (cls != null && e.cls != null && !cls.equals(e.cls))) break;
-                    if (awake) add(m, top, since, e.at, from, to);
+                    if (on) add(m, top, since, e.at, from, to);
                     top = null;
                     break;
                 case SCREEN_OFF: // także początek wygaszacza
-                    if (awake) add(m, top, since, e.at, from, to);
-                    awake = false;
+                    if (on) add(m, top, since, e.at, from, to);
+                    on = false;
                     break;
                 case SCREEN_ON:
-                    if (!awake) { awake = true; since = e.at; }
+                    if (!on) { on = true; since = e.at; }
                     break;
                 case SHUTDOWN: {
                     // po zaniku prądu Android dopisuje to zdarzenie dopiero przy starcie – wtedy godzina jest zmyślona
                     boolean late = i + 1 < evs.size() && evs.get(i + 1).type == STARTUP && evs.get(i + 1).at - e.at < 3000;
-                    if (awake) add(m, top, since, late ? last : e.at, from, to);
+                    if (on) add(m, top, since, late ? last : e.at, from, to);
                     top = null;
-                    awake = true;
+                    on = true;
                     break;
                 }
                 case STARTUP:
-                    if (awake) add(m, top, since, last, from, to);
+                    if (on) add(m, top, since, last, from, to);
                     top = null;
-                    awake = true;
+                    on = true;
                     break;
                 default:
                     continue;
             }
             last = Math.max(last, e.at);
         }
-        if (awake) add(m, top, since, last < bootAt ? last : to, from, to);
+        if (on) add(m, top, since, last < bootAt ? last : to, from, to);
         return m;
     }
 

@@ -72,7 +72,8 @@ public class MqttLite {
 
     public void ping() throws IOException { send(0xC0, new byte[0]); }
 
-    public long silentMs() { return (System.nanoTime() - heard) / 1_000_000; }
+    /** Czy broker odezwał się od podanej chwili (System.nanoTime). */
+    public boolean heardSince(long nano) { return heard - nano >= 0; }
 
     /** Blokuje do rozłączenia; wiadomości PUBLISH przekazuje do handlera. */
     public void loop(Handler handler) throws IOException {

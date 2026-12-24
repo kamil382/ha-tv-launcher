@@ -56,8 +56,8 @@ public final class TvEntity {
     // ostatnio wysłane stany
     private static String curPkg = "", curLabel = "";
     private static boolean screenOn = true, saver;
-    /** false = wygaszacz albo uśpienie. Podczas wygaszacza isInteractive() nadal zwraca true, więc trzeba to śledzić osobno. */
-    private static boolean awake = true;
+    /** awake = false: wygaszacz albo uśpienie (podczas wygaszacza isInteractive() nadal zwraca true); dream: okno wygaszacza (Android 12+). */
+    private static boolean awake = true, dream;
     private static int volume = -1;
     private static boolean muted;
     private static long lastQuery, lastFull, lastUsage;
@@ -103,7 +103,7 @@ public final class TvEntity {
         @Override public void onReceive(Context c, Intent i) {
             String a = String.valueOf(i.getAction());
             boolean up = a.equals(Intent.ACTION_SCREEN_ON) || a.equals(Intent.ACTION_DREAMING_STOPPED);
-            if (up) { awake = true; kick(500); }
+            if (up) { awake = true; dream = false; kick(500); }
             else if (a.equals(Intent.ACTION_DREAMING_STARTED)) awake = false;
             W.removeCallbacks(poll);
             W.post(poll);
@@ -142,8 +142,9 @@ public final class TvEntity {
             App.I.ha.wake();
             final MqttLite m = mqtt;
             if (m == null) { hurry(); return; }
+            final long asked = System.nanoTime();
             NET.execute(() -> { try { m.ping(); } catch (Exception e) { m.abort(); } });
-            W.postDelayed(() -> { if (mqtt == m && m.silentMs() > 7500) { hurry(); m.abort(); } }, 8000);
+            W.postDelayed(() -> { if (mqtt == m && !m.heardSince(asked)) { hurry(); m.abort(); } }, 8000);
         }
     };
 
@@ -214,7 +215,7 @@ public final class TvEntity {
                 pinger.start();
                 m.loop((topic, payload) -> H.post(() -> onMqtt(topic, payload)));
             } catch (Exception e) {
-                status = "MQTT: " + (e.getMessage() != null ? e.getMessage() : e.toString());
+                if (mqttThread == me) status = "MQTT: " + (e.getMessage() != null ? e.getMessage() : e.toString());
             }
             if (mqtt == m) { mqtt = null; mqttDownAt = SystemClock.elapsedRealtime(); }
             m.abort();
@@ -358,30 +359,29 @@ public final class TvEntity {
                 curLabel = labelOf(pkg);
                 changed = true;
             }
-            UsageTracker.tick(ctx, on && awake && !curPkg.isEmpty() ? curPkg : null);
+            UsageTracker.tick(ctx, on && awake && !dream && !curPkg.isEmpty() ? curPkg : null);
         }
-        if (saver != (on && !awake)) { saver = !saver; changed = true; }
+        if (saver != (on && (!awake || dream))) { saver = !saver; changed = true; }
         // głośność
         AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
         int vol = am.getStreamVolume(AudioManager.STREAM_MUSIC);
         boolean mute = Build.VERSION.SDK_INT >= 23 && am.isStreamMute(AudioManager.STREAM_MUSIC);
         if (vol != volume || mute != muted) { volume = vol; muted = mute; changed = true; }
 
-        long now = System.currentTimeMillis();
-        if (changed || now - lastFull > 60_000) publishAll();
+        if (changed || SystemClock.elapsedRealtime() - lastFull > 60_000) publishAll();
     }
 
     /** Nowe zdarzenia Androida: zwraca aplikację, która weszła na wierzch (albo null), i zapamiętuje, czy działa wygaszacz. */
     private static String readEvents() {
         long now = System.currentTimeMillis();
-        long from = lastQuery == 0 ? now - 6 * 3600_000L : Math.min(lastQuery, now) - 2000; // zegar mógł się cofnąć
+        // na początku 6 h wstecz; potem od ostatniego odczytu, także gdy zegar w międzyczasie się przestawił
+        long from = Math.max(now - 6 * 3600_000L, Math.min(lastQuery, now) - 2000);
         lastQuery = now;
         String found = null;
         for (UsageMath.Ev e : UsageTracker.events(ctx, from, now)) {
             if (e.type == UsageMath.FOREGROUND) {
-                boolean dream = UsageMath.DREAM.equals(e.cls);
+                dream = UsageMath.DREAM.equals(e.cls);
                 if (!dream) found = e.pkg;
-                if (Build.VERSION.SDK_INT >= 28) awake = !dream; // starsze nie mają zdarzeń ekranu – tam wystarcza POWER
             } else if (e.type == UsageMath.SCREEN_OFF) awake = false; // także początek wygaszacza
             else if (e.type == UsageMath.SCREEN_ON || e.type == UsageMath.STARTUP) awake = true;
         }
@@ -399,7 +399,7 @@ public final class TvEntity {
     }
 
     private static void publishAll() {
-        lastFull = System.currentTimeMillis();
+        lastFull = SystemClock.elapsedRealtime();
         final boolean scr = screenOn;
         final String label = !scr ? "wyłączony" : saver ? SAVER : curLabel.isEmpty() ? "nieznana" : curLabel;
         if (mqtt != null) {
@@ -413,7 +413,7 @@ public final class TvEntity {
             pub(b + "/screen", scr ? "ON" : "OFF", true);
             if (volume >= 0) pub(b + "/volume", String.valueOf(volume), true);
             pub(b + "/mute", muted ? "ON" : "OFF", true);
-            long now = System.currentTimeMillis();
+            long now = SystemClock.elapsedRealtime();
             if (now - lastUsage > 55_000 || !usagePkg.equals(curPkg) || usageDiscovered.isEmpty()) { // nie przy każdym kroku głośności
                 lastUsage = now;
                 usagePkg = curPkg;
