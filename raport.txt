@@ -45,3 +45,8 @@ Success
 21:33:16 --- 9. Wi-Fi i komorka wylaczone na 40 s
 21:34:41   powrot MQTT: brak, HA: brak (od 21:33:56)
 21:34:41   awarie=0 anr=0 (siec)
+21:34:42 --- 11. ponowny start urzadzenia: licznik ma zostac
+21:36:21   wystartowal po 1 probach
+21:37:11   po starcie: versionName=1.0.900 proces=2131 usluga=1 status=online aplikacja=Android TV Home ekran=ON
+21:37:11   powrot MQTT: 21:36:23, HA: 21:36:23 (od 21:35:59)
+21:37:19   przybylo 57 s, powinno 72 s  ZLE

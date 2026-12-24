@@ -19,3 +19,9 @@
 21:26:57 DELETE sensor.ha_launcher_tv_test_com_android_dreams_basic
 21:28:23 AUTH ok
 21:32:09 AUTH ok
+21:36:23 AUTH ok
+21:36:23 DELETE sensor.ha_launcher_tv_test_aplikacja
+21:36:23 DELETE binary_sensor.ha_launcher_tv_test_ekran
+21:36:43 POST sensor.ha_launcher_tv_test_czas_korzystania {"state":"4","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:television-play","friendly_name":"
+21:36:43 POST sensor.ha_launcher_tv_test_film_testowy {"state":"4","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:application-outline","friendly_nam
+21:36:43 DELETE sensor.ha_launcher_tv_test_com_android_dreams_basic
