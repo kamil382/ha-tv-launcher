@@ -1,0 +1,2 @@
+21:16:27 AUTH ok
+21:16:39 POST sensor.ha_launcher_tv_test_czas_korzystania {"state":"0","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:television-play","friendly_name":"
