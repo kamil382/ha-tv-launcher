@@ -11,3 +11,9 @@
 21:22:07 POST sensor.ha_launcher_tv_test_czas_korzystania {"state":"1","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:television-play","friendly_name":"
 21:22:07 POST sensor.ha_launcher_tv_test_film_testowy {"state":"1","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:application-outline","friendly_nam
 21:22:07 DELETE sensor.ha_launcher_tv_test_com_android_dreams_basic
+21:26:37 AUTH ok
+21:26:37 DELETE sensor.ha_launcher_tv_test_aplikacja
+21:26:37 DELETE binary_sensor.ha_launcher_tv_test_ekran
+21:26:57 POST sensor.ha_launcher_tv_test_czas_korzystania {"state":"3","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:television-play","friendly_name":"
+21:26:57 POST sensor.ha_launcher_tv_test_film_testowy {"state":"3","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:application-outline","friendly_nam
+21:26:57 DELETE sensor.ha_launcher_tv_test_com_android_dreams_basic
