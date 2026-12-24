@@ -29,3 +29,8 @@ Success
 21:23:30   w trakcie wygaszacza: versionName=1.0.900 proces=4986 usluga=1 status=online aplikacja=Film testowy ekran=ON
 21:24:02   po przycisku: versionName=1.0.900 proces=4986 usluga=1 status=online aplikacja=Film testowy ekran=ON
 21:24:17   przybylo 115 s, powinno 14 s  ZLE
+21:24:18 --- E. wygaszacz przechodzi w uspienie, potem pobudka
+21:25:09   wygaszacz: NIE WSTAL (mWakefulness=Awake)  mIsPowered=true mStayOn=false mDreamsEnabledSetting=true mDreamsActivateOnSleepSetting=true SCREEN_BRIGHT_WAKE_LOCK 'UndimDetectorWakeLock' ON_AFTER_RELEASE ACQ=-4m16s684ms (uid=1000 pid=448) mIsPowered=true 
+21:25:23   mWakefulness=Asleep, aplikacja=wyłączony, ekran=OFF
+21:26:01   mWakefulness=Awake, aplikacja=Film testowy, ekran=ON, na wierzchu pl.test.film/.Film
+21:26:16   przybylo 79 s, powinno 16 s  ZLE

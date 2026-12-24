@@ -221,3 +221,49 @@
 21:24:12 0 halauncher/tv_test/usage 3
 21:24:12 0 halauncher/tv_test/usage/film_testowy 0.063
 21:24:12 0 halauncher/tv_test/usage/film_testowy/attr {"minuty":3,"czytelnie":"3 min","aplikacja":"Film testowy","pakiet":"pl.test.film"}
+21:24:18 0 halauncher/tv_test/app/set pl.test.film
+21:24:18 0 halauncher/tv_test/app Film testowy
+21:24:18 0 halauncher/tv_test/app_attr {"pakiet":"pl.test.film","urzadzenie":"Tv test"}
+21:24:18 0 halauncher/tv_test/app_select Film testowy
+21:24:18 0 halauncher/tv_test/screen ON
+21:24:18 0 halauncher/tv_test/volume 3
+21:24:18 0 halauncher/tv_test/mute OFF
+21:24:18 0 halauncher/tv_test/usage 3
+21:24:18 0 halauncher/tv_test/usage/film_testowy 0.064
+21:24:18 0 halauncher/tv_test/usage/film_testowy/attr {"minuty":3,"czytelnie":"3 min","aplikacja":"Film testowy","pakiet":"pl.test.film"}
+21:24:20 0 halauncher/tv_test/app Film testowy
+21:24:20 0 halauncher/tv_test/app_attr {"pakiet":"pl.test.film","urzadzenie":"Tv test"}
+21:24:20 0 halauncher/tv_test/app_select Film testowy
+21:24:20 0 halauncher/tv_test/screen ON
+21:24:20 0 halauncher/tv_test/volume 3
+21:24:20 0 halauncher/tv_test/mute OFF
+21:25:17 0 halauncher/tv_test/app wyłączony
+21:25:17 0 halauncher/tv_test/app_attr {"pakiet":"pl.test.film","urzadzenie":"Tv test"}
+21:25:17 0 halauncher/tv_test/app_select Film testowy
+21:25:17 0 halauncher/tv_test/screen OFF
+21:25:17 0 halauncher/tv_test/volume 0
+21:25:17 0 halauncher/tv_test/mute ON
+21:25:17 0 halauncher/tv_test/usage 4
+21:25:17 0 halauncher/tv_test/usage/film_testowy 0.080
+21:25:17 0 halauncher/tv_test/usage/film_testowy/attr {"minuty":4,"czytelnie":"4 min","aplikacja":"Film testowy","pakiet":"pl.test.film"}
+21:25:53 0 halauncher/tv_test/app Film testowy
+21:25:53 0 halauncher/tv_test/app_attr {"pakiet":"pl.test.film","urzadzenie":"Tv test"}
+21:25:53 0 halauncher/tv_test/app_select Film testowy
+21:25:53 0 halauncher/tv_test/screen ON
+21:25:53 0 halauncher/tv_test/volume 0
+21:25:53 0 halauncher/tv_test/mute ON
+21:25:56 0 halauncher/tv_test/app Film testowy
+21:25:56 0 halauncher/tv_test/app_attr {"pakiet":"pl.test.film","urzadzenie":"Tv test"}
+21:25:56 0 halauncher/tv_test/app_select Film testowy
+21:25:56 0 halauncher/tv_test/screen ON
+21:25:56 0 halauncher/tv_test/volume 3
+21:25:56 0 halauncher/tv_test/mute OFF
+21:26:11 0 halauncher/tv_test/app Ekran główny
+21:26:11 0 halauncher/tv_test/app_attr {"pakiet":"pl.kamil.halauncher","urzadzenie":"Tv test"}
+21:26:11 0 halauncher/tv_test/app_select Ekran główny
+21:26:11 0 halauncher/tv_test/screen ON
+21:26:11 0 halauncher/tv_test/volume 3
+21:26:11 0 halauncher/tv_test/mute OFF
+21:26:11 0 halauncher/tv_test/usage 5
+21:26:11 0 halauncher/tv_test/usage/film_testowy 0.085
+21:26:11 0 halauncher/tv_test/usage/film_testowy/attr {"minuty":5,"czytelnie":"5 min","aplikacja":"Film testowy","pakiet":"pl.test.film"}
