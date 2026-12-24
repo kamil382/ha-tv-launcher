@@ -1,0 +1,13 @@
+21:16:07 === API 28
+restarting adbd as root
+21:16:13   uid=0
+Success
+21:16:23   zapis: 303
+21:16:33   stara wersja: versionName=1.0.43 proces=3827 usluga=1 status=online aplikacja=Ekran główny ekran=ON
+21:16:34   aplikacje: pl.test.film com.android.traceur com.lego.android.tvleanback pl.test.film pl.test.film2 com.google.android.youtube.tv com.android.vending
+21:16:41   wybrana: pl.test.film (pl.test.film/.Film)
+21:16:51 --- 1. stara wersja: aplikacja 45 s, wygaszacz 60 s, aplikacja 15 s
+21:17:37   wygaszacz: jest
+21:17:53   mWakefulness=Dreaming, aplikacja=Film testowy
+21:18:54   po przycisku: mWakefulness=Awake pl.test.film/.Film
+21:19:04   stara wersja: film_testowy=68 s   (czujnik: film_testowy; w tym tescie aplikacja naprawde 61 s)
