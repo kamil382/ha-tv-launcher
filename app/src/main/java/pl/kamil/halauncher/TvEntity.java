@@ -1,15 +1,18 @@
 package pl.kamil.halauncher;
 
-import android.app.usage.UsageEvents;
-import android.app.usage.UsageStatsManager;
-import android.content.ComponentName;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.media.AudioManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkRequest;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.widget.Toast;
 
 import org.json.JSONArray;
@@ -40,7 +43,7 @@ public final class TvEntity {
         t.start();
         W = new Handler(t.getLooper());
     }
-    private static final String HOME = "Ekran główny";
+    private static final String HOME = "Ekran główny", SAVER = "Wygaszacz ekranu";
     private static final ExecutorService NET = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "tv-entity");
         t.setDaemon(true);
@@ -48,11 +51,13 @@ public final class TvEntity {
     });
     private static volatile MqttLite mqtt;
     private static volatile boolean running;
-    private static Thread mqttThread;
+    private static volatile Thread mqttThread;
 
     // ostatnio wysłane stany
     private static String curPkg = "", curLabel = "";
-    private static boolean screenOn = true;
+    private static boolean screenOn = true, saver;
+    /** false = wygaszacz albo uśpienie. Podczas wygaszacza isInteractive() nadal zwraca true, więc trzeba to śledzić osobno. */
+    private static boolean awake = true;
     private static int volume = -1;
     private static boolean muted;
     private static long lastQuery, lastFull, lastUsage;
@@ -72,13 +77,75 @@ public final class TvEntity {
         running = true;
         W.post(poll);
         restartMqtt();
+        IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_SCREEN_OFF);
+        f.addAction(Intent.ACTION_DREAMING_STARTED);
+        f.addAction(Intent.ACTION_DREAMING_STOPPED);
+        ctx.registerReceiver(POWER, f, null, W);
+        try { net().registerNetworkCallback(new NetworkRequest.Builder().build(), NETWORK); } catch (Exception ignored) { }
     }
 
     public static void stop() {
+        if (!running) return;
         running = false;
         W.removeCallbacks(poll);
-        closeMqtt();
+        W.removeCallbacks(KICK);
+        try { ctx.unregisterReceiver(POWER); } catch (Exception ignored) { }
+        try { net().unregisterNetworkCallback(NETWORK); } catch (Exception ignored) { }
+        UsageTracker.flush(ctx);
+        stopMqtt();
     }
+
+    private static ConnectivityManager net() { return (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE); }
+
+    /** Ekran i wygaszacz: stan od razu trafia do HA, a po obudzeniu nie czekamy z połączeniem na kolejną próbę. */
+    private static final BroadcastReceiver POWER = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            String a = String.valueOf(i.getAction());
+            boolean up = a.equals(Intent.ACTION_SCREEN_ON) || a.equals(Intent.ACTION_DREAMING_STOPPED);
+            if (up) { awake = true; kick(500); }
+            else if (a.equals(Intent.ACTION_DREAMING_STARTED)) awake = false;
+            W.removeCallbacks(poll);
+            W.post(poll);
+        }
+    };
+
+    private static final ConnectivityManager.NetworkCallback NETWORK = new ConnectivityManager.NetworkCallback() {
+        @Override public void onAvailable(Network n) { kick(1000); }
+    };
+
+    // ================= powrót połączenia =================
+
+    private static final Object NAP = new Object();
+    private static boolean hurry;
+
+    /** Przerwa przed kolejną próbą połączenia; true = przerwana, bo wróciła sieć albo telewizor się obudził. */
+    private static boolean nap(long ms) throws InterruptedException {
+        synchronized (NAP) {
+            if (!hurry) NAP.wait(ms);
+            boolean h = hurry;
+            hurry = false;
+            return h;
+        }
+    }
+
+    private static void hurry() { synchronized (NAP) { hurry = true; NAP.notifyAll(); } }
+
+    private static void kick(long delay) {
+        W.removeCallbacks(KICK);
+        W.postDelayed(KICK, delay);
+    }
+
+    /** Połącz od razu; gdy połączenie niby jest, sprawdź, czy broker odpowiada (po uśpieniu bywa martwe). */
+    private static final Runnable KICK = new Runnable() {
+        @Override public void run() {
+            App.I.ha.wake();
+            final MqttLite m = mqtt;
+            if (m == null) { hurry(); return; }
+            NET.execute(() -> { try { m.ping(); } catch (Exception e) { m.abort(); } });
+            W.postDelayed(() -> { if (mqtt == m && m.silentMs() > 7500) { hurry(); m.abort(); } }, 8000);
+        }
+    };
 
     private static String openBase = "";
 
@@ -89,16 +156,28 @@ public final class TvEntity {
         if (m != null) NET.execute(() -> m.close(topic));
     }
 
+    private static void stopMqtt() {
+        Thread t = mqttThread;
+        mqttThread = null;
+        if (t != null) t.interrupt();
+        closeMqtt();
+    }
+
     /** Po zmianie ustawień MQTT / nazwy urządzenia. */
     public static void restartMqtt() {
-        closeMqtt();
-        if (mqttThread != null) mqttThread.interrupt();
+        stopMqtt();
         lastFull = 0;
+        mqttDownAt = SystemClock.elapsedRealtime();
         if (!App.I.cfg.mqttConfigured()) { status = "MQTT nie ustawiony – stany przez REST"; return; }
-        mqttThread = new Thread(TvEntity::mqttLoop, "mqtt");
-        mqttThread.setDaemon(true);
-        mqttThread.start();
+        Thread t = new Thread(TvEntity::mqttLoop, "mqtt");
+        t.setDaemon(true);
+        mqttThread = t;
+        t.start();
     }
+
+    /** Od kiedy nie ma MQTT i czy w HA mogą być stany zastępcze z REST (także po poprzednim uruchomieniu). */
+    private static volatile long mqttDownAt;
+    private static volatile boolean restStates = true;
 
     private static void mqttLoop() {
         long backoff = 3000;
@@ -108,8 +187,11 @@ public final class TvEntity {
             MqttLite m = new MqttLite();
             try {
                 status = "łączenie z " + c.mqttHost() + "…";
-                m.connect(c.mqttHost(), c.mqttPort(), node() + "_" + Integer.toHexString((int) (Math.random() * 0xFFFF)),
+                // stały identyfikator: broker najpierw zamyka zerwane wcześniej połączenie (i ogłasza „offline”), a dopiero
+                // potem przyjmuje nasze „online”; przy losowym „offline” przychodziło po „online” i encje zostawały niedostępne
+                m.connect(c.mqttHost(), c.mqttPort(), node() + "_" + c.installId(),
                         c.mqttUser(), c.mqttPass(), base() + "/status", "offline");
+                if (mqttThread != me) { m.abort(); return; }
                 mqtt = m;
                 openBase = base();
                 backoff = 3000;
@@ -117,14 +199,16 @@ public final class TvEntity {
                 m.publish(base() + "/status", "online", true);
                 m.subscribe(base() + "/+/set");
                 m.subscribe(base() + "/cmd");
+                m.subscribe(base() + "/status");
                 lastFull = 0;
                 usageDiscovered.clear();
                 removeOldDevice(m);
+                removeRestStates();
                 W.post(() -> { buildAppList(); publishDiscovery(); });
                 // ping co 30 s w osobnym wątku
                 final MqttLite pm = m;
                 Thread pinger = new Thread(() -> {
-                    try { while (mqtt == pm) { Thread.sleep(30_000); pm.ping(); } } catch (Exception ignored) { }
+                    try { while (mqtt == pm) { Thread.sleep(30_000); pm.ping(); } } catch (Exception e) { pm.abort(); }
                 }, "mqtt-ping");
                 pinger.setDaemon(true);
                 pinger.start();
@@ -132,10 +216,9 @@ public final class TvEntity {
             } catch (Exception e) {
                 status = "MQTT: " + (e.getMessage() != null ? e.getMessage() : e.toString());
             }
-            if (mqtt == m) mqtt = null;
+            if (mqtt == m) { mqtt = null; mqttDownAt = SystemClock.elapsedRealtime(); }
             m.abort();
-            try { Thread.sleep(backoff); } catch (InterruptedException ie) { return; }
-            backoff = Math.min(backoff * 2, 60_000);
+            try { backoff = nap(backoff) ? 3000 : Math.min(backoff * 2, 60_000); } catch (InterruptedException ie) { return; }
         }
     }
 
@@ -161,7 +244,7 @@ public final class TvEntity {
             JSONObject known = c.usageKnown();
             java.util.Iterator<String> it = known.keys();
             while (it.hasNext()) {
-                String pkg = it.next(), slug = usageSlug(pkg, known.optString(pkg, pkg));
+                String pkg = it.next(), slug = UsageTracker.slug(pkg, known.optString(pkg, pkg));
                 ids.add("sensor/czas_" + slug);
                 m.publish("halauncher/" + old + "/usage/" + slug, "", true);
                 m.publish("halauncher/" + old + "/usage/" + slug + "/attr", "", true);
@@ -173,9 +256,12 @@ public final class TvEntity {
         if (!now.equals(old)) c.setMqttSlug(now);
     }
 
-    private static String usageSlug(String pkg, String label) {
-        String slug = Config.slug(label);
-        return slug.isEmpty() ? Config.slug(pkg) : slug;
+    /** MQTT działa: stany zastępcze z REST już się nie zmieniają, więc w HA pokazywałyby nieprawdę. */
+    private static void removeRestStates() {
+        if (!restStates) return;
+        restStates = false;
+        App.I.ha.deleteState("sensor." + node() + "_aplikacja");
+        App.I.ha.deleteState("binary_sensor." + node() + "_ekran");
     }
 
     private static void buildAppList() {
@@ -264,13 +350,17 @@ public final class TvEntity {
         PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
         boolean on = pm.isInteractive();
         if (on != screenOn) { screenOn = on; changed = true; }
-        // aplikacja na wierzchu
-        String pkg = foregroundPackage();
-        if (pkg != null && !pkg.equals(curPkg)) {
-            curPkg = pkg;
-            curLabel = labelOf(pkg);
-            changed = true;
+        // aplikacja na wierzchu, wygaszacz i licznik czasu
+        if (UsageTracker.hasPermission(ctx)) {
+            String pkg = readEvents();
+            if (pkg != null && !pkg.equals(curPkg)) {
+                curPkg = pkg;
+                curLabel = labelOf(pkg);
+                changed = true;
+            }
+            UsageTracker.tick(ctx, on && awake && !curPkg.isEmpty() ? curPkg : null);
         }
+        if (saver != (on && !awake)) { saver = !saver; changed = true; }
         // głośność
         AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
         int vol = am.getStreamVolume(AudioManager.STREAM_MUSIC);
@@ -281,21 +371,20 @@ public final class TvEntity {
         if (changed || now - lastFull > 60_000) publishAll();
     }
 
-    private static String foregroundPackage() {
-        if (!UsageTracker.hasPermission(ctx)) return null;
+    /** Nowe zdarzenia Androida: zwraca aplikację, która weszła na wierzch (albo null), i zapamiętuje, czy działa wygaszacz. */
+    private static String readEvents() {
         long now = System.currentTimeMillis();
-        long from = lastQuery == 0 ? now - 6 * 3600_000L : lastQuery - 2000;
+        long from = lastQuery == 0 ? now - 6 * 3600_000L : Math.min(lastQuery, now) - 2000; // zegar mógł się cofnąć
         lastQuery = now;
         String found = null;
-        try {
-            UsageStatsManager usm = (UsageStatsManager) ctx.getSystemService(Context.USAGE_STATS_SERVICE);
-            UsageEvents ev = usm.queryEvents(from, now);
-            UsageEvents.Event e = new UsageEvents.Event();
-            while (ev.hasNextEvent()) {
-                ev.getNextEvent(e);
-                if (e.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND) found = e.getPackageName();
-            }
-        } catch (Exception ignored) { }
+        for (UsageMath.Ev e : UsageTracker.events(ctx, from, now)) {
+            if (e.type == UsageMath.FOREGROUND) {
+                boolean dream = UsageMath.DREAM.equals(e.cls);
+                if (!dream) found = e.pkg;
+                if (Build.VERSION.SDK_INT >= 28) awake = !dream; // starsze nie mają zdarzeń ekranu – tam wystarcza POWER
+            } else if (e.type == UsageMath.SCREEN_OFF) awake = false; // także początek wygaszacza
+            else if (e.type == UsageMath.SCREEN_ON || e.type == UsageMath.STARTUP) awake = true;
+        }
         return found;
     }
 
@@ -305,22 +394,22 @@ public final class TvEntity {
             android.content.pm.PackageManager pm = ctx.getPackageManager();
             return String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)));
         } catch (Exception e) {
-            return pkg;
+            return App.I.cfg.usageKnown().optString(pkg, pkg);
         }
     }
 
     private static void publishAll() {
         lastFull = System.currentTimeMillis();
-        final String label = curLabel.isEmpty() ? "nieznana" : curLabel;
         final boolean scr = screenOn;
+        final String label = !scr ? "wyłączony" : saver ? SAVER : curLabel.isEmpty() ? "nieznana" : curLabel;
         if (mqtt != null) {
             String b = base();
-            pub(b + "/app", scr ? label : "wyłączony", true);
+            pub(b + "/app", label, true);
             try {
                 pub(b + "/app_attr", new JSONObject().put("pakiet", curPkg).put("urzadzenie", App.I.cfg.deviceName()).toString(), true);
             } catch (Exception ignored) { }
             // lista wyboru pokazuje to, co jest na ekranie – inaczej nie dałoby się ponownie wybrać ostatniej aplikacji
-            pub(b + "/app_select", labelToPkg.containsKey(curLabel) ? curLabel : "None", true);
+            pub(b + "/app_select", !saver && labelToPkg.containsKey(curLabel) ? curLabel : "None", true);
             pub(b + "/screen", scr ? "ON" : "OFF", true);
             if (volume >= 0) pub(b + "/volume", String.valueOf(volume), true);
             pub(b + "/mute", muted ? "ON" : "OFF", true);
@@ -330,12 +419,14 @@ public final class TvEntity {
                 usagePkg = curPkg;
                 NET.execute(TvEntity::publishUsage);
             }
-        } else if (App.I.cfg.configured()) {
-            // bez MQTT: same stany przez REST
+        } else if (App.I.cfg.configured()
+                && (!App.I.cfg.mqttConfigured() || SystemClock.elapsedRealtime() - mqttDownAt > 120_000)) {
+            // bez MQTT (albo gdy broker nie działa dłużej): same stany przez REST
+            restStates = true;
             try {
                 String dev = App.I.cfg.deviceSlug();
                 App.I.ha.postState("sensor.ha_launcher_" + dev + "_aplikacja", new JSONObject()
-                        .put("state", scr ? label : "wyłączony")
+                        .put("state", label)
                         .put("attributes", new JSONObject().put("pakiet", curPkg).put("icon", "mdi:application")
                                 .put("friendly_name", App.I.cfg.tvTitle() + " – aplikacja")));
                 App.I.ha.postState("binary_sensor.ha_launcher_" + dev + "_ekran", new JSONObject()
@@ -353,22 +444,15 @@ public final class TvEntity {
     private static void publishUsage() {
         MqttLite m = mqtt;
         if (m == null) return;
-        Config c = App.I.cfg;
         List<UsageTracker.Entry> today = UsageTracker.today(ctx);
         try {
             m.publish(base() + "/usage", String.valueOf(UsageTracker.totalMs(today) / 60000), true);
-            JSONObject known = c.usageKnown();
-            Map<String, Long> now = new java.util.HashMap<>();
-            for (UsageTracker.Entry e : today) { now.put(e.pkg, e.ms); known.put(e.pkg, e.label); }
-            c.setUsageKnown(known);
-            java.util.Iterator<String> it = known.keys();
-            while (it.hasNext()) {
-                String pkg = it.next();
-                String label = known.optString(pkg, pkg);
-                String slug = usageSlug(pkg, label);
-                String topic = base() + "/usage/" + slug;
-                if (usageDiscovered.add(pkg)) {
-                    JSONObject cfg = ent("Czas – " + label, "czas_" + slug, "mdi:timer-outline")
+            Map<String, UsageTracker.Entry> all = UsageTracker.sensors(ctx, today);
+            for (Map.Entry<String, UsageTracker.Entry> x : all.entrySet()) {
+                String slug = x.getKey(), topic = base() + "/usage/" + slug;
+                UsageTracker.Entry e = x.getValue();
+                if (usageDiscovered.add(slug)) {
+                    JSONObject cfg = ent("Czas – " + e.label, "czas_" + slug, "mdi:timer-outline")
                             .put("state_topic", topic)
                             .put("json_attributes_topic", topic + "/attr")
                             .put("unit_of_measurement", "h")
@@ -377,14 +461,17 @@ public final class TvEntity {
                             .put("suggested_display_precision", 2);
                     m.publish("homeassistant/sensor/" + node() + "/czas_" + slug + "/config", cfg.toString(), true);
                 }
-                Long ms = now.get(pkg);
-                long v = ms == null ? 0 : ms;
-                m.publish(topic, String.format(java.util.Locale.US, "%.3f", v / 3600000.0), true);
+                m.publish(topic, String.format(java.util.Locale.US, "%.3f", e.ms / 3600000.0), true);
                 m.publish(topic + "/attr", new JSONObject()
-                        .put("minuty", v / 60000)
-                        .put("czytelnie", UsageTracker.fmt(v))
-                        .put("aplikacja", label)
-                        .put("pakiet", pkg).toString(), true);
+                        .put("minuty", e.ms / 60000)
+                        .put("czytelnie", UsageTracker.fmt(e.ms))
+                        .put("aplikacja", e.label)
+                        .put("pakiet", e.pkg).toString(), true);
+            }
+            for (String slug : UsageTracker.leftovers(all)) if (usageDiscovered.add("-" + slug)) {
+                m.publish("homeassistant/sensor/" + node() + "/czas_" + slug + "/config", "", true);
+                m.publish(base() + "/usage/" + slug, "", true);
+                m.publish(base() + "/usage/" + slug + "/attr", "", true);
             }
         } catch (Exception e) {
             m.abort();
@@ -399,6 +486,7 @@ public final class TvEntity {
         else if (topic.equals(b + "/volume/set")) command("volume", payload);
         else if (topic.equals(b + "/mute/set")) command("mute", payload);
         else if (topic.equals(b + "/cmd")) command(payload.trim(), null);
+        else if (topic.equals(b + "/status") && payload.equals("offline")) pub(topic, "online", true); // spóźnione „offline” starego połączenia
     }
 
     /** Wspólne dla MQTT i zdarzenia HA tv_launcher_command. */

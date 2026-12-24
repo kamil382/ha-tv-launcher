@@ -362,6 +362,7 @@ public class SettingsActivity extends Activity {
         }
         busy = true;
         updBtn.setText("Pobieranie…");
+        App.I.cfg.setUpdating();
         Updater.install(this, latest, new Updater.ProgressCallback() {
             @Override public void onProgress(int percent) { updStatus.setText("Pobieranie " + latest.tag + ": " + percent + "%"); }
             @Override public void onDone(String error) {

@@ -92,6 +92,8 @@ async def states(req):
     return web.json_response([{"entity_id": e, "state": s, "attributes": a} for e, (s, a) in S.items()])
 async def poststate(req):
     log("POST", req.match_info["e"], (await req.text())[:160]); return web.json_response({})
+async def delstate(req):
+    log("DELETE", req.match_info["e"]); return web.json_response({"message": "Entity removed."})
 async def config(req): return web.json_response({"latitude": 52.1, "longitude": 21.0, "location_name": "Dom"})
 async def cam(req):
     e = req.match_info["e"]
@@ -119,7 +121,7 @@ async def history(req):
     log("HISTORY", e, "%.1f dni" % days, n, "punktow"); return r
 app = web.Application()
 app.router.add_get("/api/websocket", ws); app.router.add_get("/api/states", states)
-app.router.add_post("/api/states/{e}", poststate); app.router.add_get("/api/config", config)
+app.router.add_post("/api/states/{e}", poststate); app.router.add_delete("/api/states/{e}", delstate); app.router.add_get("/api/config", config)
 app.router.add_get("/api/camera_proxy/{e}", cam); app.router.add_get("/api/history/period/{t}", history)
 app.router.add_post("/fire/{ev}", fire); app.router.add_post("/set/{e}", setstate); app.router.add_static("/hls", "/tmp/hls")
 web.run_app(app, port=int(sys.argv[1]) if len(sys.argv) > 1 else 8123, print=None)

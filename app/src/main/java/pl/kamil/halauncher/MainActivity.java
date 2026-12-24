@@ -234,12 +234,6 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         net.setPadding(dp(18), 0, 0, 0);
         header.addView(net);
         col.addView(header);
-        LinearLayout probki = new LinearLayout(this); // TYLKO TEST
-        for (int q : new int[]{100, 80, 60, 40, 20, 5, -1, -2, -3}) {
-            NetBadge.Net n = new NetBadge.Net(); n.kind = q == -2 ? NetBadge.CABLE : q == -3 ? NetBadge.NONE : NetBadge.WIFI; n.pct = Math.max(-1, q);
-            NetBadge b = new NetBadge(this); b.show(n); b.setPadding(0, 0, dp(24), 0); probki.addView(b);
-        }
-        col.addView(probki);
 
         sensorsRow = new LinearLayout(this);
         sensorsRow.setPadding(0, dp(10), 0, dp(4));

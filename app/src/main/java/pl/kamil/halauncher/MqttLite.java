@@ -16,11 +16,13 @@ public class MqttLite {
     private OutputStream out;
     private DataInputStream in;
     private int packetId = 1;
+    /** Kiedy broker odezwał się ostatnio. */
+    private volatile long heard = System.nanoTime();
 
     public void connect(String host, int port, String clientId, String user, String pass,
                         String willTopic, String willMsg) throws IOException {
         socket.connect(new InetSocketAddress(host, port), 10000);
-        socket.setSoTimeout(90_000);
+        socket.setSoTimeout(15_000);
         out = socket.getOutputStream();
         in = new DataInputStream(socket.getInputStream());
 
@@ -47,6 +49,8 @@ public class MqttLite {
         in.readFully(b);
         if ((h >> 4) != 2 || len < 2) throw new IOException("brak CONNACK");
         if (b[1] != 0) throw new IOException(b[1] == 4 || b[1] == 5 ? "zły login/hasło MQTT" : "MQTT odmówił (" + b[1] + ")");
+        heard = System.nanoTime();
+        socket.setSoTimeout(45_000); // ping idzie co 30 s – dłuższa cisza to zerwane połączenie
     }
 
     public void publish(String topic, String payload, boolean retain) throws IOException {
@@ -68,6 +72,8 @@ public class MqttLite {
 
     public void ping() throws IOException { send(0xC0, new byte[0]); }
 
+    public long silentMs() { return (System.nanoTime() - heard) / 1_000_000; }
+
     /** Blokuje do rozłączenia; wiadomości PUBLISH przekazuje do handlera. */
     public void loop(Handler handler) throws IOException {
         while (true) {
@@ -75,6 +81,7 @@ public class MqttLite {
             int len = readLen();
             byte[] b = new byte[len];
             in.readFully(b);
+            heard = System.nanoTime();
             if ((h >> 4) == 3) {
                 int tl = ((b[0] & 0xFF) << 8) | (b[1] & 0xFF);
                 String topic = new String(b, 2, tl, StandardCharsets.UTF_8);
