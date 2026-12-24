@@ -23,6 +23,8 @@ for n in szeroka stara; do ffmpeg -nostdin -loglevel error -re -loop 1 -framerat
 python3 test/mock_ha.py & MOCK=$!
 python3 test/evil.py &
 ( cd /tmp/mtx && ./mediamtx >/tmp/mtx.log 2>&1 ) & sleep 2
+printf 'api:\n  listen: ":1984"\nrtsp:\n  listen: ":8555"\nwebrtc:\n  listen: ":8556"\nstreams:\n  podjazd: rtsp://127.0.0.1:8554/ogrod\n' > /tmp/go2rtc.yaml
+/tmp/go2rtc -config /tmp/go2rtc.yaml >/tmp/go2rtc.log 2>&1 &
 ffmpeg -nostdin -loglevel error -re -f lavfi -i "testsrc2=size=1280x720:rate=15" -f lavfi -i "sine=frequency=440" -c:v libx264 -profile:v baseline -preset ultrafast -pix_fmt yuv420p -g 15 -c:a aac -ar 44100 -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/ogrod &
 mosquitto_sub -h 127.0.0.1 -p 1883 -u tv -P haslo -v -t '#' > /tmp/mqtt.log &
 timeout 300 $ADB install -r app/build/outputs/apk/release/app-release.apk
@@ -33,9 +35,10 @@ adb shell am start -n $P/.MainActivity; adb forward tcp:8765 tcp:8765
 shot 01-pierwsze-uruchomienie 8
 
 pub; say "--- konfiguracja"
-CAMS=$'camera.szeroka\ncamera.stara\nOgrod | rtsp://admin:TajneHaslo1@10.0.2.2:8554/ogrod\nMartwa | rtsp://10.0.2.2:5999/x'
-say "  zapis: $(save --data-urlencode "url=$HA" --data-urlencode token=dobry-token --data-urlencode $'tiles=light.salon\nlight.kuchnia\nswitch.ledy\ncover.roleta\nscene.seans\nswitch.brak_w_ha' --data-urlencode $'sensors=sensor.prad\nsensor.bateria\nsensor.kominek\nbinary_sensor.drzwi\nbinary_sensor.ruch' --data-urlencode "cameras=$CAMS" --data-urlencode go2rtc= --data-urlencode "device_name=Tv test" --data-urlencode mqtt_host=10.0.2.2 --data-urlencode mqtt_user=tv --data-urlencode mqtt_pass=haslo)"
+CAMS=$'camera.szeroka\ncamera.stara\ngo2rtc:podjazd\nOgrod | rtsp://admin:TajneHaslo1@HOSTIP:8554/ogrod\nMartwa | rtsp://HOSTIP:5999/x'; IP=$(hostname -I | awk '{print $1}'); CAMS=${CAMS//HOSTIP/$IP}
+say "  zapis: $(save --data-urlencode "url=$HA" --data-urlencode token=dobry-token --data-urlencode $'tiles=light.salon\nlight.kuchnia\nswitch.ledy\ncover.roleta\nscene.seans\nswitch.brak_w_ha' --data-urlencode $'sensors=sensor.prad\nsensor.bateria\nsensor.kominek\nbinary_sensor.drzwi\nbinary_sensor.ruch' --data-urlencode "cameras=$CAMS" --data-urlencode go2rtc=http://$IP:1984 --data-urlencode "device_name=Tv test" --data-urlencode mqtt_host=10.0.2.2 --data-urlencode mqtt_user=tv --data-urlencode mqtt_pass=haslo)"
 shot 02-ekran-glowny 8
+curl -s -X POST -d '123456.7' http://127.0.0.1:8123/set/sensor.kominek; curl -s -X POST -d 'on' http://127.0.0.1:8123/set/binary_sensor.ruch; shot 02b-dluzsza-wartosc 1; curl -s -X POST -d '15.9' http://127.0.0.1:8123/set/sensor.kominek
 key 20 20 20; shot 03-ekran-glowny-nizej
 key 19 19 19 19 19
 pub; say "--- bezpieczenstwo strony konfiguracji"
@@ -62,24 +65,24 @@ pub; say "--- kamery"
 adb shell am force-stop $P; adb shell am start -n $P/.MainActivity; sleep 7
 curl -s -X POST -d '{"command":"all_cameras"}' http://127.0.0.1:8123/fire/tv_launcher_command; shot 07-wszystkie-kamery 25
 say "  na wierzchu: $(top)"
-key 22 23; shot 08-kamera-4na3 10
+key 22 22 23; shot 07b-go2rtc-pelny 15; key 4; sleep 8; key 21 23; shot 08-kamera-4na3 10
 key 20; shot 09-pip 10
 crash kamery
 curl -s -X POST -d '{"title":"Dzwonek","message":"Ktos jest przy furtce","duration":8}' http://127.0.0.1:8123/fire/tv_launcher_notify >/dev/null
 curl -s -X POST -d '{"title":"Pralka","message":"Pranie gotowe","duration":8}' http://127.0.0.1:8123/fire/tv_launcher_notify >/dev/null
-adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 3
+adb shell am start -n $P/.MainActivity >/dev/null; sleep 1; key 82; sleep 3
 curl -s -X POST -d '{"title":"Dzwonek","message":"Ktos jest przy furtce","duration":9}' http://127.0.0.1:8123/fire/tv_launcher_notify >/dev/null
 curl -s -X POST -d '{"title":"Pralka","message":"Pranie gotowe","duration":9}' http://127.0.0.1:8123/fire/tv_launcher_notify >/dev/null
 shot 10-powiadomienia-nad-aplikacja 1
 curl -s -X POST -d '{"close_cameras":true}' http://127.0.0.1:8123/fire/tv_launcher_notify >/dev/null
-key 3; sleep 1; adb shell am start -n $P/.MainActivity; sleep 2
+key 4; sleep 2
 
 pub; say "--- zdjecia -> obraz na zywo (zielony = na zywo, niebieski = zdjecie)"
 touch /tmp/nolive; curl -s -X POST -d '{"command":"all_cameras"}' http://127.0.0.1:8123/fire/tv_launcher_command; sleep 6; key 23; shot 10b-pelny-ekran-zdjecia 8
 rm -f /tmp/nolive; shot 10c-powrot-na-zywo-pelny 30; key 4; shot 10d-powrot-do-siatki 12; key 4; sleep 2
 
 pub; say "--- historia"
-key 19 19 19 19 19 19 21 21 21 21 21; key 23; say "  na wierzchu: $(top)"; shot 11-historia-24h 8
+key 19 19 19 19 19 19 21 21 21 21 21 19; key 23; say "  na wierzchu: $(top)"; shot 11-historia-24h 8
 key 22 23; shot 12-historia-7dni 40; key 22 23; shot 12b-historia-7dni 45
 say "  na wierzchu po 7 dniach: $(top)"
 adb shell dumpsys meminfo $P | grep -E "TOTAL|Java Heap" | head -2 | tee -a $R
@@ -109,5 +112,5 @@ say "  status starej nazwy: $(mosquitto_sub -h 127.0.0.1 -u tv -P haslo -W 3 -v 
 crash koniec
 adb logcat -d -b crash | head -60 > $O/crash.txt
 adb logcat -d | grep -iE "halauncher|AndroidRuntime" | tail -200 > $O/logcat.txt
-grep -E "ID_REUSE|HISTORY|CALL" /tmp/mock.log | tail -20 >> $R; cp /tmp/mock.log $O/; tail -c 40000 /tmp/mqtt.log > $O/mqtt.log
-pub; kill $MOCK; pkill ffmpeg; pkill mediamtx; pkill mosquitto_sub; pkill -f evil.py; true
+grep -E "ID_REUSE|HISTORY|CALL" /tmp/mock.log | tail -20 >> $R; cp /tmp/mock.log /tmp/mtx.log /tmp/go2rtc.log $O/; adb logcat -d | grep -iE "NuPlayer|ACodec|OMX|MediaCodec|GenericSource|HTTPLive|rtsp|MediaPlayer" | tail -400 > $O/media.txt; tail -c 40000 /tmp/mqtt.log > $O/mqtt.log
+pub; kill -9 $MOCK; pkill go2rtc; pkill ffmpeg; pkill mediamtx; pkill mosquitto_sub; pkill -f evil.py; true

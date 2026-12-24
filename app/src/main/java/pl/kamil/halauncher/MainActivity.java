@@ -428,8 +428,9 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             ch.name.setSingleLine(true);
             ch.value = Ui.text(this, "…", 20, Color.WHITE, true);
             ch.value.setSingleLine(true);
-            texts.addView(ch.name);
-            texts.addView(ch.value);
+            // szerokość „wrap” jawnie: domyślna w pionowym układzie to „match” i dłuższa wartość byłaby ucinana
+            texts.addView(ch.name, new LinearLayout.LayoutParams(-2, -2));
+            texts.addView(ch.value, new LinearLayout.LayoutParams(-2, -2));
             card.addView(texts);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
             lp.setMargins(0, 0, dp(12), 0);

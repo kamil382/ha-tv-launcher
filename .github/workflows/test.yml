@@ -36,6 +36,7 @@ jobs:
           cat test/mosquitto.conf | sed 's#/tmp/mqttpass#/etc/mosquitto/test.pass#' | sudo tee /etc/mosquitto/conf.d/test.conf
           sudo mosquitto_passwd -b -c /etc/mosquitto/test.pass tv haslo; sudo chmod 644 /etc/mosquitto/test.pass
           sudo systemctl restart mosquitto; sleep 1; systemctl is-active mosquitto || sudo tail -5 /var/log/mosquitto/mosquitto.log
+          curl -sL -o /tmp/go2rtc https://github.com/AlexxIT/go2rtc/releases/latest/download/go2rtc_linux_amd64; chmod +x /tmp/go2rtc; /tmp/go2rtc -version
           mkdir -p /tmp/mtx; curl -sL https://github.com/bluenviron/mediamtx/releases/download/v1.9.3/mediamtx_v1.9.3_linux_amd64.tar.gz | tar xz -C /tmp/mtx
           pip install -q aiohttp pillow
       - uses: reactivecircus/android-emulator-runner@v2

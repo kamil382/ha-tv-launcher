@@ -272,12 +272,15 @@ public class SettingsActivity extends Activity {
         hb.addView(button("Ustawienia aplikacji domyślnych", v -> openHomeSettings()), btnLp());
         col.addView(permRow("Domyślny launcher", "otwierany przyciskiem Home na pilocie", homeStatus, hb));
         watcherStatus = Ui.text(this, "", 15, Color.WHITE, false);
+        LinearLayout ab = new LinearLayout(this);
+        Ui.noClip(ab);
+        ab.addView(button("Otwórz Ułatwienia dostępu", v -> {
+            try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+            catch (Exception e) { openHomeSettings(); }
+        }), btnLp());
         col.addView(permRow("Zastępuj fabryczny launcher",
                 "gdy Android TV nie pozwala zmienić domyślnego (Google TV, Xiaomi) – włącz „HA Launcher – przycisk Home” w Ułatwieniach dostępu",
-                watcherStatus, button("Otwórz Ułatwienia dostępu", v -> {
-                    try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
-                    catch (Exception e) { openHomeSettings(); }
-                })));
+                watcherStatus, ab));
 
         // --- uprawnienia
         col.addView(section("Uprawnienia"));
@@ -451,6 +454,8 @@ public class SettingsActivity extends Activity {
             btn[0].setText(on ? "Wyłącz" : "Włącz");
         };
         btn[0] = button("", v -> { set.set(!get.get()); });
+        btn[0].setMinWidth(dp(110));
+        btn[0].setGravity(Gravity.CENTER);
         btn[0].setOnClickListener(v -> { set.set(!get.get()); refresh.run(); });
         View row = permRow(title, desc, status, btn[0]);
         refresh.run();

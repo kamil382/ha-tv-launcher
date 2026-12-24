@@ -30,6 +30,13 @@ def pic(w, h, name):
     d.text((20, 20), name + time.strftime(" %H:%M:%S"), fill="white")
     b = io.BytesIO(); im.save(b, "JPEG"); return b.getvalue()
 
+SUBS = []
+async def setstate(req):
+    e = req.match_info["e"]; v = await req.text(); S[e] = (v, S[e][1])
+    for w, i in list(SUBS):
+        try: await w.send_json({"id": i, "type": "event", "event": {"c": {e: {"+": {"s": v}}}}})
+        except Exception: SUBS.remove((w, i))
+    return web.Response(text="ok")
 async def ws(req):
     w = web.WebSocketResponse(); await w.prepare(req)
     await w.send_json({"type": "auth_required", "ha_version": "2026.12"})
@@ -48,6 +55,7 @@ async def ws(req):
             await w.send_json({"id": i, "type": "result", "success": False, "error": {"code": "id_reuse", "message": "Identifier values have to increase."}}); continue
         last = i; t = m["type"]
         if t == "subscribe_entities":
+            SUBS.append((w, i))
             await w.send_json({"id": i, "type": "result", "success": True, "result": None})
             await w.send_json({"id": i, "type": "event", "event": {"a": {e: {"s": S[e][0], "a": S[e][1]} for e in m["entity_ids"] if e in S}}})
         elif t == "camera/stream":
@@ -113,5 +121,5 @@ app = web.Application()
 app.router.add_get("/api/websocket", ws); app.router.add_get("/api/states", states)
 app.router.add_post("/api/states/{e}", poststate); app.router.add_get("/api/config", config)
 app.router.add_get("/api/camera_proxy/{e}", cam); app.router.add_get("/api/history/period/{t}", history)
-app.router.add_post("/fire/{ev}", fire); app.router.add_static("/hls", "/tmp/hls")
+app.router.add_post("/fire/{ev}", fire); app.router.add_post("/set/{e}", setstate); app.router.add_static("/hls", "/tmp/hls")
 web.run_app(app, port=int(sys.argv[1]) if len(sys.argv) > 1 else 8123, print=None)
