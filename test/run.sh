@@ -23,7 +23,7 @@ for n in szeroka stara; do ffmpeg -nostdin -loglevel error -re -loop 1 -framerat
 python3 test/mock_ha.py & MOCK=$!
 python3 test/evil.py &
 ( cd /tmp/mtx && ./mediamtx >/tmp/mtx.log 2>&1 ) & sleep 2
-printf 'api:\n  listen: ":1984"\nrtsp:\n  listen: ":8555"\nwebrtc:\n  listen: ":8556"\nstreams:\n  podjazd: rtsp://127.0.0.1:8554/alaw\n' > /tmp/go2rtc.yaml
+printf 'log:\n  level: info\n  exec: trace\n  streams: trace\n  ffmpeg: trace\napi:\n  listen: ":1984"\nrtsp:\n  listen: ":8555"\nwebrtc:\n  listen: ":8556"\nstreams:\n  podjazd: rtsp://127.0.0.1:8554/alaw\n' > /tmp/go2rtc.yaml
 /tmp/go2rtc -config /tmp/go2rtc.yaml >/tmp/go2rtc.log 2>&1 &
 ffmpeg -nostdin -loglevel error -re -f lavfi -i "testsrc2=size=1280x720:rate=15" -f lavfi -i "sine=frequency=440" -c:v libx264 -profile:v baseline -preset ultrafast -pix_fmt yuv420p -g 15 -bsf:v dump_extra -c:a aac -ar 44100 -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/ogrod &
 ffmpeg -nostdin -loglevel error -re -f lavfi -i "testsrc=size=640x360:rate=15" -f lavfi -i "sine=frequency=440" -c:v libx264 -profile:v baseline -preset ultrafast -pix_fmt yuv420p -g 15 -bsf:v dump_extra -c:a pcm_alaw -ar 8000 -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/alaw &
@@ -40,6 +40,7 @@ CAMS=$'camera.szeroka\ncamera.stara\ngo2rtc:podjazd\nOgrod | rtsp://admin:TajneH
 say "  zapis: $(save --data-urlencode "url=$HA" --data-urlencode token=dobry-token --data-urlencode $'tiles=light.salon\nlight.kuchnia\nswitch.ledy\ncover.roleta\nscene.seans\nswitch.brak_w_ha' --data-urlencode $'sensors=sensor.prad\nsensor.bateria\nsensor.kominek\nbinary_sensor.drzwi\nbinary_sensor.ruch' --data-urlencode "cameras=$CAMS" --data-urlencode go2rtc=http://$IP:1984 --data-urlencode "device_name=Tv test" --data-urlencode mqtt_host=10.0.2.2 --data-urlencode mqtt_user=tv --data-urlencode mqtt_pass=haslo)"
 shot 02-ekran-glowny 8
 curl -s -X POST -d '123456.7' http://127.0.0.1:8123/set/sensor.kominek; curl -s -X POST -d 'on' http://127.0.0.1:8123/set/binary_sensor.ruch; shot 02b-dluzsza-wartosc 1; curl -s -X POST -d '15.9' http://127.0.0.1:8123/set/sensor.kominek
+if [ -f test/tylko.sh ]; then . test/tylko.sh; pub; kill -9 $MOCK; pkill go2rtc; pkill ffmpeg; pkill mediamtx; pkill mosquitto_sub; pkill -f evil.py; exit 0; fi
 key 20 20 20; shot 03-ekran-glowny-nizej
 key 19 19 19 19 19
 pub; say "--- bezpieczenstwo strony konfiguracji"
