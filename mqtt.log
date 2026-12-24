@@ -485,3 +485,108 @@
 21:45:05 0 halauncher/tv_test/usage/film_testowy/attr {"minuty":23,"czytelnie":"23 min","aplikacja":"Film testowy","pakiet":"pl.test.film"}
 21:45:05 0 halauncher/tv_test/usage/netflix 0.000
 21:45:05 0 halauncher/tv_test/usage/netflix/attr {"minuty":0,"czytelnie":"0 min","aplikacja":"Netflix","pakiet":"com.netflix.ninja"}
+21:46:05 0 halauncher/tv_test/app Film testowy
+21:46:05 0 halauncher/tv_test/app_attr {"pakiet":"pl.test.film","urzadzenie":"Tv test"}
+21:46:05 0 halauncher/tv_test/app_select Film testowy
+21:46:05 0 halauncher/tv_test/screen ON
+21:46:05 0 halauncher/tv_test/volume 11
+21:46:05 0 halauncher/tv_test/mute OFF
+21:46:05 0 halauncher/tv_test/usage 24
+21:46:05 0 halauncher/tv_test/usage/film_testowy 0.402
+21:46:05 0 halauncher/tv_test/usage/film_testowy/attr {"minuty":24,"czytelnie":"24 min","aplikacja":"Film testowy","pakiet":"pl.test.film"}
+21:46:05 0 halauncher/tv_test/usage/netflix 0.000
+21:46:05 0 halauncher/tv_test/usage/netflix/attr {"minuty":0,"czytelnie":"0 min","aplikacja":"Netflix","pakiet":"com.netflix.ninja"}
+21:47:05 0 halauncher/tv_test/app Film testowy
+21:47:05 0 halauncher/tv_test/app_attr {"pakiet":"pl.test.film","urzadzenie":"Tv test"}
+21:47:05 0 halauncher/tv_test/app_select Film testowy
+21:47:05 0 halauncher/tv_test/screen ON
+21:47:05 0 halauncher/tv_test/volume 11
+21:47:05 0 halauncher/tv_test/mute OFF
+21:47:05 0 halauncher/tv_test/usage 25
+21:47:05 0 halauncher/tv_test/usage/film_testowy 0.419
+21:47:05 0 halauncher/tv_test/usage/film_testowy/attr {"minuty":25,"czytelnie":"25 min","aplikacja":"Film testowy","pakiet":"pl.test.film"}
+21:47:05 0 halauncher/tv_test/usage/netflix 0.000
+21:47:05 0 halauncher/tv_test/usage/netflix/attr {"minuty":0,"czytelnie":"0 min","aplikacja":"Netflix","pakiet":"com.netflix.ninja"}
+21:48:05 0 halauncher/tv_test/app Film testowy
+21:48:05 0 halauncher/tv_test/app_attr {"pakiet":"pl.test.film","urzadzenie":"Tv test"}
+21:48:05 0 halauncher/tv_test/app_select Film testowy
+21:48:05 0 halauncher/tv_test/screen ON
+21:48:05 0 halauncher/tv_test/volume 11
+21:48:05 0 halauncher/tv_test/mute OFF
+21:48:05 0 halauncher/tv_test/usage 26
+21:48:05 0 halauncher/tv_test/usage/film_testowy 0.436
+21:48:05 0 halauncher/tv_test/usage/film_testowy/attr {"minuty":26,"czytelnie":"26 min","aplikacja":"Film testowy","pakiet":"pl.test.film"}
+21:48:05 0 halauncher/tv_test/usage/netflix 0.000
+21:48:05 0 halauncher/tv_test/usage/netflix/attr {"minuty":0,"czytelnie":"0 min","aplikacja":"Netflix","pakiet":"com.netflix.ninja"}
+21:49:06 0 halauncher/tv_test/app Film testowy
+21:49:06 0 halauncher/tv_test/app_attr {"pakiet":"pl.test.film","urzadzenie":"Tv test"}
+21:49:06 0 halauncher/tv_test/app_select Film testowy
+21:49:06 0 halauncher/tv_test/screen ON
+21:49:06 0 halauncher/tv_test/volume 11
+21:49:06 0 halauncher/tv_test/mute OFF
+21:49:06 0 halauncher/tv_test/usage 27
+21:49:06 0 halauncher/tv_test/usage/film_testowy 0.453
+21:49:06 0 halauncher/tv_test/usage/film_testowy/attr {"minuty":27,"czytelnie":"27 min","aplikacja":"Film testowy","pakiet":"pl.test.film"}
+21:49:06 0 halauncher/tv_test/usage/netflix 0.000
+21:49:06 0 halauncher/tv_test/usage/netflix/attr {"minuty":0,"czytelnie":"0 min","aplikacja":"Netflix","pakiet":"com.netflix.ninja"}
+21:50:06 0 halauncher/tv_test/app Film testowy
+21:50:06 0 halauncher/tv_test/app_attr {"pakiet":"pl.test.film","urzadzenie":"Tv test"}
+21:50:06 0 halauncher/tv_test/app_select Film testowy
+21:50:06 0 halauncher/tv_test/screen ON
+21:50:06 0 halauncher/tv_test/volume 11
+21:50:06 0 halauncher/tv_test/mute OFF
+21:50:06 0 halauncher/tv_test/usage 28
+21:50:06 0 halauncher/tv_test/usage/film_testowy 0.469
+21:50:06 0 halauncher/tv_test/usage/film_testowy/attr {"minuty":28,"czytelnie":"28 min","aplikacja":"Film testowy","pakiet":"pl.test.film"}
+21:50:06 0 halauncher/tv_test/usage/netflix 0.000
+21:50:06 0 halauncher/tv_test/usage/netflix/attr {"minuty":0,"czytelnie":"0 min","aplikacja":"Netflix","pakiet":"com.netflix.ninja"}
+21:51:06 0 halauncher/tv_test/app Film testowy
+21:51:06 0 halauncher/tv_test/app_attr {"pakiet":"pl.test.film","urzadzenie":"Tv test"}
+21:51:06 0 halauncher/tv_test/app_select Film testowy
+21:51:06 0 halauncher/tv_test/screen ON
+21:51:06 0 halauncher/tv_test/volume 11
+21:51:06 0 halauncher/tv_test/mute OFF
+21:51:06 0 halauncher/tv_test/usage 29
+21:51:06 0 halauncher/tv_test/usage/film_testowy 0.486
+21:51:06 0 halauncher/tv_test/usage/film_testowy/attr {"minuty":29,"czytelnie":"29 min","aplikacja":"Film testowy","pakiet":"pl.test.film"}
+21:51:06 0 halauncher/tv_test/usage/netflix 0.000
+21:51:06 0 halauncher/tv_test/usage/netflix/attr {"minuty":0,"czytelnie":"0 min","aplikacja":"Netflix","pakiet":"com.netflix.ninja"}
+21:52:07 0 halauncher/tv_test/app Film testowy
+21:52:07 0 halauncher/tv_test/app_attr {"pakiet":"pl.test.film","urzadzenie":"Tv test"}
+21:52:07 0 halauncher/tv_test/app_select Film testowy
+21:52:07 0 halauncher/tv_test/screen ON
+21:52:07 0 halauncher/tv_test/volume 11
+21:52:07 0 halauncher/tv_test/mute OFF
+21:52:07 0 halauncher/tv_test/usage 30
+21:52:07 0 halauncher/tv_test/usage/film_testowy 0.503
+21:52:07 0 halauncher/tv_test/usage/film_testowy/attr {"minuty":30,"czytelnie":"30 min","aplikacja":"Film testowy","pakiet":"pl.test.film"}
+21:52:07 0 halauncher/tv_test/usage/netflix 0.000
+21:52:07 0 halauncher/tv_test/usage/netflix/attr {"minuty":0,"czytelnie":"0 min","aplikacja":"Netflix","pakiet":"com.netflix.ninja"}
+21:53:07 0 halauncher/tv_test/app Film testowy
+21:53:07 0 halauncher/tv_test/app_attr {"pakiet":"pl.test.film","urzadzenie":"Tv test"}
+21:53:07 0 halauncher/tv_test/app_select Film testowy
+21:53:07 0 halauncher/tv_test/screen ON
+21:53:07 0 halauncher/tv_test/volume 11
+21:53:07 0 halauncher/tv_test/mute OFF
+21:53:07 0 halauncher/tv_test/usage 31
+21:53:07 0 halauncher/tv_test/usage/film_testowy 0.520
+21:53:07 0 halauncher/tv_test/usage/film_testowy/attr {"minuty":31,"czytelnie":"31 min","aplikacja":"Film testowy","pakiet":"pl.test.film"}
+21:53:07 0 halauncher/tv_test/usage/netflix 0.000
+21:53:07 0 halauncher/tv_test/usage/netflix/attr {"minuty":0,"czytelnie":"0 min","aplikacja":"Netflix","pakiet":"com.netflix.ninja"}
+21:54:07 0 halauncher/tv_test/app Film testowy
+21:54:07 0 halauncher/tv_test/app_attr {"pakiet":"pl.test.film","urzadzenie":"Tv test"}
+21:54:07 0 halauncher/tv_test/app_select Film testowy
+21:54:07 0 halauncher/tv_test/screen ON
+21:54:07 0 halauncher/tv_test/volume 11
+21:54:07 0 halauncher/tv_test/mute OFF
+21:54:07 0 halauncher/tv_test/usage 32
+21:54:07 0 halauncher/tv_test/usage/film_testowy 0.536
+21:54:07 0 halauncher/tv_test/usage/film_testowy/attr {"minuty":32,"czytelnie":"32 min","aplikacja":"Film testowy","pakiet":"pl.test.film"}
+21:54:07 0 halauncher/tv_test/usage/netflix 0.000
+21:54:07 0 halauncher/tv_test/usage/netflix/attr {"minuty":0,"czytelnie":"0 min","aplikacja":"Netflix","pakiet":"com.netflix.ninja"}
+21:54:41 0 halauncher/tv_test/app Wygaszacz ekranu
+21:54:41 0 halauncher/tv_test/app_attr {"pakiet":"pl.test.film","urzadzenie":"Tv test"}
+21:54:41 0 halauncher/tv_test/app_select None
+21:54:41 0 halauncher/tv_test/screen ON
+21:54:41 0 halauncher/tv_test/volume 11
+21:54:41 0 halauncher/tv_test/mute OFF
