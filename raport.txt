@@ -10,3 +10,6 @@ Success
 21:17:53   mWakefulness=Dreaming, aplikacja=Film testowy
 21:18:54   po przycisku: mWakefulness=Awake pl.test.film/.Film
 21:19:04   stara wersja: film_testowy=83 s   (czujnik: film_testowy; w tym tescie aplikacja naprawde 77 s)
+21:19:06 --- 2. smieciowe czujniki po starej wersji
+  znane: {'pl.test.film': 'Film testowy', 'com.google.android.apps.tv.dreamx': 'com.google.android.apps.tv.dreamx', 'com.google.android.packageinstaller': 'Instalator pakietu', 'com.google.android.permissioncontroller': 'Kontroler uprawnień', 'com.dmp.ngsp.dmpandroid': 'com.dmp.ngsp.dmpandroid', 'com.netflix.ninja': 'Netflix'}
+21:19:49   encje przed: czas_film_testowy/config 

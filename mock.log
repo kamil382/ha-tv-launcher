@@ -1,2 +1,5 @@
 21:16:08 AUTH ok
 21:16:20 POST sensor.ha_launcher_tv_test_czas_korzystania {"state":"0","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:television-play","friendly_name":"
+21:19:06 AUTH ok
+21:19:26 POST sensor.ha_launcher_tv_test_film_testowy {"state":"1","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:application-outline","friendly_nam
+21:19:26 POST sensor.ha_launcher_tv_test_czas_korzystania {"state":"1","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:television-play","friendly_name":"
