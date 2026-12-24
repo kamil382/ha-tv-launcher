@@ -18,3 +18,4 @@
 21:26:57 POST sensor.ha_launcher_tv_test_film_testowy {"state":"3","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:application-outline","friendly_nam
 21:26:57 DELETE sensor.ha_launcher_tv_test_com_android_dreams_basic
 21:28:23 AUTH ok
+21:32:09 AUTH ok
