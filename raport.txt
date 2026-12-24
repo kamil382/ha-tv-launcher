@@ -18,3 +18,8 @@ Success
 21:20:17   czasy: film_testowy=68 s  
 21:20:20   encje po: czas_film_testowy/config 
 21:20:20   usuniete z REST:  1 DELETE binary_sensor.ha_launcher_aosp_tv_on_x86_ekran 1 DELETE binary_sensor.ha_launcher_tv_test_ekran 1 DELETE sensor.ha_launcher_aosp_tv_on_x86_aplikacja 1 DELETE sensor.ha_launcher_aosp_tv_on_x86_com_android_dreams_basic 1 DELETE sensor.ha_launcher_aosp_tv_on_x86_czas_korzystania 1 DELETE sensor.ha_launcher_aosp_tv_on_x86_film_testowy 1 DELETE sensor.ha_launcher_tv_test_aplikacja 1 DELETE sensor.ha_launcher_tv_test_com_android_dreams_basic 
+21:20:22 --- C. aplikacja 30 s, wygaszacz 60 s, aplikacja 15 s
+21:20:53   wygaszacz: jest
+21:21:00   mWakefulness=Dreaming, aplikacja=Wygaszacz ekranu, ekran=ON, wybor=None
+21:21:55   po przycisku: mWakefulness=Awake, aplikacja=Film testowy
+21:22:12   przybylo 44 s, powinno 46 s  OK
