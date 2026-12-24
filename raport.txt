@@ -21,3 +21,8 @@ Success
 21:20:23   czasy: film_testowy=86 s  netflix=0 s   (przed aktualizacja aplikacja naprawde 77 s + proba przy wyborze)
 21:20:26   encje po: czas_film_testowy/config czas_netflix/config 
 21:20:26   usuniete z REST:  1 DELETE binary_sensor.ha_launcher_sdk_google_atv_x86_ekran 1 DELETE binary_sensor.ha_launcher_tv_test_ekran 1 DELETE sensor.ha_launcher_sdk_google_atv_x86_aplikacja 1 DELETE sensor.ha_launcher_sdk_google_atv_x86_com_dmp_ngsp_dmpandroid 1 DELETE sensor.ha_launcher_sdk_google_atv_x86_com_google_android_apps_tv_dreamx 1 DELETE sensor.ha_launcher_sdk_google_atv_x86_czas_korzystania 1 DELETE sensor.ha_launcher_sdk_google_atv_x86_film_testowy 1 DELETE sensor.ha_launcher_sdk_google_atv_x86_instalator_pakietu 1 DELETE sensor.ha_launcher_sdk_google_atv_x86_kontroler_uprawnien 1 DELETE sensor.ha_launcher_sdk_google_atv_x86_netflix 1 DELETE sensor.ha_launcher_tv_test_aplikacja 1 DELETE sensor.ha_launcher_tv_test_com_dmp_ngsp_dmpandroid 1 DELETE sensor.ha_launcher_tv_test_com_google_android_apps_tv_dreamx 1 DELETE sensor.ha_launcher_tv_test_instalator_pakietu 1 DELETE sensor.ha_launcher_tv_test_kontroler_uprawnien 
+21:20:28 --- 4. aplikacja 30 s, wygaszacz 60 s, aplikacja 15 s
+21:21:00   wygaszacz: jest
+21:21:08   mWakefulness=Dreaming, aplikacja=Wygaszacz ekranu, ekran=ON, wybor=None
+21:22:04   po przycisku: mWakefulness=Awake, aplikacja=Film testowy
+21:22:21   przybylo 47 s, powinno 47 s  OK
