@@ -38,7 +38,9 @@ Android TV pozwala wybrać launcher po naciśnięciu Home (pojawi się wybór) a
 adb shell cmd package set-home-activity pl.kamil.halauncher/.MainActivity
 ```
 
-Google TV ignoruje inne launchery – trzeba wyłączyć fabryczny (cofnięcie: `pm enable`):
+Google TV ignoruje inne launchery. Najprościej: **Ustawienia aplikacji → Launcher i uprawnienia →
+Zastępuj fabryczny launcher** (usługa „HA Launcher – przycisk Home” w Ułatwieniach dostępu).
+Albo wyłącz fabryczny launcher (cofnięcie: `pm enable`):
 
 ```bash
 # Google TV
@@ -55,6 +57,12 @@ adb shell pm disable-user --user 0 com.google.android.tvlauncher
 1. W HA: Profil → Bezpieczeństwo → **Tokeny długoterminowe** → Utwórz token.
 2. Na telefonie/komputerze otwórz `http://192.168.100.238:8765`.
 3. Wklej token, kliknij encje z listy (+ kafel / + stan / + kamera) → **Zapisz**.
+
+Strona nie pokazuje zapisanego tokenu ani haseł do kamer (zamiast hasła jest `•••` – zostaw, a hasło się nie zmieni).
+Po zmianie adresu Home Assistant na inny komputer trzeba wkleić token jeszcze raz.
+
+Na samym telewizorze: kafelek **Ustawienia aplikacji** (albo przycisk Menu na pilocie) – menu po lewej,
+strzałka w prawo wchodzi w daną kategorię, strzałka w lewo wraca do menu.
 
 ## Kamery
 

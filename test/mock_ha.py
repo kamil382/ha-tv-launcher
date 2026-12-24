@@ -30,12 +30,12 @@ def pic(w, h, name):
     d.text((20, 20), name + time.strftime(" %H:%M:%S"), fill="white")
     b = io.BytesIO(); im.save(b, "JPEG"); return b.getvalue()
 
-SUBS = []
+WATCH = []
 async def setstate(req):
     e = req.match_info["e"]; v = await req.text(); S[e] = (v, S[e][1])
-    for w, i in list(SUBS):
+    for w, i in list(WATCH):
         try: await w.send_json({"id": i, "type": "event", "event": {"c": {e: {"+": {"s": v}}}}})
-        except Exception: SUBS.remove((w, i))
+        except Exception: WATCH.remove((w, i))
     return web.Response(text="ok")
 async def ws(req):
     w = web.WebSocketResponse(); await w.prepare(req)
@@ -55,7 +55,7 @@ async def ws(req):
             await w.send_json({"id": i, "type": "result", "success": False, "error": {"code": "id_reuse", "message": "Identifier values have to increase."}}); continue
         last = i; t = m["type"]
         if t == "subscribe_entities":
-            SUBS.append((w, i))
+            WATCH.append((w, i))
             await w.send_json({"id": i, "type": "result", "success": True, "result": None})
             await w.send_json({"id": i, "type": "event", "event": {"a": {e: {"s": S[e][0], "a": S[e][1]} for e in m["entity_ids"] if e in S}}})
         elif t == "camera/stream":
