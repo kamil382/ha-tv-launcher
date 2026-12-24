@@ -11,6 +11,6 @@ log() { adb logcat -d | grep -iE "NuPlayer|LiveSession|Extractor|MediaPlayer|Med
 pub; say "--- kamera z dzwiekiem G.711 na pelnym ekranie"
 curl -s -X POST -d '{"command":"all_cameras"}' http://127.0.0.1:8123/fire/tv_launcher_command; sleep 4
 adb logcat -c; key 22 22 23
-for t in 5 10 15 20 25 30 35 40 50 60; do shot p-$t 3; stan "po ok. $t s"; done; log pelny; pub
-key 4; sleep 3; stan "siatka zaraz po powrocie"; sleep 20; stan "siatka"; shot siatka 1; log siatka
+for t in 5 10 15 20 25 30 35 40 45 50 55 60 65 70; do shot p-$t 3; stan "po ok. $t s"; done; log pelny; pub
+key 4; sleep 6; key 23; for t in 5 10 15 20; do shot q-$t 3; stan "drugie otwarcie po ok. $t s"; done; log drugie; key 4; sleep 3; stan "siatka zaraz po powrocie"; sleep 20; stan "siatka"; shot siatka 1; log siatka
 key 4; sleep 5; stan "ekran glowny 5 s"; sleep 20; stan "ekran glowny 25 s"; log koniec; crash koniec

@@ -45,13 +45,20 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         start();
     };
 
-    private final Runnable again = () -> { if (active && !snapshotMode) start(); };
+    private final int[] busy = {0};
+    private boolean buffering;
+    private final Runnable again = this::startAgain;
+
+    private void startAgain() {
+        if (!active || snapshotMode) return;
+        if (busy[0] > 0) h.postDelayed(again, 300); else start();
+    }
 
     /** Co 3 s: jeśli od 8 s nie przyszła nowa klatka – połącz ponownie. */
     private final Runnable watchdog = new Runnable() {
         @Override public void run() {
             if (!active || snapshotMode) return;
-            if (prepared && System.currentTimeMillis() - lastFrame > 8000) {
+            if (prepared && System.currentTimeMillis() - lastFrame > (buffering ? LivePath.BUFFERING_MS : LivePath.STALL_MS)) {
                 if (!path.worked()) { fallback(); return; } // przygotowany, ale nie dał ani jednej klatki
                 prepared = false;
                 releasePlayer();                       // kamera musi zwolnić stare połączenie
@@ -173,7 +180,8 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
 
     private void releasePlayer() {
         session++;
-        Bg.release(mp, surface);
+        Bg.release(mp, surface, busy);
+        buffering = false;
         mp = null;
         surface = null;
     }
@@ -210,10 +218,16 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
                     prepared = false;
                     releasePlayer();
                     stills("Włączam dźwięk…");
-                    start();
+                    h.removeCallbacks(again);
+                    h.postDelayed(again, 500);
                 });
                 h.removeCallbacks(watchdog);
                 h.postDelayed(watchdog, 3000);
+            });
+            mp.setOnInfoListener((p, what, extra) -> {
+                if (my == session && what == MediaPlayer.MEDIA_INFO_BUFFERING_START) buffering = true;
+                if (my == session && what == MediaPlayer.MEDIA_INFO_BUFFERING_END) buffering = false;
+                return false;
             });
             mp.setOnErrorListener((p, what, extra) -> {
                 if (my == session) fallback();

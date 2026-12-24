@@ -99,11 +99,19 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
         path.resolve(url -> { if (!active || my != resolving) return; if (url == null) fail(); else play(url); });
     }
 
-    private final Runnable again = () -> { if (active && !snapshot) resolve(); };
+    private final int[] busy = {0};
+    private boolean buffering;
+    private final Runnable again = this::startAgain;
+
+    private void startAgain() {
+        if (!active || snapshot) return;
+        if (busy[0] > 0) h.postDelayed(again, 300); else resolve();
+    }
 
     private void release() {
         session++;
-        Bg.release(mp, surface);
+        Bg.release(mp, surface, busy);
+        buffering = false;
         mp = null;
         surface = null;
     }
@@ -130,6 +138,11 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
                 h.removeCallbacks(watchdog);
                 h.postDelayed(watchdog, 3000);
             });
+            mp.setOnInfoListener((p, what, extra) -> {
+                if (my == session && what == MediaPlayer.MEDIA_INFO_BUFFERING_START) buffering = true;
+                if (my == session && what == MediaPlayer.MEDIA_INFO_BUFFERING_END) buffering = false;
+                return false;
+            });
             mp.setOnErrorListener((p, a, b) -> { if (my == session) fail(); return true; });
             mp.prepareAsync();
         } catch (Exception e) {
@@ -145,7 +158,7 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
     private final Runnable watchdog = new Runnable() {
         @Override public void run() {
             if (!active || snapshot) return;
-            if (prepared && System.currentTimeMillis() - lastFrame > 8000) {
+            if (prepared && System.currentTimeMillis() - lastFrame > (buffering ? LivePath.BUFFERING_MS : LivePath.STALL_MS)) {
                 if (!path.worked()) { fail(); return; }
                 prepared = false;
                 release();

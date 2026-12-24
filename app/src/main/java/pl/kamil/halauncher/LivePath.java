@@ -16,8 +16,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *   hls  – HLS z go2rtc (na wielu telewizorach nie rusza: pierwszy kawałek bywa pusty)
  */
 public final class LivePath {
-    /** Tyle czekamy na start obrazu (TS potrzebuje ok. 5 s bufora + klatka kluczowa). */
-    static final long START_MS = 22_000;
+    /** Tyle czekamy na start obrazu: odtwarzacz najpierw zbiera bufor, przy słabym strumieniu nawet kilkanaście sekund. */
+    static final long START_MS = 30_000;
+    /** Brak nowej klatki: tyle bez powodu, a tyle, gdy odtwarzacz sam zgłosił buforowanie. */
+    static final long STALL_MS = 8_000, BUFFERING_MS = 20_000;
 
     private static final Map<String, String> LAST_OK = new ConcurrentHashMap<>();
     /** Kamery, którym go2rtc przelicza dźwięk na AAC (zapamiętane), i te, dla których się to nie udało. */

@@ -38,7 +38,7 @@ public final class PipManager {
 
     private static class Win {
         CamSrc cam; View view; TextureView video; ImageView img; TextView info; int slot;
-        boolean snapshots, prepared, closed; LivePath path;
+        boolean snapshots, prepared, closed, buffering; LivePath path; final int[] busy = {0};
         MediaPlayer mp; Surface surface; String pendingUrl; int session, resolving;
         long lastFrame; Runnable watchdog, liveRetry, again;
         Runnable closeTimer, snapTick, timeout;
@@ -75,7 +75,10 @@ public final class PipManager {
         final Win w = new Win();
         w.cam = cam;
         w.path = new LivePath(cam, false);
-        w.again = () -> { if (!w.closed && !w.snapshots) resolve(w); };
+        w.again = () -> {
+            if (w.closed || w.snapshots) return;
+            if (w.busy[0] > 0) H.postDelayed(w.again, 300); else resolve(w);
+        };
         w.slot = freeSlot();
 
         FrameLayout box = new FrameLayout(c);
@@ -198,6 +201,11 @@ public final class PipManager {
                 p.start();
                 startWatchdog(w);
             });
+            w.mp.setOnInfoListener((p, what, extra) -> {
+                if (my == w.session && what == MediaPlayer.MEDIA_INFO_BUFFERING_START) w.buffering = true;
+                if (my == w.session && what == MediaPlayer.MEDIA_INFO_BUFFERING_END) w.buffering = false;
+                return false;
+            });
             w.mp.setOnErrorListener((p, a, b) -> { if (my == w.session) fail(w); return true; });
             w.mp.prepareAsync();
         } catch (Exception e) {
@@ -215,7 +223,7 @@ public final class PipManager {
         w.watchdog = new Runnable() {
             @Override public void run() {
                 if (w.closed || w.snapshots) return;
-                if (w.prepared && System.currentTimeMillis() - w.lastFrame > 8000) {
+                if (w.prepared && System.currentTimeMillis() - w.lastFrame > (w.buffering ? LivePath.BUFFERING_MS : LivePath.STALL_MS)) {
                     if (!w.path.worked()) { fail(w); return; }
                     w.prepared = false;
                     release(w);
@@ -257,7 +265,8 @@ public final class PipManager {
 
     private static void release(Win w) {
         w.session++;
-        Bg.release(w.mp, w.surface);
+        Bg.release(w.mp, w.surface, w.busy);
+        w.buffering = false;
         w.mp = null;
         w.surface = null;
     }
