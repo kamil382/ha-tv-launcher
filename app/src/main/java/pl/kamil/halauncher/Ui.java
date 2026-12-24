@@ -31,13 +31,30 @@ public final class Ui {
     }
 
     /** Podświetlenie fokusu pilota: biała ramka + lekkie powiększenie. */
-    public static void focusable(final View v, final GradientDrawable bg) {
+    /**
+     * Okienka nad aplikacjami. Od Androida 12 okno „nie do dotknięcia” system rysuje półprzezroczyste,
+     * więc tam ta flaga odpada (na telewizorze nie ma dotyku, pilot i tak omija okienko).
+     */
+    static final int OVERLAY_FLAGS = android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            | (android.os.Build.VERSION.SDK_INT >= 31 ? 0 : android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+
+    /** Powiększony, zaznaczony element nie jest przycinany przez kontener (także na jego odstępach). */
+    public static void noClip(android.view.ViewGroup g) {
+        g.setClipChildren(false);
+        g.setClipToPadding(false);
+    }
+
+    public static void focusable(View v, GradientDrawable bg) { focusable(v, bg, 0, 0); }
+
+    /** idle, idleColor – cienka ramka elementu, gdy nie jest zaznaczony. */
+    public static void focusable(final View v, final GradientDrawable bg, final int idle, final int idleColor) {
         final Context c = v.getContext();
         v.setFocusable(true);
         v.setClickable(true);
         v.setBackground(bg);
         v.setOnFocusChangeListener((view, has) -> {
-            bg.setStroke(has ? dp(c, 3) : 0, Color.WHITE);
+            bg.setStroke(has ? dp(c, 3) : idle, has ? Color.WHITE : idleColor);
             view.animate().scaleX(has ? 1.07f : 1f).scaleY(has ? 1.07f : 1f).setDuration(120).start();
             view.setElevation(has ? dp(c, 8) : 0);
         });

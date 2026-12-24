@@ -42,10 +42,8 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         snapshotMode = false;
         triedDirect = false;
         retries = 0;
-        h.removeCallbacks(this.tick);
-        video.setVisibility(View.VISIBLE);
-        info.setVisibility(View.VISIBLE);
-        info.setText("Ponawiam obraz na żywo…");
+        video.setVisibility(View.VISIBLE); // zdjęcia zostają na wierzchu, dopóki nie przyjdzie pierwsza klatka
+        say("Ponawiam obraz na żywo…");
         start();
     };
 
@@ -55,8 +53,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
             if (!active || snapshotMode) return;
             if (prepared && System.currentTimeMillis() - lastFrame > 8000) {
                 stalls++;
-                info.setText("Obraz się zatrzymał – łączę ponownie…");
-                info.setVisibility(View.VISIBLE);
+                say("Obraz się zatrzymał – łączę ponownie…");
                 prepared = false;
                 releasePlayer();                       // kamera musi zwolnić stare połączenie
                 final String u = currentUrl;
@@ -72,17 +69,32 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
-            if (!active) return;
+            if (!active || img.getVisibility() != View.VISIBLE) return;
             String u = cam.thumbUrl(App.I.cfg);
             if (u != null) App.I.ha.fetchImage(u, cam.thumbNeedsAuth(),
                     getResources().getDisplayMetrics().widthPixels, b -> {
-                        if (active) { img.setImageBitmap(b); info.setVisibility(View.GONE); }
+                        if (active && img.getVisibility() == View.VISIBLE) { img.setImageBitmap(b); info.setVisibility(View.GONE); }
                     });
             h.postDelayed(this, 1000);
         }
     };
 
     private final Runnable timeout = () -> { if (!prepared) fallback(); };
+
+    /** Komunikat na środku – ale nie na zdjęciach, które właśnie zastępują obraz. */
+    private void say(String s) {
+        if (img.getVisibility() == View.VISIBLE && img.getDrawable() != null) return;
+        info.setVisibility(View.VISIBLE);
+        info.setText(s);
+    }
+
+    /** Pierwsza klatka obrazu na żywo: schowaj zdjęcie i komunikat. */
+    private void showLive() {
+        h.removeCallbacks(tick);
+        img.setVisibility(View.GONE);
+        img.setImageDrawable(null);
+        info.setVisibility(View.GONE);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -130,6 +142,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         triedDirect = false;
         video.setVisibility(View.VISIBLE);
         img.setVisibility(View.GONE);
+        img.setImageDrawable(null);
         info.setVisibility(View.VISIBLE);
         info.setText("Łączenie z obrazem na żywo…");
         start();
@@ -177,7 +190,6 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
                 prepared = true;
                 retries = 0;
                 lastFrame = System.currentTimeMillis();
-                info.setVisibility(View.GONE);
                 applySound();
                 p.start();
                 h.removeCallbacks(watchdog);
@@ -203,8 +215,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         // najpierw kilka ponownych prób tym samym sposobem (kamera mogła jeszcze trzymać stare połączenie)
         if (currentUrl != null && retries < 3) {
             retries++;
-            info.setVisibility(View.VISIBLE);
-            info.setText("Ponawiam połączenie (" + retries + "/3)…");
+            say("Ponawiam połączenie (" + retries + "/3)…");
             final String u = currentUrl;
             h.postDelayed(() -> {
                 if (!active || snapshotMode) return;
@@ -215,7 +226,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         retries = 0;
         if (cam.type == CamSrc.RTSP && !triedDirect && !App.I.cfg.go2rtc().isEmpty()) {
             triedDirect = true;
-            info.setText("go2rtc nie odpowiada – łączę bezpośrednio z kamerą…");
+            say("go2rtc nie odpowiada – łączę bezpośrednio z kamerą…");
             play(cam.src);
             return;
         }
@@ -224,11 +235,12 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         video.setVisibility(View.GONE);
         img.setVisibility(View.VISIBLE);
         if (cam.thumbUrl(App.I.cfg) != null) {
-            info.setText("Brak obrazu na żywo – pokazuję zdjęcia co 1 s");
+            say("Brak obrazu na żywo – pokazuję zdjęcia co 1 s");
+            h.removeCallbacks(tick);
             h.post(tick);
             h.postDelayed(liveRetry, 20000);
         } else {
-            info.setText("Kamera nie odpowiada – ponawiam za 10 s");
+            say("Kamera nie odpowiada – ponawiam za 10 s");
             h.postDelayed(liveRetry, 10000);
         }
     }
@@ -264,6 +276,6 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
     @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) { releasePlayer(); return true; }
     @Override public void onSurfaceTextureUpdated(SurfaceTexture st) {
         lastFrame = System.currentTimeMillis();
-        if (prepared && info.getVisibility() == View.VISIBLE && !snapshotMode) info.setVisibility(View.GONE);
+        if (prepared && !snapshotMode && (info.getVisibility() == View.VISIBLE || img.getVisibility() == View.VISIBLE)) showLive();
     }
 }

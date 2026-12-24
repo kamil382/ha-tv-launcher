@@ -37,7 +37,7 @@ public final class PipManager {
     private static final Map<String, Win> OPEN = new LinkedHashMap<>();
 
     private static class Win {
-        CamSrc cam; View view; TextureView video; ImageView img; int slot;
+        CamSrc cam; View view; TextureView video; ImageView img; TextView info; int slot;
         boolean snapshots, prepared, triedDirect, closed;
         MediaPlayer mp; Surface surface; String pendingUrl, currentUrl; int session;
         long lastFrame; Runnable watchdog, liveRetry; int retries;
@@ -104,12 +104,18 @@ public final class PipManager {
             }
             @Override public void onSurfaceTextureSizeChanged(SurfaceTexture st, int a, int b) { }
             @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) { release(w); return true; }
-            @Override public void onSurfaceTextureUpdated(SurfaceTexture st) { w.lastFrame = System.currentTimeMillis(); }
+            @Override public void onSurfaceTextureUpdated(SurfaceTexture st) {
+                w.lastFrame = System.currentTimeMillis();
+                if (w.prepared && !w.snapshots && (w.img.getVisibility() == View.VISIBLE || w.info.getVisibility() == View.VISIBLE)) showLive(w);
+            }
         });
         w.img = new ImageView(c);
         w.img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         w.img.setVisibility(View.GONE);
         box.addView(w.img, new FrameLayout.LayoutParams(-1, -1));
+        w.info = Ui.text(c, "Łączenie…", 13, 0xFFB0BEC5, false);
+        w.info.setShadowLayer(4, 0, 0, Color.BLACK);
+        box.addView(w.info, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         TextView label = Ui.text(c, cam.displayName(), 13, Color.WHITE, true);
         label.setShadowLayer(5, 0, 0, Color.BLACK);
         label.setPadding(Ui.dp(c, 8), Ui.dp(c, 4), 0, 0);
@@ -121,8 +127,7 @@ public final class PipManager {
                 : WindowManager.LayoutParams.TYPE_PHONE;
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 Ui.dp(c, 384), Ui.dp(c, 216), type,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                Ui.OVERLAY_FLAGS
                         | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                 PixelFormat.TRANSLUCENT);
         // sloty: 0 prawy dół, 1 prawa góra, 2 lewy dół, 3 lewa góra
@@ -143,6 +148,21 @@ public final class PipManager {
             if (url == null) fail(w); else play(w, url);
         });
         schedule(w, seconds);
+    }
+
+    /** Komunikat w okienku – ale nie na zdjęciach, które właśnie zastępują obraz. */
+    private static void say(Win w, String s) {
+        if (w.img.getVisibility() == View.VISIBLE && w.img.getDrawable() != null) return;
+        w.info.setText(s);
+        w.info.setVisibility(View.VISIBLE);
+    }
+
+    /** Pierwsza klatka obrazu na żywo: schowaj zdjęcie i komunikat. */
+    private static void showLive(Win w) {
+        if (w.snapTick != null) H.removeCallbacks(w.snapTick);
+        w.img.setVisibility(View.GONE);
+        w.img.setImageDrawable(null);
+        w.info.setVisibility(View.GONE);
     }
 
     /** Odtwarza strumień w okienku (wyciszony); 15 s bez obrazu = następna metoda. */
@@ -188,6 +208,7 @@ public final class PipManager {
                 if (w.closed || w.snapshots) return;
                 if (w.prepared && System.currentTimeMillis() - w.lastFrame > 8000) {
                     w.prepared = false;
+                    say(w, "Łączę ponownie…");
                     release(w);
                     final String u = w.currentUrl;
                     H.postDelayed(() -> {
@@ -212,6 +233,7 @@ public final class PipManager {
         release(w);
         if (w.currentUrl != null && w.retries < 3) {
             w.retries++;
+            say(w, "Ponawiam (" + w.retries + "/3)…");
             final String u = w.currentUrl;
             H.postDelayed(() -> {
                 if (w.closed || w.snapshots) return;
@@ -246,21 +268,25 @@ public final class PipManager {
         // co jakiś czas spróbuj znów obrazu na żywo
         w.liveRetry = () -> {
             if (w.closed) return;
-            if (w.snapTick != null) H.removeCallbacks(w.snapTick);
             w.snapshots = false;
             w.triedDirect = false;
             w.retries = 0;
-            w.video.setVisibility(View.VISIBLE);
-            w.img.setVisibility(View.GONE);
+            w.video.setVisibility(View.VISIBLE); // zdjęcia zostają na wierzchu do pierwszej klatki
+            say(w, "Łączenie…");
             resolveLive(w.cam, url -> { if (!w.closed) { if (url == null) fail(w); else play(w, url); } });
         };
         final String u = w.cam.thumbUrl(App.I.cfg);
         H.postDelayed(w.liveRetry, u == null ? 10000 : 20000);
-        if (u == null) return;
+        if (u == null) { say(w, "Kamera nie odpowiada"); return; }
+        if (w.snapTick != null) H.removeCallbacks(w.snapTick);
         w.snapTick = new Runnable() {
             @Override public void run() {
-                if (OPEN.get(w.cam.src) != w) return;
-                App.I.ha.fetchImage(u, w.cam.thumbNeedsAuth(), Ui.dp(w.view.getContext(), 384), w.img::setImageBitmap);
+                if (OPEN.get(w.cam.src) != w || w.img.getVisibility() != View.VISIBLE) return;
+                App.I.ha.fetchImage(u, w.cam.thumbNeedsAuth(), Ui.dp(w.view.getContext(), 384), b -> {
+                    if (w.closed || w.img.getVisibility() != View.VISIBLE) return;
+                    w.img.setImageBitmap(b);
+                    w.info.setVisibility(View.GONE);
+                });
                 H.postDelayed(this, 2000);
             }
         };

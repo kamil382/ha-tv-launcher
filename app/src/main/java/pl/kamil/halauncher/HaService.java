@@ -93,14 +93,16 @@ public class HaService extends Service implements HaClient.Listener {
                 : WindowManager.LayoutParams.TYPE_PHONE;
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, type,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                Ui.OVERLAY_FLAGS,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.END;
         lp.x = Ui.dp(c, 32);
-        int y = Ui.dp(c, 32);
-        for (View o : SHOWN) y += o.getHeight() + Ui.dp(c, 10); // kolejne pod poprzednim, nie na nim
-        lp.y = y;
+        // zmierz od razu – dwa powiadomienia naraz też mają stanąć jedno pod drugim
+        int max = c.getResources().getDisplayMetrics().widthPixels;
+        v.measure(View.MeasureSpec.makeMeasureSpec(max, View.MeasureSpec.AT_MOST), View.MeasureSpec.UNSPECIFIED);
+        lp.y = Ui.dp(c, 32);
+        for (View o : SHOWN)
+            lp.y = Math.max(lp.y, ((WindowManager.LayoutParams) o.getLayoutParams()).y + o.getMeasuredHeight() + Ui.dp(c, 10));
         try {
             wm.addView(v, lp);
         } catch (Exception e) {

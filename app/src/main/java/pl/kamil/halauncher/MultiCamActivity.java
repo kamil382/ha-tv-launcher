@@ -37,7 +37,7 @@ public class MultiCamActivity extends Activity {
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
-        root.setClipChildren(false);
+        Ui.noClip(root);
         for (int i = 0; i < n; i++) {
             final CamSrc cam = cams.get(i);
             int r = i / cols, col = i % cols;

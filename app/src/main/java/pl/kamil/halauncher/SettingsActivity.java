@@ -88,12 +88,12 @@ public class SettingsActivity extends Activity {
 
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
+        sv.setFocusable(false); // samo przewijanie nie może przejąć zaznaczenia
         if (Build.VERSION.SDK_INT >= 26) sv.setDefaultFocusHighlightEnabled(false);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(dp(36), dp(24), dp(36), dp(40));
-        col.setClipChildren(false);
-        col.setClipToPadding(false);
+        Ui.noClip(col);
         TextView t = Ui.text(this, name, 26, Color.WHITE, true);
         t.setPadding(0, 0, 0, dp(14));
         col.addView(t);
@@ -147,6 +147,7 @@ public class SettingsActivity extends Activity {
         menuPane.setBackgroundColor(0xFF0A0F14);
         ScrollView ms = new ScrollView(this);
         ms.setVerticalScrollBarEnabled(false);
+        ms.setFocusable(false); // samo przewijanie nie może przejąć zaznaczenia
         menu = new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
         menu.setPadding(dp(20), dp(24), dp(14), dp(24));
@@ -166,7 +167,7 @@ public class SettingsActivity extends Activity {
         updStatus.setPadding(0, 0, 0, dp(10));
         col.addView(updStatus);
         LinearLayout ub = new LinearLayout(this);
-        ub.setClipChildren(false);
+        Ui.noClip(ub);
         updBtn = button("Sprawdź aktualizacje", v -> onUpdateClick());
         ub.addView(updBtn, btnLp());
         col.addView(ub);
@@ -178,7 +179,7 @@ public class SettingsActivity extends Activity {
         col.addView(counter);
 
         LinearLayout actions = new LinearLayout(this);
-        actions.setClipChildren(false);
+        Ui.noClip(actions);
         actions.addView(button("Pokaż wszystkie", v -> setAll(true)), btnLp());
         actions.addView(button("Ukryj wszystkie", v -> setAll(false)), btnLp());
         actions.addView(button("Kolejność alfabetyczna", v -> {
@@ -189,7 +190,7 @@ public class SettingsActivity extends Activity {
 
         appsBox = new LinearLayout(this);
         appsBox.setOrientation(LinearLayout.VERTICAL);
-        appsBox.setClipChildren(false);
+        Ui.noClip(appsBox);
         appsBox.setPadding(0, dp(12), 0, 0);
         col.addView(appsBox);
 
@@ -198,7 +199,7 @@ public class SettingsActivity extends Activity {
         col.addView(Ui.text(this, "Kolejność sekcji od góry · \u25B2 \u25BC – przesuń", 14, GREY, false));
         sectionsBox = new LinearLayout(this);
         sectionsBox.setOrientation(LinearLayout.VERTICAL);
-        sectionsBox.setClipChildren(false);
+        Ui.noClip(sectionsBox);
         sectionsBox.setPadding(0, dp(10), 0, 0);
         col.addView(sectionsBox);
         buildSections();
@@ -218,7 +219,7 @@ public class SettingsActivity extends Activity {
         col.addView(Ui.text(this, "OK – wybierz ikonę (światło, gniazdko, roleta, brama…)", 14, GREY, false));
         iconsBox = new LinearLayout(this);
         iconsBox.setOrientation(LinearLayout.VERTICAL);
-        iconsBox.setClipChildren(false);
+        Ui.noClip(iconsBox);
         iconsBox.setPadding(0, dp(10), 0, 0);
         col.addView(iconsBox);
         buildIcons();
@@ -228,7 +229,7 @@ public class SettingsActivity extends Activity {
         col.addView(Ui.text(this, "OK – zmień nazwę kafelka, czujnika lub kamery", 14, GREY, false));
         namesBox = new LinearLayout(this);
         namesBox.setOrientation(LinearLayout.VERTICAL);
-        namesBox.setClipChildren(false);
+        Ui.noClip(namesBox);
         namesBox.setPadding(0, dp(10), 0, 0);
         col.addView(namesBox);
         buildNames();
@@ -239,7 +240,7 @@ public class SettingsActivity extends Activity {
         weatherStatus.setPadding(0, 0, 0, dp(10));
         col.addView(weatherStatus);
         LinearLayout wb = new LinearLayout(this);
-        wb.setClipChildren(false);
+        Ui.noClip(wb);
         wb.addView(button("Zmień lokalizację", v -> askCity()), btnLp());
         wb.addView(button("Lokalizacja z Home Assistant", v -> {
             App.I.cfg.setWeatherPlace(null, 0, 0);
@@ -252,7 +253,7 @@ public class SettingsActivity extends Activity {
         col = page("Czas korzystania");
         usageBox = new LinearLayout(this);
         usageBox.setOrientation(LinearLayout.VERTICAL);
-        usageBox.setClipChildren(false);
+        Ui.noClip(usageBox);
         col.addView(usageBox);
 
         // --- wygaszacz
@@ -266,7 +267,7 @@ public class SettingsActivity extends Activity {
         col = page("Launcher i uprawnienia");
         homeStatus = Ui.text(this, "", 15, Color.WHITE, false);
         LinearLayout hb = new LinearLayout(this);
-        hb.setClipChildren(false);
+        Ui.noClip(hb);
         hb.addView(button("Ustaw jako launcher", v -> setAsHome()), btnLp());
         hb.addView(button("Ustawienia aplikacji domyślnych", v -> openHomeSettings()), btnLp());
         col.addView(permRow("Domyślny launcher", "otwierany przyciskiem Home na pilocie", homeStatus, hb));
@@ -292,7 +293,7 @@ public class SettingsActivity extends Activity {
         col.addView(Ui.text(this, "Aplikacje instalowane razem z launcherem · lista do edycji na stronie konfiguracji", 14, GREY, false));
         installBox = new LinearLayout(this);
         installBox.setOrientation(LinearLayout.VERTICAL);
-        installBox.setClipChildren(false);
+        Ui.noClip(installBox);
         installBox.setPadding(0, dp(10), 0, 0);
         col.addView(installBox);
         buildInstaller();
@@ -419,7 +420,7 @@ public class SettingsActivity extends Activity {
 
             LinearLayout line = new LinearLayout(this);
             line.setGravity(Gravity.CENTER_VERTICAL);
-            line.setClipChildren(false);
+            Ui.noClip(line);
             line.addView(row, new LinearLayout.LayoutParams(0, -2, 1f));
             final TextView up = arrow("\u25B2");
             final TextView down = arrow("\u25BC");
@@ -462,7 +463,7 @@ public class SettingsActivity extends Activity {
         col.addView(t);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setClipChildren(false);
+        Ui.noClip(box);
         col.addView(box);
         return box;
     }
@@ -490,7 +491,7 @@ public class SettingsActivity extends Activity {
             final int idx = i;
             LinearLayout line = new LinearLayout(this);
             line.setGravity(Gravity.CENTER_VERTICAL);
-            line.setClipChildren(false);
+            Ui.noClip(line);
             TextView name = Ui.text(this, (i + 1) + ".  " + items.get(i)[1], 16, Color.WHITE, false);
             name.setSingleLine(true);
             name.setEllipsize(TextUtils.TruncateAt.END);
@@ -751,7 +752,7 @@ public class SettingsActivity extends Activity {
             final String key = order.get(i);
             LinearLayout line = new LinearLayout(this);
             line.setGravity(Gravity.CENTER_VERTICAL);
-            line.setClipChildren(false);
+            Ui.noClip(line);
             TextView name = Ui.text(this, (i + 1) + ".  " + Config.sectionName(key), 17, Color.WHITE, false);
             name.setPadding(dp(16), dp(12), dp(16), dp(12));
             name.setBackground(Ui.rounded(this, CARD, 10));
@@ -1007,7 +1008,7 @@ public class SettingsActivity extends Activity {
         boolean below = btn instanceof LinearLayout;
         LinearLayout l = new LinearLayout(this);
         l.setGravity(Gravity.CENTER_VERTICAL);
-        l.setClipChildren(false);
+        Ui.noClip(l);
         l.setPadding(0, dp(7), 0, dp(7));
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
@@ -1023,7 +1024,7 @@ public class SettingsActivity extends Activity {
         if (!below) { l.addView(btn); return l; }
         LinearLayout v = new LinearLayout(this);
         v.setOrientation(LinearLayout.VERTICAL);
-        v.setClipChildren(false);
+        Ui.noClip(v);
         v.addView(l);
         btn.setPadding(0, dp(4), 0, dp(10));
         v.addView(btn);

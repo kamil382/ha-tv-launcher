@@ -53,6 +53,8 @@ async def ws(req):
         elif t == "camera/stream":
             log("STREAM", m["entity_id"])
             if os.path.exists("/tmp/hold"): log("wstrzymano odpowiedz"); continue
+            if os.path.exists("/tmp/nolive"):
+                await w.send_json({"id": i, "type": "result", "success": False, "error": {"code": "start_stream_failed", "message": "brak"}}); continue
             f = "stara" if "stara" in m["entity_id"] else "szeroka"
             await w.send_json({"id": i, "type": "result", "success": True, "result": {"url": f"/hls/{f}/index.m3u8"}})
         elif t == "recorder/statistics_during_period":

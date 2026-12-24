@@ -125,9 +125,11 @@ public class HistoryActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setBackgroundColor(BG);
         col.setPadding(dp(56), dp(28), dp(56), dp(24));
+        Ui.noClip(col);
 
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
+        Ui.noClip(head);
         LinearLayout ht = new LinearLayout(this);
         ht.setOrientation(LinearLayout.VERTICAL);
         title = Ui.text(this, App.I.ha.name(id), 28, Color.WHITE, true);
@@ -136,7 +138,7 @@ public class HistoryActivity extends Activity {
         ht.addView(sub);
         head.addView(ht, new LinearLayout.LayoutParams(0, -2, 1f));
         rangeBox = new LinearLayout(this);
-        rangeBox.setClipChildren(false);
+        Ui.noClip(rangeBox);
         addRange("6 h", 6);
         addRange("24 h", 24);
         addRange("7 dni", 24 * 7);

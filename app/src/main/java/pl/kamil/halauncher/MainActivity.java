@@ -134,9 +134,17 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (!hasWindowFocus() || !intent.hasCategory(Intent.CATEGORY_HOME)) return;
-        scroll.smoothScrollTo(0, 0);
+        focusTop();
+    }
+
+    /** Zaznacza pierwszy kafelek (gdy Dom jest u góry) albo pierwszy element i przewija na górę. */
+    private void focusTop() {
         ArrayList<View> f = mainCol.getFocusables(View.FOCUS_DOWN);
-        if (!f.isEmpty()) f.get(0).requestFocus();
+        boolean domTop = tilesRow.getChildCount() > 0 && "dom".equals(App.I.cfg.sections().get(0));
+        View first = domTop ? tilesRow.getChildAt(0) : f.isEmpty() ? null : f.get(0);
+        if (first == null) return;
+        first.requestFocus();
+        scroll.post(() -> scroll.smoothScrollTo(0, 0));
     }
 
     @Override
@@ -157,6 +165,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         if (layoutShown != Config.layoutVersion) applySectionOrder();
         if (listsShown != Config.listsVersion) { listsShown = Config.listsVersion; rebuildHa(); }
         applyKeepScreen();
+        h.post(() -> { if (getCurrentFocus() == null) focusTop(); });
     }
 
     @Override
@@ -188,11 +197,11 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         scroll = sv;
         sv.setFillViewport(true);
         sv.setVerticalScrollBarEnabled(false);
+        sv.setFocusable(false); // samo przewijanie nie może przejąć zaznaczenia
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(dp(48), dp(28), dp(48), dp(28));
-        col.setClipChildren(false);
-        col.setClipToPadding(false);
+        Ui.noClip(col);
         sv.addView(col);
         root.addView(sv, new FrameLayout.LayoutParams(-1, -1));
 
@@ -203,10 +212,15 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         date = Ui.text(this, "", 18, GREY, false);
         date.setPadding(dp(18), 0, 0, 0);
         status = Ui.text(this, "", 14, GREY, false);
+        status.setPadding(dp(16), 0, 0, 0);
+        status.setMaxWidth(dp(260)); // długi komunikat o błędzie zawija się, zamiast wchodzić na pogodę
+        status.setGravity(Gravity.END);
         header.addView(clock);
         header.addView(date);
         weather = Ui.text(this, "", 20, Color.WHITE, false);
         weather.setPadding(dp(32), 0, 0, 0);
+        weather.setSingleLine(true);
+        weather.setEllipsize(TextUtils.TruncateAt.END);
         header.addView(weather);
         header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         header.addView(status);
@@ -216,10 +230,10 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         sensorsRow.setPadding(0, dp(10), 0, dp(4));
         HorizontalScrollView sh = new HorizontalScrollView(this);
         sh.setHorizontalScrollBarEnabled(false);
-        sh.setClipChildren(false);
-        sh.setClipToPadding(false);
+        sh.setFocusable(false); // samo przewijanie nie może przejąć zaznaczenia
+        Ui.noClip(sh);
         sh.setPadding(dp(4), dp(4), dp(4), dp(4));
-        sensorsRow.setClipChildren(false);
+        Ui.noClip(sensorsRow);
         sh.addView(sensorsRow);
         col.addView(sh);
 
@@ -234,11 +248,11 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
 
         LinearLayout appsBox = new LinearLayout(this);
         appsBox.setOrientation(LinearLayout.VERTICAL);
-        appsBox.setClipChildren(false);
+        Ui.noClip(appsBox);
         appsBox.addView(title("Aplikacje"));
         appsSection = appsBox;
         appsGrid = new GridLayout(this);
-        appsGrid.setClipChildren(false);
+        Ui.noClip(appsGrid);
         int widthDp = (int) (getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
         appsGrid.setColumnCount(Math.max(3, (widthDp - 96) / 196));
         appsBox.addView(appsGrid);
@@ -304,14 +318,14 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     private View section(LinearLayout parent, String name, LinearLayout row) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setClipChildren(false);
+        Ui.noClip(box);
         box.addView(title(name));
         HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
-        hs.setClipChildren(false);
-        hs.setClipToPadding(false);
+        hs.setFocusable(false); // samo przewijanie nie może przejąć zaznaczenia
+        Ui.noClip(hs);
         hs.setPadding(dp(6), dp(6), dp(6), dp(6));
-        row.setClipChildren(false);
+        Ui.noClip(row);
         hs.addView(row);
         box.addView(hs);
         parent.addView(box);
@@ -331,6 +345,15 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
 
     private void rebuildHa() {
         Config c = App.I.cfg;
+        // zapamiętaj zaznaczenie: przebudowa usuwa elementy, a pilot nie może „zgubić” ramki
+        LinearLayout[] boxes = {tilesRow, sensorsRow, camsRow};
+        LinearLayout had = null;
+        int at = 0, before = 0;
+        for (LinearLayout b : boxes) {
+            before += b.getChildCount();
+            if (b.hasFocus()) { had = b; at = Math.max(0, b.indexOfChild(b.getFocusedChild())); }
+        }
+        mainCol.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         tiles.clear(); sensors.clear(); cams.clear(); camLabels.clear();
         List<RtspGrabber.Target> grabs = new ArrayList<>();
         tilesRow.removeAllViews(); sensorsRow.removeAllViews(); camsRow.removeAllViews();
@@ -340,7 +363,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             final LinearLayout v = new LinearLayout(this);
             v.setOrientation(LinearLayout.VERTICAL);
             v.setGravity(Gravity.CENTER_HORIZONTAL);
-            v.setClipChildren(false);
+            Ui.noClip(v);
             v.setFocusable(true);
             v.setClickable(true);
             final Tile t = new Tile();
@@ -410,7 +433,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             card.addView(texts);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
             lp.setMargins(0, 0, dp(12), 0);
-            Ui.focusable(card, ch.bg);
+            Ui.focusable(card, ch.bg, dp(1), 0x22FFFFFF);
             final String sid = id;
             card.setOnClickListener(x -> startActivity(new Intent(this, HistoryActivity.class).putExtra("id", sid)));
             sensorsRow.addView(card, lp);
@@ -481,6 +504,9 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
 
         tilesSection.setVisibility(tiles.isEmpty() ? View.GONE : View.VISIBLE);
         camsSection.setVisibility(cams.isEmpty() ? View.GONE : View.VISIBLE);
+        mainCol.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        if (had != null && had.getChildCount() > 0) had.getChildAt(Math.min(at, had.getChildCount() - 1)).requestFocus();
+        else if (had != null || (before == 0 && tilesRow.getChildCount() + sensorsRow.getChildCount() + camsRow.getChildCount() > 0)) focusTop();
         grabber.setTargets(grabs);
         applyKeepScreen();
         if (App.uiVisible) grabber.start();

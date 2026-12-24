@@ -66,9 +66,18 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
         active = true;
         Bg.activePlayers++;
         snapshot = false; triedDirect = false; retries = 0; prepared = false;
-        info.setVisibility(View.VISIBLE);
-        info.setText("Łączenie…");
+        video.setVisibility(View.VISIBLE); // po powrocie ze zdjęć – bez tego obraz na żywo już by nie ruszył
+        img.setVisibility(View.GONE);
+        img.setImageDrawable(null);
+        say("Łączenie…");
         resolve();
+    }
+
+    /** Komunikat na środku – ale nie na zdjęciach, które właśnie zastępują obraz. */
+    private void say(String s) {
+        if (img.getVisibility() == View.VISIBLE && img.getDrawable() != null) return;
+        info.setVisibility(View.VISIBLE);
+        info.setText(s);
     }
 
     public void stop() {
@@ -110,7 +119,6 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
                 prepared = true;
                 retries = 0;
                 lastFrame = System.currentTimeMillis();
-                info.setVisibility(View.GONE);
                 p.start();
                 h.removeCallbacks(watchdog);
                 h.postDelayed(watchdog, 3000);
@@ -132,8 +140,7 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
             if (!active || snapshot) return;
             if (prepared && System.currentTimeMillis() - lastFrame > 8000) {
                 prepared = false;
-                info.setText("Łączę ponownie…");
-                info.setVisibility(View.VISIBLE);
+                say("Łączę ponownie…");
                 release();
                 final String u = currentUrl;
                 h.postDelayed(() -> { if (!active) return; if (cam.type == CamSrc.HA || u == null) resolve(); else play(u); }, 2000);
@@ -148,8 +155,7 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
         release();
         if (currentUrl != null && retries < 3) {
             retries++;
-            info.setVisibility(View.VISIBLE);
-            info.setText("Ponawiam (" + retries + "/3)…");
+            say("Ponawiam (" + retries + "/3)…");
             final String u = currentUrl;
             h.postDelayed(() -> { if (!active || snapshot) return; if (cam.type == CamSrc.HA) resolve(); else play(u); }, 2500);
             return;
@@ -165,28 +171,29 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
         img.setVisibility(View.VISIBLE);
         final String u = cam.thumbUrl(App.I.cfg);
         if (u != null) {
-            info.setVisibility(View.GONE);
+            h.removeCallbacks(snapTick);
             h.post(snapTick);
         } else {
-            info.setText("Kamera nie odpowiada");
+            say("Kamera nie odpowiada");
         }
         h.postDelayed(() -> {             // co jakiś czas wróć do obrazu na żywo
             if (!active) return;
-            h.removeCallbacks(snapTick);
             snapshot = false; triedDirect = false;
-            video.setVisibility(View.VISIBLE);
-            img.setVisibility(View.GONE);
-            info.setVisibility(View.VISIBLE);
-            info.setText("Łączenie…");
+            video.setVisibility(View.VISIBLE); // zdjęcia zostają na wierzchu do pierwszej klatki
+            say("Łączenie…");
             resolve();
         }, u == null ? 10000 : 20000);
     }
 
     private final Runnable snapTick = new Runnable() {
         @Override public void run() {
-            if (!active || !snapshot) return;
+            if (!active || img.getVisibility() != View.VISIBLE) return;
             String u = cam.thumbUrl(App.I.cfg);
-            if (u != null) App.I.ha.fetchImage(u, cam.thumbNeedsAuth(), Math.max(320, getWidth()), b -> { if (active) img.setImageBitmap(b); });
+            if (u != null) App.I.ha.fetchImage(u, cam.thumbNeedsAuth(), Math.max(320, getWidth()), b -> {
+                if (!active || img.getVisibility() != View.VISIBLE) return;
+                img.setImageBitmap(b);
+                info.setVisibility(View.GONE);
+            });
             h.postDelayed(this, 2000);
         }
     };
@@ -198,6 +205,11 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
     @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) { release(); return true; }
     @Override public void onSurfaceTextureUpdated(SurfaceTexture st) {
         lastFrame = System.currentTimeMillis();
-        if (prepared && info.getVisibility() == View.VISIBLE && !snapshot) info.setVisibility(View.GONE);
+        if (prepared && !snapshot && (info.getVisibility() == View.VISIBLE || img.getVisibility() == View.VISIBLE)) {
+            h.removeCallbacks(snapTick);
+            img.setVisibility(View.GONE);
+            img.setImageDrawable(null);
+            info.setVisibility(View.GONE);
+        }
     }
 }
