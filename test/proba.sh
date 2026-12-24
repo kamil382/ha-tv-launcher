@@ -4,7 +4,7 @@ P=pl.kamil.halauncher; O=$PWD/out; mkdir -p $O; R=$O/raport.txt; IP=$(hostname -
 pub() { ( cd $O && { [ -d .git ] || git init -q; } && git add -A && git -c user.name=test -c user.email=noreply@anthropic.com commit -qm "wyniki" --allow-empty && timeout 60 git push -q -f "$GH_URL" HEAD:refs/heads/$GH_BR ) >/dev/null 2>&1; }
 shot() { sleep ${2:-2}; timeout 60 adb exec-out screencap -p > $O/$1.png; pub; }
 ( cd /tmp/mtx && ./mediamtx >/tmp/mtx.log 2>&1 ) & sleep 2
-ffmpeg -nostdin -loglevel error -re -f lavfi -i "testsrc2=size=640x360:rate=15" -f lavfi -i "sine=frequency=440" -c:v libx264 -profile:v baseline -preset ultrafast -pix_fmt yuv420p -g 15 -c:a aac -ar 44100 -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/ogrod &
+ffmpeg -nostdin -loglevel error -re -f lavfi -i "testsrc2=size=640x360:rate=15" -f lavfi -i "sine=frequency=440" -c:v libx264 -profile:v baseline -preset ultrafast -pix_fmt yuv420p -g 15 -bsf:v dump_extra -c:a aac -ar 44100 -f rtsp -rtsp_transport tcp rtsp://127.0.0.1:8554/ogrod &
 printf 'log:\n  level: trace\napi:\n  listen: ":1984"\nrtsp:\n  listen: ":8555"\nwebrtc:\n  listen: ":8556"\nstreams:\n  podjazd: rtsp://127.0.0.1:8554/ogrod\n  obraz: rtsp://127.0.0.1:8554/ogrod#media=video\n' > /tmp/go2rtc.yaml
 /tmp/go2rtc -config /tmp/go2rtc.yaml >/tmp/go2rtc.log 2>&1 &
 timeout 300 adb install -r app/build/outputs/apk/release/app-release.apk
