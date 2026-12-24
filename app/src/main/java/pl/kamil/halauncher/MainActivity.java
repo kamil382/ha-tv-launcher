@@ -49,6 +49,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
     private HaClient ha;
 
     private TextView clock, date, status, hint, weather, foot;
+    private NetBadge net;
     private ScrollView scroll;
     private long weatherAt;
     private int weatherVersionShown = -1;
@@ -77,6 +78,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             date.setText(new SimpleDateFormat("EEEE, d MMMM", new Locale("pl", "PL")).format(d));
             if (System.currentTimeMillis() - weatherAt > 15 * 60_000 || weatherVersionShown != Config.weatherVersion)
                 refreshWeather();
+            net.refresh();
             // równo z pełną minutą, a między nimi co 10 s
             h.postDelayed(this, Math.min(10_000, 60_000 - System.currentTimeMillis() % 60_000 + 20));
         }
@@ -225,9 +227,12 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         weather.setPadding(dp(32), 0, 0, 0);
         weather.setSingleLine(true);
         weather.setEllipsize(TextUtils.TruncateAt.END);
-        header.addView(weather);
-        header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        // pogoda bierze resztę miejsca (i w razie czego się skraca), stan HA i sieci widać zawsze
+        header.addView(weather, new LinearLayout.LayoutParams(0, -2, 1f));
         header.addView(status);
+        net = new NetBadge(this);
+        net.setPadding(dp(18), 0, 0, 0);
+        header.addView(net);
         col.addView(header);
 
         sensorsRow = new LinearLayout(this);
@@ -584,6 +589,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
 
     @Override
     public void onStatus(String s, boolean ok) {
+        net.refresh(); // zerwane połączenie to często właśnie sieć – pokaż od razu
         status.setText("● HA: " + s);
         status.setTextColor(ok ? 0xFF5BD18B : 0xFFE0A050);
         updateHint();

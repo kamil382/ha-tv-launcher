@@ -44,7 +44,7 @@ public class SettingsActivity extends Activity {
     private final List<ScrollView> pages = new ArrayList<>();
     private int current = -1;
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
-    private TextView infoHa, infoMqtt, infoTls;
+    private TextView infoHa, infoNet, infoMqtt, infoTls;
 
     /** Kolumna ekranu, z której strzałki nie uciekają w przypadkowe miejsce drugiej kolumny. */
     private class Pane extends android.widget.FrameLayout {
@@ -125,6 +125,7 @@ public class SettingsActivity extends Activity {
     /** Stan połączeń na żywo, dopóki Ustawienia są otwarte. */
     private final Runnable infoTick = new Runnable() {
         @Override public void run() {
+            infoNet.setText(NetBadge.read(SettingsActivity.this).details());
             infoHa.setText(App.I.cfg.url() + "   ·   " + App.I.ha.status);
             infoMqtt.setText(TvEntity.status);
             infoTls.setText(Tls.status);
@@ -305,6 +306,7 @@ public class SettingsActivity extends Activity {
         Config c = App.I.cfg;
         String ip = Ui.localIp();
         col = page("Połączenie");
+        col.addView(info("Sieć", infoNet = Ui.text(this, "", 15, Color.WHITE, false)));
         col.addView(info("Home Assistant", infoHa = Ui.text(this, "", 15, Color.WHITE, false)));
         col.addView(info("Telewizor w HA (MQTT)", infoMqtt = Ui.text(this, "", 15, Color.WHITE, false)));
         col.addView(info("go2rtc", c.go2rtc().isEmpty() ? "nie używany" : c.go2rtc()));
