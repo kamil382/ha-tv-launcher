@@ -11,3 +11,5 @@ Success
 21:20:29   mWakefulness=Dreaming, aplikacja=com.android.dreams.basic
 21:21:30   po przycisku: mWakefulness=Awake pl.test.film/.Film
 21:21:40   stara wersja: film_testowy=68 s  com_android_dreams_basic=61 s   (czujnik: film_testowy; w tym tescie aplikacja naprawde 61 s)
+21:21:42 --- 2. smieciowe czujniki po starej wersji
+21:21:45   encje przed: czas_film_testowy/config czas_com_android_dreams_basic/config 
