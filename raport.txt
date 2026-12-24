@@ -13,3 +13,11 @@ Success
 21:21:40   stara wersja: film_testowy=68 s  com_android_dreams_basic=61 s   (czujnik: film_testowy; w tym tescie aplikacja naprawde 61 s)
 21:21:42 --- 2. smieciowe czujniki po starej wersji
 21:21:45   encje przed: czas_film_testowy/config czas_com_android_dreams_basic/config 
+21:21:46 --- 3. aktualizacja: usluga ma wstac sama, czas odtworzony bez wygaszacza
+Success
+21:21:48   usluga i MQTT po 1 s
+21:21:48   po aktualizacji: versionName=1.0.900 proces=4581 usluga=1 status=online aplikacja=Film testowy ekran=ON
+21:21:48   na wierzchu: pl.test.film/.Film
+21:22:19   czasy: film_testowy=68 s   (przed aktualizacja aplikacja naprawde 61 s + proba przy wyborze)
+21:22:22   encje po: czas_film_testowy/config 
+21:22:22   usuniete z REST:  1 DELETE binary_sensor.ha_launcher_aosp_tv_on_x86_ekran 1 DELETE binary_sensor.ha_launcher_tv_test_ekran 1 DELETE sensor.ha_launcher_aosp_tv_on_x86_aplikacja 1 DELETE sensor.ha_launcher_aosp_tv_on_x86_com_android_dreams_basic 1 DELETE sensor.ha_launcher_aosp_tv_on_x86_czas_korzystania 1 DELETE sensor.ha_launcher_aosp_tv_on_x86_film_testowy 1 DELETE sensor.ha_launcher_tv_test_aplikacja 1 DELETE sensor.ha_launcher_tv_test_com_android_dreams_basic 
