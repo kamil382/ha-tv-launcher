@@ -34,3 +34,5 @@ Success
 21:25:23   mWakefulness=Asleep, aplikacja=wyłączony, ekran=OFF
 21:26:01   mWakefulness=Awake, aplikacja=Film testowy, ekran=ON, na wierzchu pl.test.film/.Film
 21:26:16   przybylo 79 s, powinno 16 s  ZLE
+21:26:18 --- F. druga aplikacja o tej samej nazwie 40 s, potem odinstalowana
+21:27:05   przybylo 40 s, powinno 40 s  OK
