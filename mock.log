@@ -22,3 +22,13 @@
 21:20:10 DELETE sensor.ha_launcher_tv_test_com_dmp_ngsp_dmpandroid
 21:20:10 DELETE sensor.ha_launcher_tv_test_kontroler_uprawnien
 21:20:10 DELETE sensor.ha_launcher_tv_test_com_google_android_apps_tv_dreamx
+21:24:41 AUTH ok
+21:24:41 DELETE binary_sensor.ha_launcher_tv_test_ekran
+21:24:41 DELETE sensor.ha_launcher_tv_test_aplikacja
+21:25:01 POST sensor.ha_launcher_tv_test_czas_korzystania {"state":"3","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:television-play","friendly_name":"
+21:25:01 POST sensor.ha_launcher_tv_test_film_testowy {"state":"3","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:application-outline","friendly_nam
+21:25:01 DELETE sensor.ha_launcher_tv_test_instalator_pakietu
+21:25:01 DELETE sensor.ha_launcher_tv_test_kontroler_uprawnien
+21:25:01 POST sensor.ha_launcher_tv_test_netflix {"state":"0","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:application-outline","friendly_nam
+21:25:01 DELETE sensor.ha_launcher_tv_test_com_dmp_ngsp_dmpandroid
+21:25:01 DELETE sensor.ha_launcher_tv_test_com_google_android_apps_tv_dreamx
