@@ -72,7 +72,7 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
         video.setVisibility(View.VISIBLE); // po powrocie ze zdjęć – bez tego obraz na żywo już by nie ruszył
         img.setImageDrawable(null);
         stills("Łączenie…");
-        resolve();
+        startAgain();
     }
 
     /** Zanim ruszy obraz na żywo: zdjęcia co 2 s; komunikat tylko dopóki nie ma żadnego zdjęcia. */
@@ -133,8 +133,9 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
                 if (my != session || !active) return;
                 Ui.fitVideo(video, p.getVideoWidth(), p.getVideoHeight());
                 prepared = true;
-                lastFrame = System.currentTimeMillis();
-                p.start();
+                final long wait = path.startDelay();
+                lastFrame = System.currentTimeMillis() + wait;
+                h.postDelayed(() -> { if (my == session && active) p.start(); }, wait);
                 h.removeCallbacks(watchdog);
                 h.postDelayed(watchdog, 3000);
             });
@@ -196,7 +197,7 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
         snapshot = false;
         path.reset();
         video.setVisibility(View.VISIBLE);
-        resolve();
+        startAgain();
     }
 
     private final Runnable snapTick = new Runnable() {

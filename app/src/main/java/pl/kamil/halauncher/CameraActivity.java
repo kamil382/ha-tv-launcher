@@ -42,7 +42,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         snapshotMode = false;
         path.reset();
         video.setVisibility(View.VISIBLE); // zdjęcia zostają na wierzchu, dopóki nie przyjdzie pierwsza klatka
-        start();
+        startAgain();
     };
 
     private final int[] busy = {0};
@@ -166,7 +166,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
         video.setVisibility(View.VISIBLE);
         img.setImageDrawable(null);
         stills("Łączenie z obrazem na żywo…");
-        start();
+        startAgain();
     }
 
     @Override
@@ -210,9 +210,10 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
                 if (my != session || !active) return;
                 Ui.fitVideo(video, p.getVideoWidth(), p.getVideoHeight());
                 prepared = true;
-                lastFrame = System.currentTimeMillis();
+                final long wait = path.startDelay();
+                lastFrame = System.currentTimeMillis() + wait;
                 applySound();
-                p.start();
+                h.postDelayed(() -> { if (my == session && active) p.start(); }, wait);
                 path.wantSound(p, () -> {
                     if (my != session || !active) return;
                     prepared = false;

@@ -197,8 +197,9 @@ public final class PipManager {
                 if (my != w.session || w.closed) return;
                 Ui.fitVideo(w.video, p.getVideoWidth(), p.getVideoHeight());
                 w.prepared = true;
-                w.lastFrame = System.currentTimeMillis();
-                p.start();
+                final long wait = w.path.startDelay();
+                w.lastFrame = System.currentTimeMillis() + wait;
+                H.postDelayed(() -> { if (my == w.session && !w.closed) p.start(); }, wait);
                 startWatchdog(w);
             });
             w.mp.setOnInfoListener((p, what, extra) -> {
@@ -258,7 +259,7 @@ public final class PipManager {
             w.snapshots = false;
             w.path.reset();
             w.video.setVisibility(View.VISIBLE); // zdjęcia zostają na wierzchu do pierwszej klatki
-            resolve(w);
+            w.again.run();
         };
         H.postDelayed(w.liveRetry, w.cam.thumbUrl(App.I.cfg) == null ? 10000 : 20000);
     }

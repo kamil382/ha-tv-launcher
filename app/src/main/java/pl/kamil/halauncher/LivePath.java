@@ -83,6 +83,12 @@ public final class LivePath {
 
     boolean worked() { return worked; }
 
+    /**
+     * Ciągły strumień TS rusza z chwilą zapasu: bez niej odtwarzacz przy słabszym strumieniu zaraz po starcie
+     * wpada w buforowanie i zatrzymuje obraz na kilkanaście sekund.
+     */
+    long startDelay() { return "ts".equals(way()) ? 3_000 : 0; }
+
     /** Przyszła pierwsza klatka. */
     void ok() {
         worked = true;
