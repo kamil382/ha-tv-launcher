@@ -37,6 +37,7 @@ for o in SYSTEM_ALERT_WINDOW GET_USAGE_STATS REQUEST_INSTALL_PACKAGES; do adb sh
 adb shell appops write-settings
 adb shell settings put system screen_off_timeout 1800000; adb shell settings put global stay_on_while_plugged_in 0; adb shell svc power stayon false; adb shell dumpsys battery set ac 1
 for s in "screensaver_enabled 1" "screensaver_activate_on_sleep 1" "sleep_timeout -1" "screensaver_components com.android.dreams.basic/.Colors"; do adb shell settings put secure $s; done
+adb shell device_config put attention_manager_service keep_screen_on_enabled false >/dev/null 2>&1   # Android 14: inaczej po przyciemnieniu nie wstaje wygaszacz
 lista() { adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.$1 2>/dev/null | tr -d ' \r' | grep / | cut -d/ -f1 | sort -u; }
 adb logcat -c; adb logcat -b crash -c
 adb shell am start -n $P/.MainActivity >/dev/null; adb forward tcp:8765 tcp:8765; sleep 8

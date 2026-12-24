@@ -204,7 +204,6 @@ public final class TvEntity {
                 lastFull = 0;
                 usageDiscovered.clear();
                 removeOldDevice(m);
-                removeRestStates();
                 W.post(() -> { buildAppList(); publishDiscovery(); });
                 // ping co 30 s w osobnym wątku
                 final MqttLite pm = m;
@@ -257,12 +256,23 @@ public final class TvEntity {
         if (!now.equals(old)) c.setMqttSlug(now);
     }
 
-    /** MQTT działa: stany zastępcze z REST już się nie zmieniają, więc w HA pokazywałyby nieprawdę. */
-    private static void removeRestStates() {
-        if (!restStates) return;
-        restStates = false;
-        App.I.ha.deleteState("sensor." + node() + "_aplikacja");
-        App.I.ha.deleteState("binary_sensor." + node() + "_ekran");
+    /** Usuwa z HA stany z REST, które już się nie zmieniają: spod starej nazwy telewizora i zastępcze, gdy działa MQTT. */
+    private static void cleanRest() {
+        if (!App.I.ha.connected) return;
+        Config c = App.I.cfg;
+        String now = c.deviceSlug(), old = c.restSlug();
+        if (!old.equals(now)) {
+            c.setRestSlug(now);
+            deleteRest(old);
+            App.I.ha.deleteState("sensor.ha_launcher_" + old + "_czas_korzystania");
+            for (String s : UsageTracker.knownSlugs()) App.I.ha.deleteState("sensor.ha_launcher_" + old + "_" + s);
+        }
+        if (restStates && mqtt != null) { restStates = false; deleteRest(now); }
+    }
+
+    private static void deleteRest(String dev) {
+        App.I.ha.deleteState("sensor.ha_launcher_" + dev + "_aplikacja");
+        App.I.ha.deleteState("binary_sensor.ha_launcher_" + dev + "_ekran");
     }
 
     private static void buildAppList() {
@@ -400,6 +410,7 @@ public final class TvEntity {
 
     private static void publishAll() {
         lastFull = SystemClock.elapsedRealtime();
+        cleanRest();
         final boolean scr = screenOn;
         final String label = !scr ? "wyłączony" : saver ? SAVER : curLabel.isEmpty() ? "nieznana" : curLabel;
         if (mqtt != null) {
@@ -451,6 +462,7 @@ public final class TvEntity {
             for (Map.Entry<String, UsageTracker.Entry> x : all.entrySet()) {
                 String slug = x.getKey(), topic = base() + "/usage/" + slug;
                 UsageTracker.Entry e = x.getValue();
+                usageDiscovered.remove("-" + slug);
                 if (usageDiscovered.add(slug)) {
                     JSONObject cfg = ent("Czas – " + e.label, "czas_" + slug, "mdi:timer-outline")
                             .put("state_topic", topic)
@@ -469,6 +481,7 @@ public final class TvEntity {
                         .put("pakiet", e.pkg).toString(), true);
             }
             for (String slug : UsageTracker.leftovers(all)) if (usageDiscovered.add("-" + slug)) {
+                usageDiscovered.remove(slug);
                 m.publish("homeassistant/sensor/" + node() + "/czas_" + slug + "/config", "", true);
                 m.publish(base() + "/usage/" + slug, "", true);
                 m.publish(base() + "/usage/" + slug + "/attr", "", true);

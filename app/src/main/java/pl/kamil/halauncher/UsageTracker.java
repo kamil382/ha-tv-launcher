@@ -227,21 +227,25 @@ public final class UsageTracker {
         return m;
     }
 
-    /** Czujniki, które starsze wersje założyły dla okien systemu, wygaszacza i odinstalowanych aplikacji – do usunięcia z HA. */
-    static List<String> leftovers(Map<String, Entry> sensors) {
-        List<String> l = new ArrayList<>();
+    /** Czujniki okien systemu, wygaszaczy i aplikacji, których już nie ma (zakładały je starsze wersje) – do usunięcia z HA. */
+    static Set<String> leftovers(Map<String, Entry> sensors) {
+        Set<String> l = knownSlugs();
+        l.removeAll(sensors.keySet());
+        return l;
+    }
+
+    /** Końcówki nazw wszystkich czujników aplikacji, jakie kiedykolwiek wysłano. */
+    static Set<String> knownSlugs() {
+        Set<String> l = new HashSet<>();
         JSONObject known = App.I.cfg.usageKnown();
-        for (Iterator<String> it = known.keys(); it.hasNext(); ) {
-            String pkg = it.next(), s = slug(pkg, known.optString(pkg, pkg));
-            if (!sensors.containsKey(s) && !l.contains(s)) l.add(s);
-        }
+        for (Iterator<String> it = known.keys(); it.hasNext(); ) { String pkg = it.next(); l.add(slug(pkg, known.optString(pkg, pkg))); }
         return l;
     }
 
     private static boolean leftover(Context c, String pkg, String label) {
         if (system(pkg)) return true;
-        // sama nazwa pakietu zamiast nazwy = aplikacji już nie ma; od Androida 11 system nie zawsze to mówi, więc wtedy zostaje
-        if (!label.equals(pkg) || Build.VERSION.SDK_INT >= 30) return false;
+        // sama nazwa pakietu = aplikacji już nie ma albo to okno bez ikony w launcherze (np. inny wygaszacz)
+        if (!label.equals(pkg)) return false;
         try { c.getPackageManager().getApplicationInfo(pkg, 0); return false; } catch (Exception e) { return true; }
     }
 

@@ -145,6 +145,10 @@ public class Config {
         return Math.abs(System.currentTimeMillis() - t) < 10 * 60_000;
     }
 
+    /** Nazwa urządzenia, pod którą są teraz w HA stany z REST (na początku domyślna, czyli model). */
+    public String restSlug() { return p.getString("rest_slug", slug(android.os.Build.MODEL)); }
+    public void setRestSlug(String s) { p.edit().putString("rest_slug", s).apply(); }
+
     /** Nazwa urządzenia, pod którą encje MQTT są teraz w HA – po zmianie nazwy stare trzeba usunąć. */
     public String mqttSlug() { return p.getString("mqtt_slug", ""); }
     public void setMqttSlug(String s) { p.edit().putString("mqtt_slug", s).apply(); }
