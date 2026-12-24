@@ -102,8 +102,8 @@ public final class Updater {
         installApk(ctx, r.apkUrl, r.size, ctx.getPackageName(), cb);
     }
 
-    /** Dowolny APK z linku. selfPkg = własny pakiet (aktualizacja launchera) albo null (inna aplikacja). */
-    public static void installApk(final Context ctx, final String apkUrl, final long sizeHint, final String selfPkg,
+    /** Dowolny APK z linku. pkg = oczekiwany pakiet (Android odrzuci plik z inną aplikacją w środku) albo null. */
+    public static void installApk(final Context ctx, final String apkUrl, final long sizeHint, final String pkg,
                                   final ProgressCallback cb) {
         final Context c = ctx.getApplicationContext();
         new Thread(() -> {
@@ -113,9 +113,9 @@ public final class Updater {
                 PackageInstaller pi = c.getPackageManager().getPackageInstaller();
                 PackageInstaller.SessionParams params =
                         new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                if (selfPkg != null) {
-                    params.setAppPackageName(selfPkg);
-                    if (Build.VERSION.SDK_INT >= 31)
+                if (pkg != null && !pkg.isEmpty()) {
+                    params.setAppPackageName(pkg);
+                    if (Build.VERSION.SDK_INT >= 31 && pkg.equals(c.getPackageName()))
                         params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
                 }
                 int id = pi.createSession(params);

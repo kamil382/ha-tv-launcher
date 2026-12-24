@@ -31,13 +31,30 @@ public final class Ui {
     }
 
     /** Podświetlenie fokusu pilota: biała ramka + lekkie powiększenie. */
-    public static void focusable(final View v, final GradientDrawable bg) {
+    /**
+     * Okienka nad aplikacjami. Od Androida 12 okno „nie do dotknięcia” system rysuje półprzezroczyste,
+     * więc tam ta flaga odpada (na telewizorze nie ma dotyku, pilot i tak omija okienko).
+     */
+    static final int OVERLAY_FLAGS = android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            | (android.os.Build.VERSION.SDK_INT >= 31 ? 0 : android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+
+    /** Powiększony, zaznaczony element nie jest przycinany przez kontener (także na jego odstępach). */
+    public static void noClip(android.view.ViewGroup g) {
+        g.setClipChildren(false);
+        g.setClipToPadding(false);
+    }
+
+    public static void focusable(View v, GradientDrawable bg) { focusable(v, bg, 0, 0); }
+
+    /** idle, idleColor – cienka ramka elementu, gdy nie jest zaznaczony. */
+    public static void focusable(final View v, final GradientDrawable bg, final int idle, final int idleColor) {
         final Context c = v.getContext();
         v.setFocusable(true);
         v.setClickable(true);
         v.setBackground(bg);
         v.setOnFocusChangeListener((view, has) -> {
-            bg.setStroke(has ? dp(c, 3) : 0, Color.WHITE);
+            bg.setStroke(has ? dp(c, 3) : idle, has ? Color.WHITE : idleColor);
             view.animate().scaleX(has ? 1.07f : 1f).scaleY(has ? 1.07f : 1f).setDuration(120).start();
             view.setElevation(has ? dp(c, 8) : 0);
         });
@@ -119,6 +136,43 @@ public final class Ui {
         return 0xFF41BDF5;
     }
 
+    /** Obraz z kamery w zachowanych proporcjach (czarne pasy zamiast rozciągania). */
+    public static void fitVideo(final android.view.TextureView tv, final int vw, final int vh) {
+        if (vw <= 0 || vh <= 0) return;
+        final Runnable fit = () -> {
+            float w = tv.getWidth(), h = tv.getHeight();
+            if (w <= 0 || h <= 0) return;
+            float k = Math.min(w / vw, h / vh);
+            float sx = vw * k / w, sy = vh * k / h;
+            if (sx > 0.985f && sy > 0.985f) { sx = 1f; sy = 1f; } // np. 1920×1088 – bez cienkich pasów
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.setScale(sx, sy, w / 2, h / 2);
+            tv.setTransform(m);
+            tv.invalidate();
+        };
+        if (tv.getWidth() > 0) fit.run(); else tv.post(fit);
+    }
+
+    /** Stan czujnika dwustanowego wg rodzaju: drzwi → Otwarte / Zamknięte, ruch → Ruch / Brak ruchu itd. */
+    private static String binaryText(boolean on, String dc) {
+        switch (dc) {
+            case "door": case "garage_door": case "window": case "opening": return on ? "Otwarte" : "Zamknięte";
+            case "lock": return on ? "Otwarty" : "Zamknięty";
+            case "motion": case "moving": return on ? "Ruch" : "Brak ruchu";
+            case "occupancy": case "presence": return on ? "Obecność" : "Pusto";
+            case "moisture": return on ? "Zalanie!" : "Sucho";
+            case "smoke": return on ? "Dym!" : "Brak dymu";
+            case "gas": case "carbon_monoxide": return on ? "Gaz!" : "W normie";
+            case "problem": case "safety": case "tamper": return on ? "Problem" : "OK";
+            case "battery": return on ? "Słaba" : "W normie";
+            case "connectivity": return on ? "Połączono" : "Rozłączono";
+            case "plug": return on ? "Podłączone" : "Odłączone";
+            case "running": return on ? "Działa" : "Nie działa";
+            case "battery_charging": return on ? "Ładuje się" : "Nie ładuje";
+            default: return on ? "Wł." : "Wył.";
+        }
+    }
+
     // ---------- teksty stanów ----------
 
     public static boolean isOn(String s) {
@@ -147,6 +201,9 @@ public final class Ui {
                 String tgt = a.has("temperature") && !a.isNull("temperature") ? " → " + num(a.optString("temperature")) + "°" : "";
                 return (cur + tgt).isEmpty() ? tr(s) : cur + tgt;
             }
+            case "binary_sensor":
+                if ("on".equals(s) || "off".equals(s)) return binaryText("on".equals(s), a.optString("device_class", ""));
+                break;
             case "cover":
                 if (a.has("current_position")) return tr(s) + " " + a.optInt("current_position") + "%";
                 break;

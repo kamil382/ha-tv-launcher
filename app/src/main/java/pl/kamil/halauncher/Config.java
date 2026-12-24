@@ -26,6 +26,9 @@ public class Config {
         return u;
     }
 
+    public java.util.Set<String> aacCams() { return new java.util.HashSet<>(p.getStringSet("aac_cams", new java.util.HashSet<>())); }
+    public void setAacCams(java.util.Set<String> v) { p.edit().putStringSet("aac_cams", new java.util.HashSet<>(v)).apply(); }
+
     public String go2rtc() {
         String u = p.getString(GO2RTC, "http://192.168.100.180:1984").trim();
         while (u.endsWith("/")) u = u.substring(0, u.length() - 1);
@@ -125,6 +128,10 @@ public class Config {
         }
         return v;
     }
+
+    /** Nazwa urządzenia, pod którą encje MQTT są teraz w HA – po zmianie nazwy stare trzeba usunąć. */
+    public String mqttSlug() { return p.getString("mqtt_slug", ""); }
+    public void setMqttSlug(String s) { p.edit().putString("mqtt_slug", s).apply(); }
 
     public boolean configured() { return !url().isEmpty() && !token().isEmpty(); }
 
@@ -263,12 +270,26 @@ public class Config {
         p.edit().putString(key, android.text.TextUtils.join("\n", lines)).apply();
     }
 
-    public void save(Map<String, String> values) {
+    private static String host(String url) {
+        try { String h = android.net.Uri.parse(url.trim()).getHost(); return h == null ? "" : h.toLowerCase(); }
+        catch (Exception e) { return ""; }
+    }
+
+    /** Zapis ze strony konfiguracji. Zwraca true, gdy zmienił się adres HA i trzeba podać token od nowa. */
+    public boolean save(Map<String, String> values) {
+        String oldHost = host(url()), oldMqtt = String.valueOf(mqttHost());
         SharedPreferences.Editor e = p.edit();
         for (Map.Entry<String, String> v : values.entrySet()) {
             if ((TOKEN.equals(v.getKey()) || MQTT_PASS.equals(v.getKey())) && v.getValue().trim().isEmpty()) continue; // puste = zostaw stare
             e.putString(v.getKey(), v.getValue());
         }
-        e.apply();
+        e.commit();
+        listsVersion++; // ekran główny odświeży się także wtedy, gdy teraz widać inną aplikację
+        // Sekrety należą do serwera, dla którego je wpisano – nie wysyłaj ich pod nowy adres
+        String t = values.get(TOKEN), mp = values.get(MQTT_PASS);
+        boolean askToken = !oldHost.equals(host(url())) && !token().isEmpty() && (t == null || t.trim().isEmpty());
+        if (askToken) p.edit().remove(TOKEN).commit();
+        if (!oldMqtt.equalsIgnoreCase(String.valueOf(mqttHost())) && (mp == null || mp.trim().isEmpty())) p.edit().remove(MQTT_PASS).commit();
+        return askToken;
     }
 }

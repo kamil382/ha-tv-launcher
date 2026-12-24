@@ -101,7 +101,11 @@ public class RtspGrabber implements TextureView.SurfaceTextureListener {
         if (cur == null || mp == null || cur.tv.getSurfaceTexture() != st) return;
         if (++frames < 3) return; // pierwsze klatki bywają czarne/szare
         Bitmap b = null;
-        try { b = cur.tv.getBitmap(Math.max(1, cur.tv.getWidth() / 2), Math.max(1, cur.tv.getHeight() / 2)); }
+        try {
+            // w proporcjach kamery – miniatura 4:3 nie jest rozciągnięta do 16:9
+            int vw = mp.getVideoWidth(), vh = mp.getVideoHeight(), bw = Math.max(1, cur.tv.getWidth() / 2);
+            b = cur.tv.getBitmap(bw, vw > 0 && vh > 0 ? Math.max(1, bw * vh / vw) : Math.max(1, cur.tv.getHeight() / 2));
+        }
         catch (Throwable ignored) { }
         if (b != null) {
             cur.iv.setImageBitmap(b);
@@ -113,7 +117,7 @@ public class RtspGrabber implements TextureView.SurfaceTextureListener {
     @Override public void onSurfaceTextureAvailable(SurfaceTexture st, int w, int hgt) { }
     @Override public void onSurfaceTextureSizeChanged(SurfaceTexture st, int w, int hgt) { }
     @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture st) {
-        if (cur != null && cur.tv.getSurfaceTexture() == st) { h.removeCallbacks(timeout); release(); }
+        if (cur != null && cur.tv.getSurfaceTexture() == st) finishCurrent(); // zwolnij i przejdź do następnej kamery
         return true;
     }
 }
