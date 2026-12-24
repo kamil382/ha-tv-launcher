@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { api: [25, 28, 34] }
+      matrix: { api: [25, 28, 34], test: [wygaszacz, licznik] }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
@@ -45,7 +45,7 @@ jobs:
         timeout-minutes: 45
         env:
           GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
-          GH_BR: test-nowe-${{ matrix.api }}
+          GH_BR: ${{ matrix.test == 'licznik' && 'test-proba' || 'test-nowe' }}-${{ matrix.api }}
         with:
           api-level: ${{ matrix.api }}
           target: android-tv
@@ -53,4 +53,4 @@ jobs:
           profile: tv_1080p
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash test/wygaszacz.sh
+          script: bash test/${{ matrix.test }}.sh

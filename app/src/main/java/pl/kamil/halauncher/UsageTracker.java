@@ -95,7 +95,9 @@ public final class UsageTracker {
         long saved = p.getLong("run", 0);
         if (p.getInt("boots", 0) != boots(c) || saved > run) saved = 0; // od zapisu urządzenie startowało od nowa
         String today = today();
-        if (D.roll(today, tickAt)) from = midnight();       // nowy dzień: odtwórz od północy
+        // nowy dzień: odtwórz od północy, ale tylko od startu urządzenia – gdy po zaniku prądu przestawia się zegar,
+        // Android przesuwa wczorajsze zdarzenia na dzisiaj
+        if (D.roll(today, tickAt)) from = Math.max(midnight(), boot);
         else if (today.equals(D.day)) from = boot + saved;  // uzupełnij czas, gdy usługa nie działała
         else return;                                        // zegar jeszcze bez godziny z sieci
         if (from >= now) return;
