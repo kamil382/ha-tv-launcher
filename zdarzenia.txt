@@ -1,0 +1,17 @@
+      time="12/24/2026, 9:15 PM" type=MOVE_TO_FOREGROUND package=com.android.tv.settings class=com.android.tv.settings.system.FallbackHome 
+      time="12/24/2026, 9:15 PM" type=MOVE_TO_BACKGROUND package=com.android.tv.settings class=com.android.tv.settings.system.FallbackHome 
+      time="12/24/2026, 9:15 PM" type=MOVE_TO_FOREGROUND package=com.android.sdksetup class=com.android.sdksetup.DefaultActivity 
+      time="12/24/2026, 9:15 PM" type=MOVE_TO_BACKGROUND package=com.android.sdksetup class=com.android.sdksetup.DefaultActivity 
+      time="12/24/2026, 9:15 PM" type=MOVE_TO_FOREGROUND package=com.google.android.leanbacklauncher class=com.google.android.leanbacklauncher.MainActivity 
+      time="12/24/2026, 9:16 PM" type=MOVE_TO_BACKGROUND package=com.google.android.leanbacklauncher class=com.google.android.leanbacklauncher.MainActivity 
+      time="12/24/2026, 9:16 PM" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity 
+      time="12/24/2026, 9:16 PM" type=MOVE_TO_BACKGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity 
+      time="12/24/2026, 9:16 PM" type=MOVE_TO_FOREGROUND package=pl.test.film class=pl.test.film.Film 
+      time="12/24/2026, 9:16 PM" type=MOVE_TO_BACKGROUND package=pl.test.film class=pl.test.film.Film 
+      time="12/24/2026, 9:16 PM" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity 
+      time="12/24/2026, 9:16 PM" type=MOVE_TO_BACKGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity 
+      time="12/24/2026, 9:16 PM" type=MOVE_TO_FOREGROUND package=pl.test.film class=pl.test.film.Film 
+      time="12/24/2026, 9:17 PM" type=MOVE_TO_BACKGROUND package=pl.test.film class=pl.test.film.Film 
+      time="12/24/2026, 9:18 PM" type=MOVE_TO_FOREGROUND package=pl.test.film class=pl.test.film.Film 
+      time="12/24/2026, 9:19 PM" type=MOVE_TO_BACKGROUND package=pl.test.film class=pl.test.film.Film 
+      time="12/24/2026, 9:19 PM" type=MOVE_TO_FOREGROUND package=pl.kamil.halauncher class=pl.kamil.halauncher.MainActivity 

@@ -1,0 +1,13 @@
+21:15:55 === API 25
+21:16:01   uid=0
+Success
+21:16:16   zapis: 303
+21:16:26   stara wersja: versionName=1.0.43 proces=2928 usluga=1 status=online aplikacja=Ekran główny ekran=ON
+21:16:27   aplikacje: pl.test.film com.lego.android.tvleanback pl.test.film pl.test.film2 com.google.android.youtube.tv com.android.vending
+21:16:34   wybrana: pl.test.film (pl.test.film/.Film)
+21:16:44 --- A. stara wersja: aplikacja 45 s, wygaszacz 60 s, aplikacja 15 s
+21:17:45   wygaszacz: jest
+21:18:00   mWakefulness=Dreaming, aplikacja=Film testowy
+21:19:01   po przycisku: mWakefulness=Awake pl.test.film/.Film
+21:19:12   stara wersja: film_testowy=83 s   (czujnik: film_testowy; naprawde 76 s + proba przy wyborze ok. 7 s)
+21:19:15   encje przed: czas_film_testowy/config 
