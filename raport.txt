@@ -28,3 +28,8 @@ Success
 21:22:38   w trakcie wygaszacza: versionName=1.0.900 proces=4410 usluga=1 status=online aplikacja=Wygaszacz ekranu ekran=ON
 21:23:10   po przycisku: versionName=1.0.900 proces=4410 usluga=1 status=online aplikacja=Film testowy ekran=ON
 21:23:25   przybylo 36 s, powinno 40 s  OK
+21:23:26 --- E. wygaszacz przechodzi w uspienie, potem pobudka
+21:23:48   wygaszacz: jest
+21:24:03   mWakefulness=Asleep, aplikacja=wyłączony, ekran=OFF
+21:24:41   mWakefulness=Awake, aplikacja=Film testowy, ekran=ON, na wierzchu pl.test.film/.Film
+21:24:56   przybylo 39 s, powinno 37 s  OK
