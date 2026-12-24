@@ -348,10 +348,10 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         // zapamiętaj zaznaczenie: przebudowa usuwa elementy, a pilot nie może „zgubić” ramki
         LinearLayout[] boxes = {tilesRow, sensorsRow, camsRow};
         LinearLayout had = null;
-        int at = 0, before = 0;
+        int hadAt = 0, before = 0;
         for (LinearLayout b : boxes) {
             before += b.getChildCount();
-            if (b.hasFocus()) { had = b; at = Math.max(0, b.indexOfChild(b.getFocusedChild())); }
+            if (b.hasFocus()) { had = b; hadAt = Math.max(0, b.indexOfChild(b.getFocusedChild())); }
         }
         mainCol.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         tiles.clear(); sensors.clear(); cams.clear(); camLabels.clear();
@@ -505,7 +505,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         tilesSection.setVisibility(tiles.isEmpty() ? View.GONE : View.VISIBLE);
         camsSection.setVisibility(cams.isEmpty() ? View.GONE : View.VISIBLE);
         mainCol.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
-        if (had != null && had.getChildCount() > 0) had.getChildAt(Math.min(at, had.getChildCount() - 1)).requestFocus();
+        if (had != null && had.getChildCount() > 0) had.getChildAt(Math.min(hadAt, had.getChildCount() - 1)).requestFocus();
         else if (had != null || (before == 0 && tilesRow.getChildCount() + sensorsRow.getChildCount() + camsRow.getChildCount() > 0)) focusTop();
         grabber.setTargets(grabs);
         applyKeepScreen();
