@@ -18,14 +18,16 @@ import android.widget.TextView;
 
 /**
  * Jedno okienko kamery na żywo (do siatki): od razu zdjęcia, a gdy ruszy – obraz na żywo (LivePath),
- * ponowne próby, strażnik zatrzymanego obrazu, zwalnianie w tle. Bez dźwięku.
+ * ponowne próby, strażnik zatrzymanego obrazu, zwalnianie w tle. Dźwięk na życzenie.
  */
 public class CamView extends FrameLayout implements TextureView.SurfaceTextureListener {
     public final CamSrc cam;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final TextureView video;
     private final ImageView img;
-    private final TextView info;
+    private final TextView info, label;
+    private final boolean sound;
+    private boolean loud = true;
     private final GradientDrawable frame;
     private MediaPlayer mp;
     private Surface surface;
@@ -35,10 +37,11 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
     private int session, resolving;
     private long lastFrame;
 
-    public CamView(Context c, CamSrc cam) {
+    public CamView(Context c, CamSrc cam, boolean sound) {
         super(c);
         this.cam = cam;
-        path = new LivePath(cam, false);
+        this.sound = sound;
+        path = new LivePath(cam, sound);
         frame = Ui.rounded(c, Color.BLACK, 10);
         setBackground(frame);
         int p = Ui.dp(c, 3);
@@ -54,13 +57,25 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
         img.setScaleType(ImageView.ScaleType.CENTER_CROP);
         img.setVisibility(View.GONE);
         addView(img, new LayoutParams(-1, -1));
-        TextView label = Ui.text(c, cam.displayName(), 15, Color.WHITE, true);
+        label = Ui.text(c, cam.displayName(), 15, Color.WHITE, true);
         label.setShadowLayer(6, 0, 0, Color.BLACK);
         label.setPadding(Ui.dp(c, 10), Ui.dp(c, 6), 0, 0);
         addView(label, new LayoutParams(-2, -2, Gravity.TOP | Gravity.START));
         info = Ui.text(c, "Łączenie…", 13, 0xFFB0BEC5, false);
         info.setShadowLayer(4, 0, 0, Color.BLACK);
         addView(info, new LayoutParams(-2, -2, Gravity.CENTER));
+    }
+
+    /** Włącza / wycisza dźwięk tego okienka (gdy w ogóle ma grać). */
+    public void setLoud(boolean on) {
+        loud = on;
+        applyVolume();
+        label.setText(cam.displayName() + (on ? "" : "  \uD83D\uDD07"));
+    }
+
+    private void applyVolume() {
+        float v = sound && loud ? 1f : 0f;
+        if (mp != null) try { mp.setVolume(v, v); } catch (Exception ignored) { }
     }
 
     public void start() {
@@ -127,7 +142,7 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
             mp = new MediaPlayer();
             mp.setSurface(surface);
             mp.setDataSource(getContext(), Uri.parse(url));
-            mp.setVolume(0f, 0f);
+            applyVolume();
             mp.setOnVideoSizeChangedListener((p, vw, vh) -> { if (my == session) Ui.fitVideo(video, vw, vh); });
             mp.setOnPreparedListener(p -> {
                 if (my != session || !active) return;
@@ -135,7 +150,16 @@ public class CamView extends FrameLayout implements TextureView.SurfaceTextureLi
                 prepared = true;
                 final long wait = path.startDelay();
                 lastFrame = System.currentTimeMillis() + wait;
+                applyVolume();
                 h.postDelayed(() -> { if (my == session && active) p.start(); }, wait);
+                path.wantSound(p, () -> {
+                    if (my != session || !active) return;
+                    prepared = false;
+                    release();
+                    stills("Włączam dźwięk…");
+                    h.removeCallbacks(again);
+                    h.postDelayed(again, 500);
+                });
                 h.removeCallbacks(watchdog);
                 h.postDelayed(watchdog, 3000);
             });

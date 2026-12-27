@@ -82,6 +82,12 @@ Ogród | rtsp://admin:haslo@192.168.100.50:554/Streaming/Channels/102
 Zanim ruszy obraz na żywo (zwykle kilka–kilkanaście sekund), widać zdjęcia z kamery. Launcher sam wybiera
 drogę, która działa, i ją zapamiętuje. Obraz dekoduje sprzętowo telewizor. Na miniatury warto dać strumień podrzędny (np. `/102` w Hikvision).
 
+### Wybrane kamery razem, z dźwiękiem
+
+Przycisk **Wybrane kamery** w rzędzie kamer: zaznaczasz np. 3 kamery i **Otwórz** pokazuje je razem, jak największe,
+z dźwiękiem. Wybór jest pamiętany. Przytrzymanie OK na jednej z nich zostawia dźwięk tylko z niej, ponowne – znów ze wszystkich.
+W HA jest do tego przycisk „Wybrane kamery” (MQTT) i zdarzenie `tv_launcher_command` z `command: picked_cameras`.
+
 ### Okienka kamer (obraz w obrazie)
 
 - w launcherze **przytrzymaj OK** na kamerze → okienko w rogu ekranu (ponownie przytrzymaj → zamknij),
