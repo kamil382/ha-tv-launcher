@@ -170,6 +170,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         if (appsVersionShown != Config.appsVersion) loadApps();
         if (layoutShown != Config.layoutVersion) applySectionOrder();
         if (listsShown != Config.listsVersion) { listsShown = Config.listsVersion; rebuildHa(); }
+        showPicked();
         applyKeepScreen();
         h.post(() -> { if (getCurrentFocus() == null) focusTop(); });
     }
@@ -451,24 +452,10 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         }
 
         if (c.cameras().size() >= 2) {
-            // przycisk „Wszystkie kamery”
-            LinearLayout all = new LinearLayout(this);
-            all.setOrientation(LinearLayout.VERTICAL);
-            all.setGravity(Gravity.CENTER);
-            Ui.focusable(all, Ui.rounded(this, 0xFF23384A, 12));
-            ImageView gi = new ImageView(this);
-            gi.setImageResource(R.drawable.mdi_cctv);
-            gi.setColorFilter(0xFF41BDF5);
-            all.addView(gi, new LinearLayout.LayoutParams(dp(48), dp(48)));
-            TextView at = Ui.text(this, "Wszystkie kamery", 16, Color.WHITE, true);
-            at.setGravity(Gravity.CENTER);
-            at.setPadding(0, dp(8), 0, 0);
-            all.addView(at);
-            TextView an = Ui.text(this, c.cameras().size() + " na jednym ekranie", 12, 0xFF8B98A5, false);
-            an.setGravity(Gravity.CENTER);
-            all.addView(an);
-            all.setOnClickListener(x -> startActivity(new Intent(this, MultiCamActivity.class)));
-            camsRow.addView(all, rowLp(200, 180));
+            TextView all = camButton("Wszystkie kamery", R.drawable.mdi_cctv, MultiCamActivity.class);
+            all.setText(c.cameras().size() + " na jednym ekranie");
+            pickInfo = camButton("Wybrane kamery", R.drawable.mdi_play_circle, PickCamsActivity.class);
+            showPicked();
         }
         for (final CamSrc cam : c.cameras()) {
             FrameLayout f = new FrameLayout(this);
@@ -524,6 +511,36 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         onStates();
         h.removeCallbacks(camTick);
         h.post(camTick);
+    }
+
+    private TextView pickInfo;
+
+    private void showPicked() {
+        if (pickInfo == null) return;
+        int n = App.I.cfg.pickedCameras().size();
+        pickInfo.setText(n == 0 ? "wybierz, z dźwiękiem" : "zaznaczone: " + n + ", z dźwiękiem");
+    }
+
+    /** Duży przycisk na początku rzędu kamer; zwraca jego dolny podpis. */
+    private TextView camButton(String title, int icon, final Class<?> screen) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        Ui.focusable(box, Ui.rounded(this, 0xFF23384A, 12));
+        ImageView gi = new ImageView(this);
+        gi.setImageResource(icon);
+        gi.setColorFilter(0xFF41BDF5);
+        box.addView(gi, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        TextView t = Ui.text(this, title, 16, Color.WHITE, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(8), 0, 0);
+        box.addView(t);
+        TextView sub = Ui.text(this, "", 12, 0xFF8B98A5, false);
+        sub.setGravity(Gravity.CENTER);
+        box.addView(sub);
+        box.setOnClickListener(x -> startActivity(new Intent(this, screen)));
+        camsRow.addView(box, rowLp(200, 180));
+        return sub;
     }
 
     private void updateHint() {

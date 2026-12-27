@@ -240,7 +240,7 @@ public final class TvEntity {
             String node = "/ha_launcher_" + old + "/";
             List<String> ids = new ArrayList<>();
             for (String x : new String[]{"sensor/aplikacja", "binary_sensor/ekran", "select/uruchom", "number/glosnosc", "switch/wycisz",
-                    "button/home", "button/wstecz", "button/usypij", "button/kamery", "sensor/czas"}) ids.add(x);
+                    "button/home", "button/wstecz", "button/usypij", "button/kamery", "button/wybrane", "sensor/czas"}) ids.add(x);
             JSONObject known = c.usageKnown();
             java.util.Iterator<String> it = known.keys();
             while (it.hasNext()) {
@@ -335,9 +335,12 @@ public final class TvEntity {
                     .put("command_topic", b + "/cmd").put("payload_press", "back"));
             disc("button", "usypij", ent("Uśpij", "usypij", "mdi:power-sleep")
                     .put("command_topic", b + "/cmd").put("payload_press", "sleep"));
-            if (App.I.cfg.cameras().size() > 0)
+            if (App.I.cfg.cameras().size() > 0) {
                 disc("button", "kamery", ent("Wszystkie kamery", "kamery", "mdi:cctv")
                         .put("command_topic", b + "/cmd").put("payload_press", "all_cameras"));
+                disc("button", "wybrane", ent("Wybrane kamery", "wybrane", "mdi:play-circle")
+                        .put("command_topic", b + "/cmd").put("payload_press", "picked_cameras"));
+            }
             disc("sensor", "czas", ent("Czas korzystania dziś", "czas", "mdi:television-play")
                     .put("state_topic", b + "/usage").put("unit_of_measurement", "min")
                     .put("device_class", "duration").put("state_class", "total_increasing"));
@@ -514,6 +517,10 @@ public final class TvEntity {
                     break;
                 case "all_cameras":
                     ctx.startActivity(new Intent(ctx, MultiCamActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    break;
+                case "picked_cameras": // bez zaznaczonych kamer – od razu ekran wyboru
+                    ctx.startActivity(new Intent(ctx, App.I.cfg.pickedCameras().isEmpty() ? PickCamsActivity.class : MultiCamActivity.class)
+                            .putExtra("picked", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     break;
                 case "back": global(1); break;              // GLOBAL_ACTION_BACK
                 case "sleep": global(8); break;             // GLOBAL_ACTION_LOCK_SCREEN

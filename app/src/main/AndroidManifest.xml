@@ -92,6 +92,11 @@
             android:screenOrientation="landscape" />
 
         <activity
+            android:name=".PickCamsActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <activity
             android:name=".CameraActivity"
             android:exported="false"
             android:screenOrientation="landscape" />

@@ -29,6 +29,15 @@ public class Config {
     public java.util.Set<String> aacCams() { return new java.util.HashSet<>(p.getStringSet("aac_cams", new java.util.HashSet<>())); }
     public void setAacCams(java.util.Set<String> v) { p.edit().putStringSet("aac_cams", new java.util.HashSet<>(v)).apply(); }
 
+    /** Kamery zaznaczone na ekranie „Wybierz kamery” (w kolejności z listy kamer; usunięte z konfiguracji odpadają). */
+    public List<CamSrc> pickedCameras() {
+        java.util.Set<String> s = p.getStringSet("picked_cams", new java.util.HashSet<>());
+        List<CamSrc> out = new java.util.ArrayList<>();
+        for (CamSrc c : cameras()) if (s.contains(c.src)) out.add(c);
+        return out;
+    }
+    public void setPickedCameras(java.util.Set<String> v) { p.edit().putStringSet("picked_cams", new java.util.HashSet<>(v)).apply(); }
+
     public String go2rtc() {
         String u = p.getString(GO2RTC, "http://192.168.100.180:1984").trim();
         while (u.endsWith("/")) u = u.substring(0, u.length() - 1);
