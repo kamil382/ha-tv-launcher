@@ -234,7 +234,22 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         net = new NetBadge(this);
         net.setPadding(dp(18), 0, 0, 0);
         header.addView(net);
-        col.addView(header);
+        if (phone()) {
+            // na telefonie aplikacji są dziesiątki, a kafelek Ustawień jest na samym końcu – tu jest zawsze pod ręką
+            LinearLayout bar = new LinearLayout(this);
+            bar.setGravity(Gravity.CENTER_VERTICAL);
+            Ui.noClip(bar);
+            bar.addView(header, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView gear = Ui.text(this, "\u2699  Ustawienia", 16, Color.WHITE, true);
+            gear.setSingleLine(true);
+            gear.setPadding(dp(16), dp(12), dp(16), dp(12));
+            Ui.focusable(gear, Ui.rounded(this, 0xFF2A3A4A, 10));
+            gear.setOnClickListener(x -> openSettings());
+            LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-2, -2);
+            glp.setMargins(dp(16), 0, 0, 0);
+            bar.addView(gear, glp);
+            col.addView(bar);
+        } else col.addView(header);
 
         sensorsRow = new LinearLayout(this);
         sensorsRow.setPadding(0, dp(10), 0, dp(4));
@@ -263,8 +278,7 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         appsSection = appsBox;
         appsGrid = new GridLayout(this);
         Ui.noClip(appsGrid);
-        int widthDp = (int) (getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
-        appsGrid.setColumnCount(Math.max(3, (widthDp - 96) / 196));
+        appsGrid.setColumnCount(appColumns());
         appsBox.addView(appsGrid);
         col.addView(appsBox);
         mainCol = col;
@@ -282,6 +296,28 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
         nlp.setMargins(0, dp(32), dp(32), 0);
         root.addView(notifyBox, nlp);
         return root;
+    }
+
+    /** Telefon lub tablet: ma dotyk i nie jest urządzeniem Android TV. */
+    private boolean phone() {
+        android.content.pm.PackageManager pm = getPackageManager();
+        return pm.hasSystemFeature("android.hardware.touchscreen") && !pm.hasSystemFeature("android.software.leanback");
+    }
+
+    /** Tyle kafelków aplikacji, ile naprawdę mieści się w szerokości ekranu. */
+    private int appColumns() {
+        int widthDp = (int) (getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
+        return Math.max(1, (widthDp - 96 + 18) / 194);
+    }
+
+    /** Telefon uruchamia aplikację w pionie i dopiero potem obraca ekran – przelicz kolumny. */
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        if (appColumns() == appsGrid.getColumnCount()) return;
+        appsGrid.removeAllViews();
+        appsGrid.setColumnCount(appColumns());
+        loadApps();
     }
 
     /** Ustawia sekcje Dom / Kamery / Aplikacje w kolejności z Ustawień (zaraz pod paskiem stanu). */

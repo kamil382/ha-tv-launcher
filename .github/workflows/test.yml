@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { api: [25, 28, 34], test: [run] }
+      matrix: { include: [ { api: 33, test: telefon, target: google_apis, arch: x86_64, profile: pixel_6_pro, br: 25 }, { api: 28, test: run, target: android-tv, arch: x86, profile: tv_1080p, br: 28 } ] }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
@@ -45,12 +45,12 @@ jobs:
         timeout-minutes: 45
         env:
           GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
-          GH_BR: ${{ matrix.test == 'licznik' && 'test-proba' || 'test-nowe' }}-${{ matrix.api }}
+          GH_BR: test-nowe-${{ matrix.br }}
         with:
           api-level: ${{ matrix.api }}
-          target: android-tv
-          arch: x86
-          profile: tv_1080p
+          target: ${{ matrix.target }}
+          arch: ${{ matrix.arch }}
+          profile: ${{ matrix.profile }}
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash test/${{ matrix.test }}.sh
