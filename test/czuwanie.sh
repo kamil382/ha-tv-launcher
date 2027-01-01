@@ -1,4 +1,5 @@
 . test/wspolne.sh
+say "  nowa wersja: $(timeout 300 $ADB install -r $NOWY | tail -1)"; adb shell am start -n $P/.MainActivity >/dev/null; sleep 12; stan "nowa"
 ust() { curl -s -m 40 -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8765/save -d "keep_form=1$1"; }
 blok() { adb shell dumpsys power | grep "halauncher:ekran'" | tr -d '\r' | cut -c1-150; }
 B=film; PK=pl.test.film
