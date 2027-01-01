@@ -93,6 +93,14 @@
             android:screenOrientation="landscape" />
 
         <activity
+            android:name=".WakeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
             android:name=".PickCamsActivity"
             android:exported="false"
             android:screenOrientation="landscape" />

@@ -45,15 +45,14 @@ say "  zapis: $(curl -s -m 40 -o /dev/null -w "%{http_code}" -X POST http://127.
 sleep 10; stan "stara wersja"
 for f in app/build/outputs/apk/release/film-*.apk; do timeout 200 $ADB install $f | tail -1; done
 
-say "--- wybudzanie: opcja WYLACZONA, uspienie 130 s"
 spij() { adb shell input keyevent 3; sleep 2; adb shell input keyevent 223; sleep 5; }
-blok() { adb shell dumpsys power | grep -c "halauncher:mqtt"; }
-say "  blokady: $(blok)"; spij; sleep 125; say "  status=$(ms status) ekran=$(ms screen) stan=$(budz)"
-mp cmd wake; sleep 6; say "  po wake: $(budz) ekran=$(ms screen)"; adb shell input keyevent 224; sleep 15; pub
-say "--- opcja WLACZONA (przez strone), uspienie 200 s"
+blok() { adb shell dumpsys power | grep -c "halauncher:mqtt'"; }
+say "--- opcja WLACZONA (przez strone), uspienie 120 s"
 say "  zapis $(curl -s -m 40 -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8765/save -d 'keep_form=1&wakeable=on')"; sleep 12; say "  blokady: $(blok)"
-L=$(grep -c 'tv_test/status' /tmp/mqtt.log); spij; say "  $(budz) ekran=$(ms screen)"; sleep 200; say "  po 200 s: status=$(ms status) ekran=$(ms screen), zerwan: $(( $(grep -c 'tv_test/status' /tmp/mqtt.log) - L ))"
-T=$(date +%s.%N); mp cmd wake; for i in $(seq 1 40); do [ "$(ms screen)" = ON ] && break; sleep 0.3; done; say "  wybudzony po $(echo "$(date +%s.%N) - $T" | bc) s: $(budz) ekran=$(ms screen)"; sleep 12; say "  po 12 s nadal: $(budz)"
+L=$(grep -c 'tv_test/status' /tmp/mqtt.log); spij; say "  $(budz) ekran=$(ms screen)"; sleep 120; say "  po 120 s: status=$(ms status) ekran=$(ms screen), zerwan: $(( $(grep -c 'tv_test/status' /tmp/mqtt.log) - L ))"
+T=$(date +%s.%N); mp cmd wake; for i in $(seq 1 40); do [ "$(ms screen)" = ON ] && break; sleep 0.3; done; say "  wybudzony po $(echo "$(date +%s.%N) - $T" | bc) s: $(budz) ekran=$(ms screen)"; sleep 12; say "  po 12 s nadal: $(budz), na wierzchu $(top)"; adb logcat -d | grep -iE "TURN_SCREEN|WakeActivity|causes_wakeup" | tail -15 | cut -c1-220 > $O/log.txt
+adb shell input keyevent 224; adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 4; A0=$(top); adb shell input keyevent 223; sleep 15; mp cmd wake; sleep 6; say "  aplikacja $A0 -> $(budz) $(top)"
+adb shell device_config put attention_manager_service keep_screen_on_enabled false >/dev/null 2>&1; wygaszacz; mp cmd wake; sleep 6; adb shell settings put system screen_off_timeout 1800000; say "  z wygaszacza: $(budz) $(top)"
 mp cmd sleep; sleep 5; say "  uspij (wymaga ulatwien dostepu): $(budz)"
 say "  encja: $(grep -c 'wybudz/config' /tmp/mqtt.log)"
 adb shell am start -n $P/.SettingsActivity 2>/dev/null; say "  wylaczenie: $(curl -s -m 40 -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8765/save -d 'keep_form=1')"; sleep 3; say "  blokady: $(blok)"

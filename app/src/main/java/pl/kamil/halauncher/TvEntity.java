@@ -129,9 +129,14 @@ public final class TvEntity {
     /** Włącza ekran (z uśpienia i z wygaszacza). */
     @SuppressWarnings("deprecation")
     private static void wakeScreen() {
-        PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+        final PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
         pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE,
                 "halauncher:wybudz").acquire(3000);
+        W.postDelayed(() -> {
+            if (!pm.isInteractive() || !awake || dream) try {
+                ctx.startActivity(new Intent(ctx, WakeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+            } catch (Exception ignored) { }
+        }, 700);
     }
 
     private static ConnectivityManager net() { return (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE); }
