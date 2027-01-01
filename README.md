@@ -112,8 +112,12 @@ Zamknięcie wszystkich okienek: `event_data: {close_cameras: true}`.
 ## Usypianie i wybudzanie z Home Assistant
 
 Urządzenie telewizora w HA (MQTT) ma przyciski **Uśpij** i **Wybudź**. Uśpiona przystawka zwykle odcina sieć, więc do
-wybudzania włącz na telewizorze *Ustawienia aplikacji → Wygaszacz ekranu → Wybudzanie przez MQTT* (domyślnie wyłączone,
+wybudzania włącz na telewizorze *Ustawienia aplikacji → Wygaszacz i uśpienie → Wybudzanie przez MQTT* (domyślnie wyłączone,
 trochę większy pobór prądu). To samo robi zdarzenie `tv_launcher_command` z `command: wake`.
+
+Opcja **Nigdy nie usypiaj** w tym samym miejscu (domyślnie wyłączona) blokuje wygaszacz i samoczynne uśpienie w każdej
+aplikacji. Wyłączenie pilotem i przycisk **Uśpij** działają dalej. Google TV ma jeszcze własne wyłączanie po kilku godzinach
+bezczynności, którego aplikacja nie może zablokować: ustaw je na „Nigdy” w ustawieniach zasilania telewizora.
 
 ## Powiadomienia z Home Assistant
 
