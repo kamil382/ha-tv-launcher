@@ -128,6 +128,8 @@ public class ConfigServer extends Thread {
                 app.cfg.setKeepOnHome(form.containsKey("keep_home"));
                 app.cfg.setWakeable(form.containsKey("wakeable"));
                 TvEntity.applyWakeable();
+                app.cfg.setStayAwake(form.containsKey("stay_awake"));
+                StayAwake.apply();
             }
             if (form.containsKey("icons_form")) {
                 java.util.List<String> iconIds = new java.util.ArrayList<>(app.cfg.list(Config.TILES));
@@ -154,6 +156,7 @@ public class ConfigServer extends Thread {
                 if (form.containsKey(k)) v.put(k, form.get(k));
             if (v.containsKey(Config.CAMERAS)) v.put(Config.CAMERAS, CamSrc.unmask(v.get(Config.CAMERAS), app.cfg.raw(Config.CAMERAS)));
             boolean askToken = app.cfg.save(v);
+            if (v.containsKey(Config.INSTALL)) app.cfg.installListSaved();
             app.configChanged();
             redirect(out, askToken ? "/?saved=1&token=1" : "/?saved=1");
         } else if (path.startsWith("/test")) {
@@ -270,7 +273,9 @@ public class ConfigServer extends Thread {
          .append("<label>Nazwa zdarzenia powiadomień</label><input name=event value=\"").append(esc(c.event())).append("\">")
          ;
         // wygaszacz
-        h.append("<label>Wygaszacz ekranu</label><input type=hidden name=keep_form value=1>")
+        h.append("<label>Wygaszacz i uśpienie</label><input type=hidden name=keep_form value=1>")
+         .append("<label class=app><input type=checkbox name=stay_awake").append(c.stayAwake() ? " checked" : "")
+         .append("> Nigdy nie usypiaj: bez wygaszacza i bez uśpienia, w każdej aplikacji</label>")
          .append("<label class=app><input type=checkbox name=keep_cam").append(c.keepOnCamera() ? " checked" : "")
          .append("> Nie wygaszaj, gdy kamera jest otwarta (pełny ekran / okienko PiP)</label>")
          .append("<label class=app><input type=checkbox name=keep_home").append(c.keepOnHome() ? " checked" : "")
@@ -318,7 +323,7 @@ public class ConfigServer extends Thread {
         }
         // aplikacje na ekranie głównym
         java.util.Set<String> hidden = c.hiddenApps();
-        h.append("<label>Aplikacje na ekranie głównym</label><p class=s>Zaznaczone są widoczne. Na TV możesz też ukryć aplikację, przytrzymując OK na jej kafelku.</p>")
+        h.append("<label>Aplikacje na ekranie głównym</label><p class=s>Zaznaczone są widoczne. Na TV zmienisz to w Ustawienia aplikacji → Aplikacje.</p>")
          .append("<p class=s><a href=# onclick=\"return all(true)\">zaznacz wszystkie</a> · <a href=# onclick=\"return all(false)\">odznacz wszystkie</a></p>")
          .append("<input type=hidden name=apps_form value=1><div class=apps>");
         for (AppList.Item it : AppList.load(app, false)) {

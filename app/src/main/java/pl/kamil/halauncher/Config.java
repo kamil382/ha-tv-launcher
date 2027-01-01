@@ -103,6 +103,9 @@ public class Config {
     public boolean keepOnCamera() { return p.getBoolean(KEEP_CAM, true); }
     /** Nie wygaszaj ekranu na ekranie głównym, gdy są na nim kamery. */
     public boolean keepOnHome() { return p.getBoolean(KEEP_HOME, false); }
+    /** Ekran nigdy nie gaśnie sam: bez wygaszacza i bez uśpienia, w każdej aplikacji. */
+    public boolean stayAwake() { return p.getBoolean("stay_awake", false); }
+    public void setStayAwake(boolean v) { p.edit().putBoolean("stay_awake", v).apply(); }
     /** Utrzymuj sieć w uśpieniu, żeby telewizor dało się wybudzić przez MQTT (kosztem trochę większego poboru prądu). */
     public boolean wakeable() { return p.getBoolean("wakeable", false); }
     public void setWakeable(boolean v) { p.edit().putBoolean("wakeable", v).apply(); }
@@ -124,22 +127,20 @@ public class Config {
     /** MQTT włączone, gdy podano użytkownika (Mosquitto w HA wymaga logowania). */
     public boolean mqttConfigured() { return !mqttUser().isEmpty() && mqttHost() != null && !mqttHost().isEmpty(); }
 
-    /** Lista aplikacji do instalacji (domyślnie Delta Media Player z folderu www w HA). */
+    /** Zapisana lista jest już dopasowana do tej wersji – usunięte z niej pozycje mają nie wracać. */
+    public void installListSaved() { p.edit().putInt("install_defaults_v", InstallList.VERSION).apply(); }
+
+    /** Lista aplikacji do instalacji: zapisana na stronie konfiguracji albo wbudowana. */
     public String installList() {
-        String v = p.getString(INSTALL, AppInstaller.DEFAULT);
+        String v = p.getString(INSTALL, InstallList.DEFAULT);
         // stara domyślna lokalizacja Delty (folder www w HA) → oficjalny link producenta
         if (v.contains(AppInstaller.OLD_DEFAULT_SRC))
             v = v.replace(AppInstaller.OLD_DEFAULT_SRC, "https://www.deltamediaplayer.com/playercode/download/DeltaMediaPlayer-4.2.4.apk");
-        // nowe wbudowane aplikacje dopisz raz do zapisanej listy (usunięte przez użytkownika nie wracają)
-        if (p.contains(INSTALL) && p.getInt("install_defaults_v", 1) < AppInstaller.DEFAULTS_VERSION) {
-            StringBuilder sb = new StringBuilder(v.trim());
-            for (String line : AppInstaller.DEFAULT_LINES) {
-                String[] parts = line.split("\\|");
-                String pkg = parts.length >= 3 ? parts[2].trim() : parts[1].trim();
-                if (!v.contains(pkg)) sb.append(sb.length() > 0 ? "\n" : "").append(line);
-            }
-            v = sb.toString();
-            p.edit().putString(INSTALL, v).putInt("install_defaults_v", AppInstaller.DEFAULTS_VERSION).apply();
+        // raz po aktualizacji: dopisz nowe wbudowane pozycje, usuń wycofane (usunięte przez użytkownika nie wracają)
+        int have = p.getInt("install_defaults_v", 1);
+        if (p.contains(INSTALL) && have < InstallList.VERSION) {
+            v = InstallList.update(v, have);
+            p.edit().putString(INSTALL, v).putInt("install_defaults_v", InstallList.VERSION).apply();
         }
         return v;
     }

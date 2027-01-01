@@ -126,6 +126,8 @@ public final class Updater {
                     ResponseBody body = resp.body();
                     if (!resp.isSuccessful() || body == null)
                         throw new Exception(resp.code() == 404 ? "nie ma pliku pod tym adresem (404)" : "pobieranie: HTTP " + resp.code());
+                    if (body.contentType() != null && "html".equals(body.contentType().subtype()))
+                        throw new Exception("serwis nie wydał pliku APK, tylko stronę WWW – pobierz w przeglądarce");
                     long total = body.contentLength() > 0 ? body.contentLength() : sizeHint;
                     try (InputStream in = body.byteStream();
                          OutputStream out = session.openWrite("app.apk", 0, total > 0 ? total : -1)) {

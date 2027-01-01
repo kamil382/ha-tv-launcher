@@ -706,14 +706,6 @@ public class MainActivity extends Activity implements HaClient.Listener, App.Con
             }
             f.setContentDescription(it.label);
             f.setOnClickListener(x -> launch(it));
-            f.setOnLongClickListener(x -> {
-                java.util.Set<String> hidden = App.I.cfg.hiddenApps();
-                hidden.add(it.pkg);
-                App.I.cfg.setHiddenApps(hidden);
-                android.widget.Toast.makeText(this, "Ukryto „" + it.label + "” · przywrócisz w Ustawieniach aplikacji (kafelek \u2699 lub Menu)", android.widget.Toast.LENGTH_LONG).show();
-                loadApps();
-                return true;
-            });
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             lp.width = dp(176);
             lp.height = dp(99);
