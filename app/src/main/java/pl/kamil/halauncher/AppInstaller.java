@@ -16,17 +16,6 @@ import java.util.List;
 public final class AppInstaller {
     private AppInstaller() { }
 
-    /** Wbudowane pozycje; nowe dopisywane raz do zapisanych list. Dodawaj tylko na końcu: wersja = liczba pozycji. */
-    public static final String[] DEFAULT_LINES = {
-            "Delta Media Player | https://www.deltamediaplayer.com/playercode/download/DeltaMediaPlayer-4.2.4.apk | com.dmp",
-            "SmartTube | https://github.com/yuliskov/SmartTube/releases/download/latest/smarttube_stable.apk | org.smarttube.stable",
-            "Aurora Store (aktualizacje bez konta Google) | https://f-droid.org/repo/com.aurora.store_76.apk | com.aurora.store",
-            "APKPure (sklep z aplikacjami) | https://d.apkpure.com/b/APK/com.apkpure.aegon?version=latest | com.apkpure.aegon",
-            "Amazon Luna (z APKPure) | https://d.apkpure.com/b/APK/com.amazon.spiderpork?version=latest | com.amazon.spiderpork",
-            "Uptodown (sklep z aplikacjami) | https://d.apkpure.com/b/APK/com.uptodown?version=latest | com.uptodown",
-    };
-    public static final int DEFAULTS_VERSION = DEFAULT_LINES.length;
-    public static final String DEFAULT = android.text.TextUtils.join("\n", DEFAULT_LINES);
     static final String OLD_DEFAULT_SRC = "{HA}/local/apk/DeltaMediaPlayer-4_2_4.apk";
 
     public static class Entry {

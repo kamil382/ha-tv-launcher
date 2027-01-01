@@ -154,6 +154,7 @@ public class ConfigServer extends Thread {
                 if (form.containsKey(k)) v.put(k, form.get(k));
             if (v.containsKey(Config.CAMERAS)) v.put(Config.CAMERAS, CamSrc.unmask(v.get(Config.CAMERAS), app.cfg.raw(Config.CAMERAS)));
             boolean askToken = app.cfg.save(v);
+            if (v.containsKey(Config.INSTALL)) app.cfg.installListSaved();
             app.configChanged();
             redirect(out, askToken ? "/?saved=1&token=1" : "/?saved=1");
         } else if (path.startsWith("/test")) {
