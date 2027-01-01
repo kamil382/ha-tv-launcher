@@ -319,7 +319,7 @@ public class ConfigServer extends Thread {
         }
         // aplikacje na ekranie głównym
         java.util.Set<String> hidden = c.hiddenApps();
-        h.append("<label>Aplikacje na ekranie głównym</label><p class=s>Zaznaczone są widoczne. Na TV możesz też ukryć aplikację, przytrzymując OK na jej kafelku.</p>")
+        h.append("<label>Aplikacje na ekranie głównym</label><p class=s>Zaznaczone są widoczne. Na TV zmienisz to w Ustawienia aplikacji → Aplikacje.</p>")
          .append("<p class=s><a href=# onclick=\"return all(true)\">zaznacz wszystkie</a> · <a href=# onclick=\"return all(false)\">odznacz wszystkie</a></p>")
          .append("<input type=hidden name=apps_form value=1><div class=apps>");
         for (AppList.Item it : AppList.load(app, false)) {
