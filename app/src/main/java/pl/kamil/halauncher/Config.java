@@ -133,7 +133,9 @@ public class Config {
         // nowe wbudowane aplikacje dopisz raz do zapisanej listy (usunięte przez użytkownika nie wracają)
         if (p.contains(INSTALL) && p.getInt("install_defaults_v", 1) < AppInstaller.DEFAULTS_VERSION) {
             StringBuilder sb = new StringBuilder(v.trim());
-            for (String line : AppInstaller.DEFAULT_LINES) {
+            // tylko pozycje nowsze niż zapisana lista – inaczej wróciłyby te usunięte przez użytkownika
+            for (int i = p.getInt("install_defaults_v", 1); i < AppInstaller.DEFAULT_LINES.length; i++) {
+                String line = AppInstaller.DEFAULT_LINES[i];
                 String[] parts = line.split("\\|");
                 String pkg = parts.length >= 3 ? parts[2].trim() : parts[1].trim();
                 if (!v.contains(pkg)) sb.append(sb.length() > 0 ? "\n" : "").append(line);
