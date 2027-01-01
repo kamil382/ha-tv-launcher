@@ -106,6 +106,9 @@ public class Config {
     /** Utrzymuj sieć w uśpieniu, żeby telewizor dało się wybudzić przez MQTT (kosztem trochę większego poboru prądu). */
     public boolean wakeable() { return p.getBoolean("wakeable", false); }
     public void setWakeable(boolean v) { p.edit().putBoolean("wakeable", v).apply(); }
+    /** Wejście telewizora otwierane po jego włączeniu zamiast launchera; puste = decyduje telewizor. */
+    public String wakeInput() { return p.getString("wake_input", ""); }
+    public void setWakeInput(String id) { p.edit().putString("wake_input", id).apply(); }
     public void setKeepOnCamera(boolean v) { p.edit().putBoolean(KEEP_CAM, v).apply(); }
     public void setKeepOnHome(boolean v) { p.edit().putBoolean(KEEP_HOME, v).apply(); }
 

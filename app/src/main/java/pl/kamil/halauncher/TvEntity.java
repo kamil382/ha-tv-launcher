@@ -78,6 +78,7 @@ public final class TvEntity {
         W.post(poll);
         restartMqtt();
         applyWakeable();
+        if (SystemClock.elapsedRealtime() < 120_000) poweredOn(); // telewizor startuje od zera
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_SCREEN_OFF);
         f.addAction(Intent.ACTION_DREAMING_STARTED);
@@ -97,6 +98,34 @@ public final class TvEntity {
         stopMqtt();
         hold(false);
     }
+
+    // ================= wejście po włączeniu =================
+
+    private static volatile long onAt = -60_000;
+    private static int switches;
+
+    private static void poweredOn() {
+        onAt = SystemClock.elapsedRealtime();
+        switches = 0;
+        if (App.I.cfg.wakeInput().isEmpty()) return;
+        for (long t : new long[]{1000, 2500, 4000, 6000, 9000}) W.postDelayed(INPUT, t);
+    }
+
+    /** Telewizor włączono przed chwilą (z uśpienia albo od zera) – może jeszcze przechodzić na ostatnie wejście. */
+    static boolean justPoweredOn() {
+        long now = SystemClock.elapsedRealtime();
+        return now - onAt < 10_000 || now < 90_000;
+    }
+
+    /** Tylko gdy na ekranie jest launcher: aplikacja włączona np. przyciskiem Netflix na pilocie zostaje. */
+    private static final Runnable INPUT = new Runnable() {
+        @Override public void run() {
+            String id = App.I.cfg.wakeInput();
+            if (!App.uiVisible || switches >= 2 || id.isEmpty()) return;
+            switches++;
+            TvInputs.open(ctx, id);
+        }
+    };
 
     // ================= wybudzanie =================
 
@@ -147,6 +176,7 @@ public final class TvEntity {
             String a = String.valueOf(i.getAction());
             boolean up = a.equals(Intent.ACTION_SCREEN_ON) || a.equals(Intent.ACTION_DREAMING_STOPPED);
             if (up) { awake = true; dream = false; kick(500); }
+            if (a.equals(Intent.ACTION_SCREEN_ON)) poweredOn();
             else if (a.equals(Intent.ACTION_DREAMING_STARTED)) awake = false;
             W.removeCallbacks(poll);
             W.post(poll);

@@ -268,6 +268,34 @@ public class SettingsActivity extends Activity {
         col.addView(toggleRow("Wybudzanie przez MQTT", "w uśpieniu zostaje połączenie z HA i działa przycisk „Wybudź” (trochę większy pobór prądu)",
                 () -> App.I.cfg.wakeable(), v -> { App.I.cfg.setWakeable(v); TvEntity.applyWakeable(); }));
 
+        final java.util.Map<String, String> inputs = TvInputs.list(this);
+        if (!inputs.isEmpty()) {
+            final TextView inStatus = Ui.text(this, "", 15, Color.WHITE, false);
+            final Runnable show = () -> {
+                String id = App.I.cfg.wakeInput();
+                inStatus.setText(id.isEmpty() ? "ostatnie (wg telewizora)" : inputs.containsKey(id) ? inputs.get(id) : "nieznane wejście");
+            };
+            show.run();
+            LinearLayout ib = new LinearLayout(this);
+            Ui.noClip(ib);
+            ib.addView(button("Wybierz", v -> {
+                final List<String> ids = new ArrayList<>(inputs.keySet()), names = new ArrayList<>(inputs.values());
+                ids.add(0, ""); names.add(0, "Ostatnie – decyduje telewizor");
+                new android.app.AlertDialog.Builder(this).setTitle("Po włączeniu telewizora")
+                        .setSingleChoiceItems(names.toArray(new String[0]), Math.max(0, ids.indexOf(App.I.cfg.wakeInput())), (d, i) -> {
+                            App.I.cfg.setWakeInput(ids.get(i));
+                            show.run();
+                            d.dismiss();
+                        }).show();
+            }), btnLp());
+            ib.addView(button("Sprawdź", v -> {
+                String id = App.I.cfg.wakeInput();
+                String err = id.isEmpty() ? "Najpierw wybierz wejście" : TvInputs.open(this, id) ? null : "Telewizor nie pozwala przełączyć wejścia";
+                if (err != null) android.widget.Toast.makeText(this, err, android.widget.Toast.LENGTH_LONG).show();
+            }), btnLp());
+            col.addView(permRow("Po włączeniu telewizora", "na jakie wejście przejść zamiast zostawać w launcherze", inStatus, ib));
+        }
+
         // --- ekran startowy
         col = page("Launcher i uprawnienia");
         homeStatus = Ui.text(this, "", 15, Color.WHITE, false);
