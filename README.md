@@ -109,6 +109,12 @@ actions:
 
 Zamknięcie wszystkich okienek: `event_data: {close_cameras: true}`.
 
+## Usypianie i wybudzanie z Home Assistant
+
+Urządzenie telewizora w HA (MQTT) ma przyciski **Uśpij** i **Wybudź**. Uśpiona przystawka zwykle odcina sieć, więc do
+wybudzania włącz na telewizorze *Ustawienia aplikacji → Wygaszacz ekranu → Wybudzanie przez MQTT* (domyślnie wyłączone,
+trochę większy pobór prądu). To samo robi zdarzenie `tv_launcher_command` z `command: wake`.
+
 ## Powiadomienia z Home Assistant
 
 Launcher nasłuchuje zdarzenia `tv_launcher_notify`. Przykładowa automatyzacja:
