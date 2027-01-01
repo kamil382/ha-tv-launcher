@@ -1,0 +1,7 @@
+08:49:51 AUTH ok
+08:49:52 DELETE binary_sensor.ha_launcher_tv_test_ekran
+08:49:52 DELETE sensor.ha_launcher_tv_test_aplikacja
+08:49:52 DELETE sensor.ha_launcher_sdk_google_atv_x86_czas_korzystania
+08:49:52 DELETE binary_sensor.ha_launcher_sdk_google_atv_x86_ekran
+08:49:52 DELETE sensor.ha_launcher_sdk_google_atv_x86_aplikacja
+08:50:04 POST sensor.ha_launcher_tv_test_czas_korzystania {"state":"0","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:television-play","friendly_name":"

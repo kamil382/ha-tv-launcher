@@ -1,0 +1,75 @@
+08:49:51 0 halauncher/tv_test/status online
+08:49:51 0 homeassistant/sensor/ha_launcher_tv_test/aplikacja/config {"name":"Aplikacja","unique_id":"ha_launcher_tv_test_aplikacja","availability_topic":"halauncher\/tv_test\/status","device":{"identifiers":["ha_launcher_tv_test"],"name":"Tv test","manufacturer":"iHomeTech","model":"HA TV Launcher (sdk_google_atv_x86)","sw_version":"1.0.900"},"icon":"mdi:application","state_topic":"halauncher\/tv_test\/app","json_attributes_topic":"halauncher\/tv_test\/app_attr"}
+08:49:52 0 homeassistant/binary_sensor/ha_launcher_tv_test/ekran/config {"name":"Ekran","unique_id":"ha_launcher_tv_test_ekran","availability_topic":"halauncher\/tv_test\/status","device":{"identifiers":["ha_launcher_tv_test"],"name":"Tv test","manufacturer":"iHomeTech","model":"HA TV Launcher (sdk_google_atv_x86)","sw_version":"1.0.900"},"device_class":"power","state_topic":"halauncher\/tv_test\/screen","payload_on":"ON","payload_off":"OFF"}
+08:49:52 0 homeassistant/select/ha_launcher_tv_test/uruchom/config {"name":"Uruchom aplikację","unique_id":"ha_launcher_tv_test_uruchom","availability_topic":"halauncher\/tv_test\/status","device":{"identifiers":["ha_launcher_tv_test"],"name":"Tv test","manufacturer":"iHomeTech","model":"HA TV Launcher (sdk_google_atv_x86)","sw_version":"1.0.900"},"icon":"mdi:apps","command_topic":"halauncher\/tv_test\/app\/set","state_topic":"halauncher\/tv_test\/app_select","options":["Ekran główny","Videos by Google"]}
+08:49:52 0 homeassistant/number/ha_launcher_tv_test/glosnosc/config {"name":"Głośność","unique_id":"ha_launcher_tv_test_glosnosc","availability_topic":"halauncher\/tv_test\/status","device":{"identifiers":["ha_launcher_tv_test"],"name":"Tv test","manufacturer":"iHomeTech","model":"HA TV Launcher (sdk_google_atv_x86)","sw_version":"1.0.900"},"icon":"mdi:volume-high","command_topic":"halauncher\/tv_test\/volume\/set","state_topic":"halauncher\/tv_test\/volume","min":0,"max":15,"step":1,"mode":"slider"}
+08:49:52 0 homeassistant/switch/ha_launcher_tv_test/wycisz/config {"name":"Wyciszenie","unique_id":"ha_launcher_tv_test_wycisz","availability_topic":"halauncher\/tv_test\/status","device":{"identifiers":["ha_launcher_tv_test"],"name":"Tv test","manufacturer":"iHomeTech","model":"HA TV Launcher (sdk_google_atv_x86)","sw_version":"1.0.900"},"icon":"mdi:volume-off","command_topic":"halauncher\/tv_test\/mute\/set","state_topic":"halauncher\/tv_test\/mute","payload_on":"ON","payload_off":"OFF"}
+08:49:52 0 homeassistant/button/ha_launcher_tv_test/home/config {"name":"Ekran główny","unique_id":"ha_launcher_tv_test_home","availability_topic":"halauncher\/tv_test\/status","device":{"identifiers":["ha_launcher_tv_test"],"name":"Tv test","manufacturer":"iHomeTech","model":"HA TV Launcher (sdk_google_atv_x86)","sw_version":"1.0.900"},"icon":"mdi:home","command_topic":"halauncher\/tv_test\/cmd","payload_press":"home"}
+08:49:52 0 homeassistant/button/ha_launcher_tv_test/wstecz/config {"name":"Wstecz","unique_id":"ha_launcher_tv_test_wstecz","availability_topic":"halauncher\/tv_test\/status","device":{"identifiers":["ha_launcher_tv_test"],"name":"Tv test","manufacturer":"iHomeTech","model":"HA TV Launcher (sdk_google_atv_x86)","sw_version":"1.0.900"},"icon":"mdi:arrow-left","command_topic":"halauncher\/tv_test\/cmd","payload_press":"back"}
+08:49:52 0 homeassistant/button/ha_launcher_tv_test/usypij/config {"name":"Uśpij","unique_id":"ha_launcher_tv_test_usypij","availability_topic":"halauncher\/tv_test\/status","device":{"identifiers":["ha_launcher_tv_test"],"name":"Tv test","manufacturer":"iHomeTech","model":"HA TV Launcher (sdk_google_atv_x86)","sw_version":"1.0.900"},"icon":"mdi:power-sleep","command_topic":"halauncher\/tv_test\/cmd","payload_press":"sleep"}
+08:49:52 0 homeassistant/button/ha_launcher_tv_test/wybudz/config {"name":"Wybudź","unique_id":"ha_launcher_tv_test_wybudz","availability_topic":"halauncher\/tv_test\/status","device":{"identifiers":["ha_launcher_tv_test"],"name":"Tv test","manufacturer":"iHomeTech","model":"HA TV Launcher (sdk_google_atv_x86)","sw_version":"1.0.900"},"icon":"mdi:power","command_topic":"halauncher\/tv_test\/cmd","payload_press":"wake"}
+08:49:52 0 homeassistant/sensor/ha_launcher_tv_test/czas/config {"name":"Czas korzystania dziś","unique_id":"ha_launcher_tv_test_czas","availability_topic":"halauncher\/tv_test\/status","device":{"identifiers":["ha_launcher_tv_test"],"name":"Tv test","manufacturer":"iHomeTech","model":"HA TV Launcher (sdk_google_atv_x86)","sw_version":"1.0.900"},"icon":"mdi:television-play","state_topic":"halauncher\/tv_test\/usage","unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing"}
+08:49:52 0 halauncher/tv_test/app Ekran główny
+08:49:52 0 halauncher/tv_test/app_attr {"pakiet":"pl.kamil.halauncher","urzadzenie":"Tv test"}
+08:49:52 0 halauncher/tv_test/app_select Ekran główny
+08:49:52 0 halauncher/tv_test/screen ON
+08:49:52 0 halauncher/tv_test/volume 11
+08:49:52 0 halauncher/tv_test/mute OFF
+08:49:52 0 halauncher/tv_test/usage 0
+08:50:02 0 halauncher/tv_test/app Leanback Launcher
+08:50:02 0 halauncher/tv_test/app_attr {"pakiet":"com.google.android.leanbacklauncher","urzadzenie":"Tv test"}
+08:50:02 0 halauncher/tv_test/app_select None
+08:50:02 0 halauncher/tv_test/screen ON
+08:50:02 0 halauncher/tv_test/volume 11
+08:50:02 0 halauncher/tv_test/mute OFF
+08:50:02 0 halauncher/tv_test/usage 0
+08:50:05 0 halauncher/tv_test/app wyłączony
+08:50:05 0 halauncher/tv_test/app_attr {"pakiet":"com.google.android.leanbacklauncher","urzadzenie":"Tv test"}
+08:50:05 0 halauncher/tv_test/app_select None
+08:50:05 0 halauncher/tv_test/screen OFF
+08:50:05 0 halauncher/tv_test/volume 11
+08:50:05 0 halauncher/tv_test/mute OFF
+08:50:05 0 halauncher/tv_test/usage 0
+08:51:13 0 halauncher/tv_test/app wyłączony
+08:51:13 0 halauncher/tv_test/app_attr {"pakiet":"com.google.android.leanbacklauncher","urzadzenie":"Tv test"}
+08:51:13 0 halauncher/tv_test/app_select None
+08:51:13 0 halauncher/tv_test/screen OFF
+08:51:13 0 halauncher/tv_test/volume 11
+08:51:13 0 halauncher/tv_test/mute OFF
+08:51:13 0 halauncher/tv_test/usage 0
+08:52:14 0 halauncher/tv_test/app wyłączony
+08:52:14 0 halauncher/tv_test/app_attr {"pakiet":"com.google.android.leanbacklauncher","urzadzenie":"Tv test"}
+08:52:14 0 halauncher/tv_test/app_select None
+08:52:14 0 halauncher/tv_test/screen OFF
+08:52:14 0 halauncher/tv_test/volume 11
+08:52:14 0 halauncher/tv_test/mute OFF
+08:52:14 0 halauncher/tv_test/usage 0
+08:52:18 0 halauncher/tv_test/cmd wake
+08:52:18 0 halauncher/tv_test/app Leanback Launcher
+08:52:18 0 halauncher/tv_test/app_attr {"pakiet":"com.google.android.leanbacklauncher","urzadzenie":"Tv test"}
+08:52:18 0 halauncher/tv_test/app_select None
+08:52:18 0 halauncher/tv_test/screen ON
+08:52:18 0 halauncher/tv_test/volume 11
+08:52:18 0 halauncher/tv_test/mute OFF
+08:52:18 0 halauncher/tv_test/usage 0
+08:52:19 0 halauncher/tv_test/app Leanback Launcher
+08:52:19 0 halauncher/tv_test/app_attr {"pakiet":"com.google.android.leanbacklauncher","urzadzenie":"Tv test"}
+08:52:19 0 halauncher/tv_test/app_select None
+08:52:19 0 halauncher/tv_test/screen ON
+08:52:19 0 halauncher/tv_test/volume 11
+08:52:19 0 halauncher/tv_test/mute OFF
+08:52:19 0 halauncher/tv_test/usage 0
+08:53:22 0 halauncher/tv_test/app Leanback Launcher
+08:53:22 0 halauncher/tv_test/app_attr {"pakiet":"com.google.android.leanbacklauncher","urzadzenie":"Tv test"}
+08:53:22 0 halauncher/tv_test/app_select None
+08:53:22 0 halauncher/tv_test/screen ON
+08:53:22 0 halauncher/tv_test/volume 11
+08:53:22 0 halauncher/tv_test/mute OFF
+08:53:22 0 halauncher/tv_test/usage 0
+08:54:23 0 halauncher/tv_test/app Leanback Launcher
+08:54:23 0 halauncher/tv_test/app_attr {"pakiet":"com.google.android.leanbacklauncher","urzadzenie":"Tv test"}
+08:54:23 0 halauncher/tv_test/app_select None
+08:54:23 0 halauncher/tv_test/screen ON
+08:54:23 0 halauncher/tv_test/volume 11
+08:54:23 0 halauncher/tv_test/mute OFF
+08:54:23 0 halauncher/tv_test/usage 0

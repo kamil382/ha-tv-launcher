@@ -1,0 +1,9 @@
+08:49:26 === API 25
+08:49:32   uid=0
+Success
+08:49:51   zapis: 303
+08:50:02   stara wersja: versionName=1.0.900 proces=2811 usluga=1 status=online aplikacja=Ekran główny ekran=ON
+08:50:02 --- wybudzanie: opcja WYLACZONA, uspienie 130 s
+08:50:02   blokady: 0
+08:52:18   status=online ekran=OFF stan=mWakefulness=Asleep
+08:53:24   po wake:  ekran=ON
