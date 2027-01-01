@@ -119,13 +119,16 @@ public final class TvEntity {
 
     /** Tylko gdy na ekranie jest launcher: aplikacja włączona np. przyciskiem Netflix na pilocie zostaje. */
     private static final Runnable INPUT = new Runnable() {
-        @Override public void run() {
-            String id = App.I.cfg.wakeInput();
-            if (!App.uiVisible || switches >= 2 || id.isEmpty()) return;
-            switches++;
-            TvInputs.open(ctx, id);
-        }
+        @Override public void run() { if (App.uiVisible) openWakeInput(ctx); }
     };
+
+    /** Zaraz po włączeniu przechodzi na wybrane wejście (najwyżej 2 razy, żeby Home na pilocie dalej działał). */
+    static boolean openWakeInput(Context c) {
+        String id = App.I.cfg.wakeInput();
+        if (id.isEmpty() || switches >= 2 || !justPoweredOn()) return false;
+        switches++;
+        return TvInputs.open(c, id);
+    }
 
     // ================= wybudzanie =================
 

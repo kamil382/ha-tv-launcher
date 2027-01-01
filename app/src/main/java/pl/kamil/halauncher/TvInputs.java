@@ -38,7 +38,14 @@ final class TvInputs {
 
     static boolean open(Context c, String id) {
         try {
-            c.startActivity(new Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(id)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            Intent i = new Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(id)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            // gdy pasuje kilka aplikacji, bez pytania bierz telewizyjną od producenta
+            for (android.content.pm.ResolveInfo r : c.getPackageManager().queryIntentActivities(i, 0))
+                if ((r.activityInfo.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0) {
+                    i.setPackage(r.activityInfo.packageName);
+                    break;
+                }
+            c.startActivity(i);
             return true;
         } catch (Exception e) { return false; }
     }

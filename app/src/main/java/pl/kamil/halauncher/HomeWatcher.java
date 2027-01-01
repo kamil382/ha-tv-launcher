@@ -75,6 +75,7 @@ public class HomeWatcher extends AccessibilityService {
     }
 
     private void replaceHome() {
+        if (TvEntity.openWakeInput(this)) return;
         long now = SystemClock.elapsedRealtime();
         if (now - lastLaunch < 1500) return;
         lastLaunch = now;
