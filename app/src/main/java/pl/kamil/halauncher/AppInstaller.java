@@ -23,6 +23,7 @@ public final class AppInstaller {
             "Aurora Store (aktualizacje bez konta Google) | https://f-droid.org/repo/com.aurora.store_76.apk | com.aurora.store",
             "APKPure (sklep z aplikacjami) | https://d.apkpure.com/b/APK/com.apkpure.aegon?version=latest | com.apkpure.aegon",
             "Amazon Luna (z APKPure) | https://d.apkpure.com/b/APK/com.amazon.spiderpork?version=latest | com.amazon.spiderpork",
+            "Uptodown (sklep z aplikacjami) | https://d.apkpure.com/b/APK/com.uptodown?version=latest | com.uptodown",
     };
     public static final int DEFAULTS_VERSION = DEFAULT_LINES.length;
     public static final String DEFAULT = android.text.TextUtils.join("\n", DEFAULT_LINES);
