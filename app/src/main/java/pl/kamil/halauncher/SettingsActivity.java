@@ -264,6 +264,10 @@ public class SettingsActivity extends Activity {
         col.addView(toggleRow("Nie wygaszaj na ekranie głównym z kamerami", "gdy w launcherze widać miniatury kamer",
                 () -> App.I.cfg.keepOnHome(), v -> App.I.cfg.setKeepOnHome(v)));
 
+        col.addView(section("Uśpienie"));
+        col.addView(toggleRow("Wybudzanie przez MQTT", "w uśpieniu zostaje połączenie z HA i działa przycisk „Wybudź” (trochę większy pobór prądu)",
+                () -> App.I.cfg.wakeable(), v -> { App.I.cfg.setWakeable(v); TvEntity.applyWakeable(); }));
+
         // --- ekran startowy
         col = page("Launcher i uprawnienia");
         homeStatus = Ui.text(this, "", 15, Color.WHITE, false);

@@ -126,6 +126,8 @@ public class ConfigServer extends Thread {
             if (form.containsKey("keep_form")) {
                 app.cfg.setKeepOnCamera(form.containsKey("keep_cam"));
                 app.cfg.setKeepOnHome(form.containsKey("keep_home"));
+                app.cfg.setWakeable(form.containsKey("wakeable"));
+                TvEntity.applyWakeable();
             }
             if (form.containsKey("icons_form")) {
                 java.util.List<String> iconIds = new java.util.ArrayList<>(app.cfg.list(Config.TILES));
@@ -272,7 +274,9 @@ public class ConfigServer extends Thread {
          .append("<label class=app><input type=checkbox name=keep_cam").append(c.keepOnCamera() ? " checked" : "")
          .append("> Nie wygaszaj, gdy kamera jest otwarta (pełny ekran / okienko PiP)</label>")
          .append("<label class=app><input type=checkbox name=keep_home").append(c.keepOnHome() ? " checked" : "")
-         .append("> Nie wygaszaj na ekranie głównym, gdy są na nim kamery</label>");
+         .append("> Nie wygaszaj na ekranie głównym, gdy są na nim kamery</label>")
+         .append("<label class=app><input type=checkbox name=wakeable").append(c.wakeable() ? " checked" : "")
+         .append("> Wybudzanie przez MQTT: utrzymuj połączenie w uśpieniu (trochę większy pobór prądu)</label>");
         // ikony kafelków
         java.util.List<String> tileIds = new java.util.ArrayList<>(c.list(Config.TILES));
         for (String sid : c.list(Config.SENSORS)) if (!tileIds.contains(sid)) tileIds.add(sid);

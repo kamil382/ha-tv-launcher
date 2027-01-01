@@ -103,6 +103,9 @@ public class Config {
     public boolean keepOnCamera() { return p.getBoolean(KEEP_CAM, true); }
     /** Nie wygaszaj ekranu na ekranie głównym, gdy są na nim kamery. */
     public boolean keepOnHome() { return p.getBoolean(KEEP_HOME, false); }
+    /** Utrzymuj sieć w uśpieniu, żeby telewizor dało się wybudzić przez MQTT (kosztem trochę większego poboru prądu). */
+    public boolean wakeable() { return p.getBoolean("wakeable", false); }
+    public void setWakeable(boolean v) { p.edit().putBoolean("wakeable", v).apply(); }
     public void setKeepOnCamera(boolean v) { p.edit().putBoolean(KEEP_CAM, v).apply(); }
     public void setKeepOnHome(boolean v) { p.edit().putBoolean(KEEP_HOME, v).apply(); }
 

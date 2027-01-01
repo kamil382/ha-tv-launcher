@@ -77,6 +77,7 @@ public final class TvEntity {
         running = true;
         W.post(poll);
         restartMqtt();
+        applyWakeable();
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_SCREEN_OFF);
         f.addAction(Intent.ACTION_DREAMING_STARTED);
@@ -94,6 +95,43 @@ public final class TvEntity {
         try { net().unregisterNetworkCallback(NETWORK); } catch (Exception ignored) { }
         UsageTracker.flush(ctx);
         stopMqtt();
+        hold(false);
+    }
+
+    // ================= wybudzanie =================
+
+    private static PowerManager.WakeLock cpu;
+    private static android.net.wifi.WifiManager.WifiLock wifi;
+
+    /** Opcja „Wybudzanie przez MQTT”: bez niej uśpione urządzenie odcina sieć i polecenie nie ma jak dojść. */
+    public static void applyWakeable() { if (running) hold(App.I.cfg.wakeable()); }
+
+    @SuppressWarnings("deprecation")
+    private static synchronized void hold(boolean on) {
+        try {
+            if (on && cpu == null) {
+                cpu = ((PowerManager) ctx.getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "halauncher:mqtt");
+                cpu.setReferenceCounted(false);
+                wifi = ((android.net.wifi.WifiManager) ctx.getSystemService(Context.WIFI_SERVICE))
+                        .createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "halauncher:mqtt");
+                wifi.setReferenceCounted(false);
+                cpu.acquire();
+                wifi.acquire();
+            } else if (!on && cpu != null) {
+                cpu.release();
+                if (wifi != null) wifi.release();
+                cpu = null;
+                wifi = null;
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** Włącza ekran (z uśpienia i z wygaszacza). */
+    @SuppressWarnings("deprecation")
+    private static void wakeScreen() {
+        PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+        pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE,
+                "halauncher:wybudz").acquire(3000);
     }
 
     private static ConnectivityManager net() { return (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE); }
@@ -240,7 +278,7 @@ public final class TvEntity {
             String node = "/ha_launcher_" + old + "/";
             List<String> ids = new ArrayList<>();
             for (String x : new String[]{"sensor/aplikacja", "binary_sensor/ekran", "select/uruchom", "number/glosnosc", "switch/wycisz",
-                    "button/home", "button/wstecz", "button/usypij", "button/kamery", "button/wybrane", "sensor/czas"}) ids.add(x);
+                    "button/home", "button/wstecz", "button/usypij", "button/wybudz", "button/kamery", "button/wybrane", "sensor/czas"}) ids.add(x);
             JSONObject known = c.usageKnown();
             java.util.Iterator<String> it = known.keys();
             while (it.hasNext()) {
@@ -335,6 +373,8 @@ public final class TvEntity {
                     .put("command_topic", b + "/cmd").put("payload_press", "back"));
             disc("button", "usypij", ent("Uśpij", "usypij", "mdi:power-sleep")
                     .put("command_topic", b + "/cmd").put("payload_press", "sleep"));
+            disc("button", "wybudz", ent("Wybudź", "wybudz", "mdi:power")
+                    .put("command_topic", b + "/cmd").put("payload_press", "wake"));
             if (App.I.cfg.cameras().size() > 0) {
                 disc("button", "kamery", ent("Wszystkie kamery", "kamery", "mdi:cctv")
                         .put("command_topic", b + "/cmd").put("payload_press", "all_cameras"));
@@ -523,6 +563,7 @@ public final class TvEntity {
                             .putExtra("picked", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                     break;
                 case "back": global(1); break;              // GLOBAL_ACTION_BACK
+                case "wake": wakeScreen(); break;
                 case "sleep": global(8); break;             // GLOBAL_ACTION_LOCK_SCREEN
                 case "volume": {
                     AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
