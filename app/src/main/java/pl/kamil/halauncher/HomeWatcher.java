@@ -51,7 +51,31 @@ public class HomeWatcher extends AccessibilityService {
     public void onAccessibilityEvent(AccessibilityEvent e) {
         if (e == null || e.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
         CharSequence pkg = e.getPackageName();
-        if (pkg == null || !otherHomes.contains(pkg.toString())) return;
+        if (pkg == null) return;
+        if (!otherHomes.contains(pkg.toString())) {
+            if (isActivity(pkg, e.getClassName())) h.removeCallbacks(replace); // telewizor przeszedł na HDMI albo do aplikacji
+            return;
+        }
+        // Zaraz po włączeniu to fabryczny launcher przełącza na ostatnio używane wejście. Zasłonięty traci do tego prawo,
+        // więc zastępujemy go dopiero, gdy po chwili nadal jest na ekranie.
+        if (TvEntity.justPoweredOn()) {
+            h.removeCallbacks(replace);
+            h.postDelayed(replace, App.I.cfg.wakeInput().isEmpty() ? 5000 : 300);
+        } else replace.run();
+    }
+
+    private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable replace = this::replaceHome;
+
+    /** Okno aplikacji, a nie dymek, pasek czy okienko systemu. */
+    private boolean isActivity(CharSequence pkg, CharSequence cls) {
+        if (cls == null) return false;
+        try { getPackageManager().getActivityInfo(new ComponentName(pkg.toString(), cls.toString()), 0); return true; }
+        catch (Exception ex) { return false; }
+    }
+
+    private void replaceHome() {
+        if (TvEntity.openWakeInput(this)) return;
         long now = SystemClock.elapsedRealtime();
         if (now - lastLaunch < 1500) return;
         lastLaunch = now;
@@ -67,6 +91,7 @@ public class HomeWatcher extends AccessibilityService {
     @Override
     public void onDestroy() {
         if (instance == this) instance = null;
+        h.removeCallbacks(replace);
         super.onDestroy();
     }
 
