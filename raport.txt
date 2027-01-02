@@ -1,0 +1,20 @@
+10:12:14 === API 34
+adbd cannot run as root in production builds
+10:12:20   uid=2000
+Success
+10:12:35   zapis: 303
+10:12:46   stara wersja: versionName=1.0.43 proces=3128 usluga=1 status=online aplikacja=Ekran główny ekran=ON
+10:12:46   aplikacje: pl.test.film com.android.tv com.google.android.play.games com.android.tv pl.test.film pl.test.film2 com.google.android.youtube.tv com.android.vending
+10:12:53   wybrana: pl.test.film (pl.test.film/.Film)
+10:13:04   nowa wersja: Success
+10:13:24   nowa: versionName=1.0.900 proces=4383 usluga=1 status=online aplikacja=Ekran główny ekran=ON
+10:13:24   interfejsy: lo 127.0.0.1/8 eth0 10.0.2.15/24 
+10:13:24   adres: http://10.0.2.15:8765 atrybuty: {"ip":"10.0.2.15","port":8765}
+homeassistant/sensor/ha_launcher_tv_test/adres/config {"name":"Adres konfiguracji","unique_id":"ha_launcher_tv_test_adres","availability_topic":"halauncher\/tv_test\/status","device":{"configuration_url":"http:\/\/10.0.2.15:8765","identifiers":["ha_launcher_tv_test"],"name":"Tv test","manufacturer":"iHomeTech","model":"HA TV Launcher (AOSP TV on x86)","sw_version":"1.0.900"},"icon":"mdi:web","entity_category":"diagnostic","state_topic":"halauncher\/tv_test\/address","json_attributes_topic":"halauncher\/tv_test\/address_attr"}
+10:13:30   urzadzenie w encjach:      11 "configuration_url":"http:\/\/10.0.2.15:8765" 
+10:13:31   strona pod portem: 200
+10:13:31   zmiana nazwy 303
+10:13:49   stare: [] nowe: http://10.0.2.15:8765
+10:13:52   encje adres: homeassistant/sensor/ha_launcher_tv_inny/adres/config 
+10:13:52   awarie=0 anr=0 (koniec)
+10:13:52 KONIEC
