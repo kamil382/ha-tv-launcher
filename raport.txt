@@ -1,0 +1,20 @@
+10:11:30 === API 28
+restarting adbd as root
+10:11:36   uid=0
+Success
+10:11:49   zapis: 303
+10:12:00   stara wersja: versionName=1.0.43 proces=3740 usluga=1 status=online aplikacja=Ekran główny ekran=ON
+10:12:00   aplikacje: pl.test.film com.android.traceur com.lego.android.tvleanback pl.test.film pl.test.film2 com.google.android.youtube.tv com.android.vending
+10:12:07   wybrana: pl.test.film (pl.test.film/.Film)
+10:12:18   nowa wersja: Success
+10:12:38   nowa: versionName=1.0.900 proces=4040 usluga=1 status=online aplikacja=Ekran główny ekran=ON
+10:12:38   interfejsy: lo 127.0.0.1/8 wlan0 192.168.232.2/21 radio0 192.168.200.2/24 
+10:12:38   adres: http://192.168.232.2:8765 atrybuty: {"ip":"192.168.232.2","port":8765}
+homeassistant/sensor/ha_launcher_tv_test/adres/config {"name":"Adres konfiguracji","unique_id":"ha_launcher_tv_test_adres","availability_topic":"halauncher\/tv_test\/status","device":{"configuration_url":"http:\/\/192.168.232.2:8765","identifiers":["ha_launcher_tv_test"],"name":"Tv test","manufacturer":"iHomeTech","model":"HA TV Launcher (sdk_google_atv_x86)","sw_version":"1.0.900"},"icon":"mdi:web","entity_category":"diagnostic","state_topic":"halauncher\/tv_test\/address","json_attributes_topic":"halauncher\/tv_test\/address_attr"}
+10:12:44   urzadzenie w encjach:      11 "configuration_url":"http:\/\/192.168.232.2:8765" 
+10:12:44   strona pod portem: 200
+10:12:44   zmiana nazwy 303
+10:13:02   stare: [] nowe: http://192.168.232.2:8765
+10:13:05   encje adres: homeassistant/sensor/ha_launcher_tv_inny/adres/config 
+10:13:05   awarie=0 anr=0 (koniec)
+10:13:05 KONIEC

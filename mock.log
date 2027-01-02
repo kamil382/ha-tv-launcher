@@ -1,0 +1,16 @@
+10:11:49 AUTH ok
+10:12:02 POST sensor.ha_launcher_tv_test_czas_korzystania {"state":"0","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:television-play","friendly_name":"
+10:12:18 AUTH ok
+10:12:18 DELETE sensor.ha_launcher_sdk_google_atv_x86_aplikacja
+10:12:18 DELETE sensor.ha_launcher_sdk_google_atv_x86_adres
+10:12:18 DELETE binary_sensor.ha_launcher_sdk_google_atv_x86_ekran
+10:12:18 DELETE sensor.ha_launcher_tv_test_aplikacja
+10:12:18 DELETE sensor.ha_launcher_sdk_google_atv_x86_czas_korzystania
+10:12:18 DELETE sensor.ha_launcher_tv_test_adres
+10:12:18 DELETE binary_sensor.ha_launcher_tv_test_ekran
+10:12:38 POST sensor.ha_launcher_tv_test_czas_korzystania {"state":"0","attributes":{"unit_of_measurement":"min","device_class":"duration","state_class":"total_increasing","icon":"mdi:television-play","friendly_name":"
+10:12:44 AUTH ok
+10:12:44 DELETE sensor.ha_launcher_tv_test_aplikacja
+10:12:44 DELETE sensor.ha_launcher_tv_test_czas_korzystania
+10:12:44 DELETE binary_sensor.ha_launcher_tv_test_ekran
+10:12:44 DELETE sensor.ha_launcher_tv_test_adres
