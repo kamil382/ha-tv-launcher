@@ -8,7 +8,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 
-/** Opcja „Nigdy nie usypiaj”: ekran nie gaśnie sam i nie wchodzi wygaszacz, także w innych aplikacjach. Pilot nadal wyłącza. */
+/** Opcja „Nigdy nie usypiaj”: ekran nie gaśnie sam i nie wchodzi wygaszacz, także w innych aplikacjach. Pilot nadal wyłącza.
+ * Osobnego wyłączania telewizora po bezczynności (Google TV, Android 12+) aplikacja nie zablokuje – to ustawienie systemu. */
 final class StayAwake {
     private StayAwake() { }
 
@@ -61,7 +62,7 @@ final class StayAwake {
                 lock.setReferenceCounted(false);
                 lock.acquire();
             }
-            if (old != null) old.release(); // zwolnienie odnawia też systemowy licznik bezczynności
+            if (old != null) old.release();
         } catch (Exception ignored) { }
     }
 

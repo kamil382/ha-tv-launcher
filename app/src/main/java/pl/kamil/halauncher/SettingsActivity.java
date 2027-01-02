@@ -259,7 +259,7 @@ public class SettingsActivity extends Activity {
 
         // --- wygaszacz
         col = page("Wygaszacz i uśpienie");
-        col.addView(toggleRow("Nigdy nie usypiaj", "bez wygaszacza i bez uśpienia, w każdej aplikacji; pilotem nadal wyłączysz",
+        col.addView(toggleRow("Nigdy nie usypiaj", "bez wygaszacza i uśpienia w każdej aplikacji; wyłączanie po bezczynności w ustawieniach zasilania telewizora ustaw na „Nigdy”",
                 () -> App.I.cfg.stayAwake(), v -> { App.I.cfg.setStayAwake(v); StayAwake.apply(); }));
         col.addView(toggleRow("Nie wygaszaj, gdy kamera jest otwarta", "pełny ekran kamery lub okienko w rogu (PiP)",
                 () -> App.I.cfg.keepOnCamera(), v -> App.I.cfg.setKeepOnCamera(v)));

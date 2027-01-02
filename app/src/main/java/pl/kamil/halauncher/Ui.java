@@ -90,15 +90,30 @@ public final class Ui {
     }
 
     public static String localIp() {
+        String ip = findIp();
+        return ip == null ? "IP-telewizora" : ip;
+    }
+
+    /** Adres strony konfiguracji albo null, gdy nie ma sieci. */
+    public static String configUrl() {
+        String ip = findIp();
+        return ip == null ? null : "http://" + ip + ":" + ConfigServer.PORT;
+    }
+
+    /** Adres w sieci domowej: najpierw kabel i Wi‑Fi, dopiero potem inne (np. VPN). */
+    private static String findIp() {
+        String other = null;
         try {
             for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                boolean home = ni.getName().startsWith("eth") || ni.getName().startsWith("wlan");
                 for (InetAddress a : Collections.list(ni.getInetAddresses())) {
-                    if (a instanceof Inet4Address && !a.isLoopbackAddress() && a.isSiteLocalAddress())
-                        return a.getHostAddress();
+                    if (!(a instanceof Inet4Address) || a.isLoopbackAddress() || !a.isSiteLocalAddress()) continue;
+                    if (home) return a.getHostAddress();
+                    if (other == null) other = a.getHostAddress();
                 }
             }
         } catch (Exception ignored) { }
-        return "IP-telewizora";
+        return other;
     }
 
     /** „5452 W” → liczba duża, jednostka mniejsza i szara. */

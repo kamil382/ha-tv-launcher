@@ -316,7 +316,7 @@ public final class TvEntity {
             String node = "/ha_launcher_" + old + "/";
             List<String> ids = new ArrayList<>();
             for (String x : new String[]{"sensor/aplikacja", "binary_sensor/ekran", "select/uruchom", "number/glosnosc", "switch/wycisz",
-                    "button/home", "button/wstecz", "button/usypij", "button/wybudz", "button/kamery", "button/wybrane", "sensor/czas"}) ids.add(x);
+                    "button/home", "button/wstecz", "button/usypij", "button/wybudz", "button/kamery", "button/wybrane", "sensor/czas", "sensor/adres"}) ids.add(x);
             JSONObject known = c.usageKnown();
             java.util.Iterator<String> it = known.keys();
             while (it.hasNext()) {
@@ -326,7 +326,7 @@ public final class TvEntity {
                 m.publish("halauncher/" + old + "/usage/" + slug + "/attr", "", true);
             }
             for (String x : ids) m.publish("homeassistant/" + x.replaceFirst("/", node) + "/config", "", true);
-            for (String x : new String[]{"app", "app_attr", "app_select", "screen", "volume", "mute", "usage", "status"})
+            for (String x : new String[]{"app", "app_attr", "app_select", "screen", "volume", "mute", "usage", "address", "address_attr", "status"})
                 m.publish("halauncher/" + old + "/" + x, "", true);
         }
         if (!now.equals(old)) c.setMqttSlug(now);
@@ -349,6 +349,7 @@ public final class TvEntity {
     private static void deleteRest(String dev) {
         App.I.ha.deleteState("sensor.ha_launcher_" + dev + "_aplikacja");
         App.I.ha.deleteState("binary_sensor.ha_launcher_" + dev + "_ekran");
+        App.I.ha.deleteState("sensor.ha_launcher_" + dev + "_adres");
     }
 
     private static void buildAppList() {
@@ -365,6 +366,7 @@ public final class TvEntity {
     private static JSONObject device() throws Exception {
         Config c = App.I.cfg;
         return new JSONObject()
+                .putOpt("configuration_url", Ui.configUrl()) // link „Odwiedź” na stronie urządzenia
                 .put("identifiers", new JSONArray().put(node()))
                 .put("name", c.tvTitle())
                 .put("manufacturer", "iHomeTech")
@@ -422,6 +424,8 @@ public final class TvEntity {
             disc("sensor", "czas", ent("Czas korzystania dziś", "czas", "mdi:television-play")
                     .put("state_topic", b + "/usage").put("unit_of_measurement", "min")
                     .put("device_class", "duration").put("state_class", "total_increasing"));
+            disc("sensor", "adres", ent("Adres konfiguracji", "adres", "mdi:web").put("entity_category", "diagnostic")
+                    .put("state_topic", b + "/address").put("json_attributes_topic", b + "/address_attr"));
         } catch (Exception ignored) { }
         publishAll();
     }
@@ -494,8 +498,15 @@ public final class TvEntity {
         cleanRest();
         final boolean scr = screenOn;
         final String label = !scr ? "wyłączony" : saver ? SAVER : curLabel.isEmpty() ? "nieznana" : curLabel;
+        final String url = Ui.configUrl();
         if (mqtt != null) {
             String b = base();
+            if (url != null) {
+                pub(b + "/address", url, true);
+                try {
+                    pub(b + "/address_attr", new JSONObject().put("ip", Ui.localIp()).put("port", ConfigServer.PORT).toString(), true);
+                } catch (Exception ignored) { }
+            }
             pub(b + "/app", label, true);
             try {
                 pub(b + "/app_attr", new JSONObject().put("pakiet", curPkg).put("urzadzenie", App.I.cfg.deviceName()).toString(), true);
@@ -525,6 +536,10 @@ public final class TvEntity {
                         .put("state", scr ? "on" : "off")
                         .put("attributes", new JSONObject().put("device_class", "power")
                                 .put("friendly_name", App.I.cfg.tvTitle() + " – ekran")));
+                if (url != null) App.I.ha.postState("sensor.ha_launcher_" + dev + "_adres", new JSONObject()
+                        .put("state", url)
+                        .put("attributes", new JSONObject().put("ip", Ui.localIp()).put("port", ConfigServer.PORT).put("icon", "mdi:web")
+                                .put("friendly_name", App.I.cfg.tvTitle() + " – adres konfiguracji")));
             } catch (Exception ignored) { }
         }
     }
