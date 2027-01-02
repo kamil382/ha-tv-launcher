@@ -56,7 +56,8 @@ adb shell pm disable-user --user 0 com.google.android.tvlauncher
 ## Konfiguracja
 
 1. W HA: Profil → Bezpieczeństwo → **Tokeny długoterminowe** → Utwórz token.
-2. Na telefonie/komputerze otwórz `http://192.168.100.238:8765`.
+2. Na telefonie/komputerze otwórz `http://192.168.100.238:8765` (adres jest też w HA: encja **Adres konfiguracji** i link
+   na stronie urządzenia).
 3. Wklej token, kliknij encje z listy (+ kafel / + stan / + kamera) → **Zapisz**.
 
 Strona nie pokazuje zapisanego tokenu ani haseł do kamer (zamiast hasła jest `•••` – zostaw, a hasło się nie zmieni).
